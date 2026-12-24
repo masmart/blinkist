@@ -10,11 +10,13 @@ class Users(UserMixin, TimestampMixin, SoftDeleteMixin, AuditMixin, db.Model):
     first_name = db.Column(db.String(255), nullable=True)
     last_name = db.Column(db.String(255), nullable=True)
     email = db.Column(db.String(255), nullable=False, unique=True)
-    password = db.Column(db.String(140), nullable=False)
+    password = db.Column(db.String(255), nullable=False)
     session_token = db.Column(db.String(100), unique=True)
+    is_admin = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
     bookmarks = db.relationship("Bookmarks", backref="user", lazy=True)
 
     followed_topics = db.relationship("Topics", secondary="user_topics")
+    interests = db.relationship("Categories", secondary="user_categories")
 
     def __repr__(self):
         if self.full_name:
@@ -27,7 +29,14 @@ class Users(UserMixin, TimestampMixin, SoftDeleteMixin, AuditMixin, db.Model):
 
 @login_manager.user_loader
 def user_loader(session_token):
-    return Users.query.filter_by(session_token=session_token).first()
+    return Users.active().filter_by(session_token=session_token).first()
+
+
+user_categories = db.Table('user_categories',
+    db.Column('user_id', db.Integer, db.ForeignKey('users.id'), primary_key=True),
+    db.Column('category_id', db.Integer, db.ForeignKey('categories.id'), primary_key=True)
+)
+
 
 class Bookmarks(TimestampMixin, SoftDeleteMixin, AuditMixin, db.Model):
 

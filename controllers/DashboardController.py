@@ -1,128 +1,101 @@
-from flask import render_template, redirect, url_for, request, abort
+from flask import flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
-from flask_sqlalchemy import SQLAlchemy
-from sqlalchemy import desc, asc, or_
-from datetime import datetime
-from random import randrange
 
-import sys
-import os
-
-from config import db, login_manager
-from models.Book import Books
 from models.Category import Categories
-from models.User import Users, Bookmarks
-from models.Collection import Collections, Curators
+from models.Collection import Collections
+from models.Topic import Topics
+from services.books import SORTS, book_service
+from services.library import library_service
+from services.text import normalize_query
+from services.unit_of_work import transaction
+
+
+def _collections():
+    return Collections.active().order_by(Collections.created_at.desc()).limit(10).all()
+
 
 @login_required
 def dashboard_view():
-    
-    last_reads = get_last_reads(4)
-    promoted = get_last_reads(1)
-    recommended = get_last_reads(20)
-    collections = Collections.query.order_by(asc(Collections.created_at)).limit(10).all()
+    return render_template(
+        'views/dashboard/dashboard.html',
+        last_reads=library_service.continue_reading(current_user.id, 4),
+        promoted=book_service.daily(),
+        recommended=library_service.recommend(current_user, 20),
+        collections=_collections(),
+    )
 
-    return render_template('views/dashboard/dashboard.html', last_reads=last_reads, promoted=promoted, recommended=recommended, collections=collections)
 
 @login_required
 def explore_view():
+    return render_template(
+        'views/dashboard/explore.html',
+        recommended=library_service.recommend(current_user, 20),
+        categories=Categories.active().order_by(Categories.name).all(),
+        topics=Topics.active().order_by(Topics.name).limit(20).all(),
+        latest=book_service.newest(20),
+        collections=_collections(),
+    )
 
-    recommended = get_last_reads(20)
-    categories = get_categories()
-    latest = get_last_book(20)
-    collections = Collections.query.order_by(asc(Collections.created_at)).limit(10).all()
-
-    return render_template('views/dashboard/explore.html', recommended=recommended, categories=categories, latest=latest, collections=collections)
 
 @login_required
 def library_view():
-    
-    last_reads = get_last_reads(4)
-    bookmarked = get_user_bookmarks(user_id=current_user.id)
-    finished = get_last_reads(12)
+    return render_template(
+        'views/dashboard/library.html',
+        last_reads=library_service.continue_reading(current_user.id, 6),
+        bookmarked=library_service.bookmarked(current_user.id, size=12),
+        finished=library_service.finished(current_user.id, size=12),
+    )
 
-    return render_template('views/dashboard/library.html', last_reads=last_reads, bookmarked=bookmarked, finished=finished)
 
 @login_required
 def highlight_view():
-        
-    return render_template('views/dashboard/highlight.html')
+    return render_template(
+        'views/dashboard/highlight.html', groups=library_service.highlights_by_book(current_user.id)
+    )
+
 
 @login_required
-def bookmarked_view(page=1):    
+def bookmarked_view(page=1):
+    return render_template(
+        'views/dashboard/serp.html', view='bookmark',
+        items=library_service.bookmarked(current_user.id, page), root_dir=url_for('dashboard_bp.library_view'),
+    )
 
-        root_dir = url_for('dashboard_bp.library_view')
-
-        view = 'bookmark'
-        books = get_user_bookmarks(user_id=current_user.id, page=page, size=20)
-        pagination = int(books.total / 20)
-
-        return render_template('views/dashboard/serp.html', view=view, items=books, pagination=pagination, root_dir=root_dir)
 
 @login_required
-def finished_view():
+def finished_view(page=1):
+    return render_template(
+        'views/dashboard/serp.html', view='finished',
+        items=library_service.finished(current_user.id, page), root_dir=url_for('dashboard_bp.library_view'),
+    )
 
-    root_dir = url_for('dashboard_bp.library_view')
-
-    view = 'finished'
-    books = get_books_by_offset(0, 20)
-    pagination = int(books.total / 20)
-
-    return render_template('views/dashboard/serp.html', view=view, items=books, pagination=pagination, root_dir=root_dir)
 
 @login_required
 def search_view():
+    keyword = normalize_query(request.args.get('q'))
+    sort = request.args.get('sort') if request.args.get('sort') in SORTS else 'relevant'
+    kind = 'collections' if request.args.get('kind') == 'collections' else 'books'
+    items = None
+    if len(keyword) >= 2:
+        query = book_service.search_collections(keyword) if kind == 'collections' else book_service.search(keyword, sort)
+        items = query.paginate(page=request.args.get('page', 1, type=int), per_page=20, error_out=False)
+    return render_template('views/dashboard/search.html', keyword=keyword, sort=sort, kind=kind, items=items)
 
-    keyword = request.args.get('q')
 
-    if not keyword or len(keyword) < 3:
-        return render_template('views/dashboard/search.html', keyword=keyword, result=False)
-
-    books = Books.query.filter(or_(Books.title.like('%' + keyword + '%'), Books.original_title.ilike('%' + keyword + '%'))).order_by(desc('total_rating')).limit(40).all()
-
-    if len(books) == 0:
-        return render_template('views/dashboard/search.html', keyword=keyword, result=False)
-    
-    return render_template('views/dashboard/search.html', keyword=keyword, books=books)
-
-def get_last_reads(items):
-
-    result = Books.query.filter(Books.id < randrange(1000)).order_by(Books.id.desc()).limit(items).all()
-
-    return result
-
-def get_categories():
-
-    result = Categories.query.order_by(asc(Categories.name)).all()
-
-    return result
-
-def get_last_book(items):
-
-    result = Books.query.filter().order_by(Books.id.desc()).limit(items).all()
-
-    return result
-
-def get_books_by_offset(offset, limit):
-
-    result = Books.query.filter().order_by(Books.id.asc()).paginate(page=offset, per_page=limit, error_out=False)
-
-    return result
-
-def get_count_of_books():
-
-    result = Books.query.count()
-
-    return result
-
-def get_count_of_bookmarks(user_id):
-
-    result = Bookmarks.query.filter_by(user_id=user_id, deleted_at=None).count()
-
-    return result
-
-def get_user_bookmarks(user_id, page=1, size=10):
-
-    bookmarks = Books.query.join(Bookmarks).filter(Bookmarks.user_id == user_id, Bookmarks.deleted_at == None).order_by(desc(Bookmarks.updated_at)).paginate(page=page, per_page=size, error_out=False)
-
-    return bookmarks
+@login_required
+def interests_view():
+    categories = Categories.active().order_by(Categories.name).all()
+    topics = Topics.active().order_by(Topics.name).all()
+    if request.method == 'POST':
+        chosen_categories = set(request.form.getlist('category', type=int))
+        chosen_topics = set(request.form.getlist('topic', type=int))
+        with transaction():
+            current_user.interests = [item for item in categories if item.id in chosen_categories]
+            current_user.followed_topics = [item for item in topics if item.id in chosen_topics]
+        flash('علاقه‌مندی‌های شما ذخیره شد.', 'success')
+        return redirect(url_for('dashboard_bp.dashboard_view'))
+    return render_template(
+        'views/dashboard/interests.html', categories=categories, topics=topics,
+        chosen_categories={item.id for item in current_user.interests},
+        chosen_topics={item.id for item in current_user.followed_topics},
+    )

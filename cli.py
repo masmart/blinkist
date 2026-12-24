@@ -1,0 +1,36 @@
+"""Command line tools: ``flask --app app <command>``."""
+import click
+
+from models.User import Users  # noqa: F401  (registers the model)
+from services.auth import MIN_PASSWORD_LENGTH, AuthService
+from services.unit_of_work import transaction
+
+
+def register_commands(app):
+    @app.cli.command('make-admin')
+    @click.argument('email')
+    def make_admin(email):
+        """Give EMAIL admin access, creating the account if needed."""
+        service = AuthService()
+        user = service.find_by_email(email)
+        if user is None:
+            password = click.prompt('Password', hide_input=True, confirmation_prompt=True)
+            if len(password) < MIN_PASSWORD_LENGTH:
+                raise click.ClickException(f'Use at least {MIN_PASSWORD_LENGTH} characters.')
+            if service.register(email, password, '127.0.0.1', is_admin=True) is None:
+                raise click.ClickException('This email belongs to a deleted account.')
+        else:
+            with transaction():
+                user.is_admin = True
+        click.echo(f'{email} is an admin.')
+
+    @app.cli.command('revoke-admin')
+    @click.argument('email')
+    def revoke_admin(email):
+        """Take admin access away from EMAIL."""
+        user = AuthService().find_by_email(email)
+        if user is None:
+            raise click.ClickException('No such account.')
+        with transaction():
+            user.is_admin = False
+        click.echo(f'{email} is no longer an admin.')

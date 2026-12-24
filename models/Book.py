@@ -38,7 +38,7 @@ class Books(TimestampMixin, SoftDeleteMixin, db.Model):
     has_audio = db.Column(db.Boolean, nullable=False)
     description = db.Column(db.Text, nullable=False)
     published_at = db.Column(db.DateTime, nullable=False)
-    rating = db.Column(db.Integer, nullable=True)
+    rating = db.Column(db.Float, nullable=True)
     total_rating = db.Column(db.Integer, nullable=True)
     who_should_read_1 = db.Column(db.String(255), nullable=True)
     who_should_read_2 = db.Column(db.String(255), nullable=True)
@@ -50,11 +50,27 @@ class Books(TimestampMixin, SoftDeleteMixin, db.Model):
     original_title = db.Column(db.String(255), nullable=False)
     idea_book = db.relationship('Ideas', backref='idea_book', lazy=True, foreign_keys=[Ideas.book_id])
     audio_book = db.relationship('Audios', backref='audio_book', lazy=True, foreign_keys=[Audios.book_id])
-    # idea_book = db.relationship("IdeaBook", back_populates="books")
-    # audio_book = db.relationship("AudioBook", back_populates="books")
-    authors = db.relationship("Authors", secondary="book_authors", backref=db.backref("books", lazy=True))
+    authors = db.relationship("Authors", secondary="book_authors", lazy='selectin', backref=db.backref("books", lazy=True))
     categories = db.relationship("Categories", secondary="book_categories", backref=db.backref(name="books", lazy=True))
-    topics = db.relationship("Topics", secondary="book_topics")
+    topics = db.relationship("Topics", secondary="book_topics", back_populates="books")
+
+    @property
+    def author_name(self):
+        return '، '.join(author.name for author in self.authors)
+
+    @property
+    def buy_link(self):
+        """Imported rows hold paths of another site; only full links work."""
+        url = self.purchase_url or ''
+        return url if url.startswith(('http://', 'https://')) else ''
+
+    @property
+    def primary_author(self):
+        return self.authors[0] if self.authors else None
+
+    @property
+    def primary_category(self):
+        return self.categories[0] if self.categories else None
 
     def __repr__(self):
         return '<Books %r>' % self.title

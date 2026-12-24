@@ -20,6 +20,6 @@ class SoftDeleteMixin:
 
 
 class AuditMixin:
-    creator_ip = db.Column(db.String(15), nullable=False)
-    updater_ip = db.Column(db.String(15), nullable=False)
-    deletor_ip = db.Column(db.String(15), nullable=True)
+    creator_ip = db.Column(db.String(45), nullable=False)
+    updater_ip = db.Column(db.String(45), nullable=False)
+    deletor_ip = db.Column(db.String(45), nullable=True)

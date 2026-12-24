@@ -1,0 +1,4 @@
+<form method="post" action="{{ url_for('admin_bp.delete_view', kind=kind, item_id=item.id) }}" data-confirm="«{{ item.name or item.title or 'این مورد' }}» حذف شود؟">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="rounded bg-raspberry px-3 py-1.5 text-xs font-medium text-white">حذف</button>
+</form>

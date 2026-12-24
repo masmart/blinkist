@@ -3,12 +3,9 @@ from os import environ
 
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager
-from flask_admin import Admin
 
 db = SQLAlchemy()
 login_manager = LoginManager()
-admin = Admin()
-admin.template_mode = 'bootstrap4'
 
 
 def _as_bool(name, default=False):
@@ -22,7 +19,22 @@ class BaseConfig:
         'DATABASE_URL', 'postgresql://127.0.0.1:5432/blinkist'
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
-    MAX_CONTENT_LENGTH = 20 * 1024 * 1024
+    MAX_CONTENT_LENGTH = int(environ.get('MAX_UPLOAD_MB', '100')) * 1024 * 1024
+
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SAMESITE = 'Lax'
+    REMEMBER_COOKIE_HTTPONLY = True
+    REMEMBER_COOKIE_SAMESITE = 'Lax'
+    # Turn on once the site is served over HTTPS.
+    SESSION_COOKIE_SECURE = _as_bool('COOKIE_SECURE')
+    REMEMBER_COOKIE_SECURE = _as_bool('COOKIE_SECURE')
+
+    MAIL_SERVER = environ.get('MAIL_SERVER', '')
+    MAIL_PORT = int(environ.get('MAIL_PORT', '587'))
+    MAIL_USE_TLS = _as_bool('MAIL_USE_TLS', True)
+    MAIL_USERNAME = environ.get('MAIL_USERNAME', '')
+    MAIL_PASSWORD = environ.get('MAIL_PASSWORD', '')
+    MAIL_FROM = environ.get('MAIL_FROM', 'no-reply@localhost')
 
     MINIO_ENDPOINT = environ.get('MINIO_ENDPOINT', '127.0.0.1:9000')
     MINIO_ACCESS_KEY = environ.get('MINIO_ACCESS_KEY', '')
@@ -63,11 +75,3 @@ def get_config(name=None):
         raise RuntimeError('SECRET_KEY must be set in production')
     return config_class
 
-
-# Backwards-compatible aliases for modules that will move to injected services.
-MINIO_ENDPOINT = BaseConfig.MINIO_ENDPOINT
-MINIO_ACCESS_KEY = BaseConfig.MINIO_ACCESS_KEY
-MINIO_SECRET_KEY = BaseConfig.MINIO_SECRET_KEY
-MINIO_AUDIO_BUCKET = BaseConfig.MINIO_AUDIO_BUCKET
-MINIO_BOOK_COVER_BUCKET = BaseConfig.MINIO_BOOK_COVER_BUCKET
-MINIO_SECURE = BaseConfig.MINIO_SECURE

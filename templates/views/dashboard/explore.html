@@ -10,6 +10,14 @@
 {% with items=categories %}
 {% include 'components/horizontal_lists/category_horizontal_list.html' %}
 {% endwith %}
+{% if topics %}
+<div class="mb-12 mx-4">
+    <h3 class="text-midnight mb-4 font-bold text-h35">موضوع‌ها</h3>
+    <div class="flex flex-wrap gap-2">
+        {% for topic in topics %}<a href="{{ url_for('topic_bp.show', topic_id=topic.id) }}" class="rounded-3xl px-4 py-2 bg-pale-mint-grey text-midnight hover:bg-green-8">{{ topic.name }}</a>{% endfor %}
+    </div>
+</div>
+{% endif %}
 {% with title='latest', items=latest %}
 {% include 'components/horizontal_lists/book_horizontal_list.html' %}
 {% endwith %}

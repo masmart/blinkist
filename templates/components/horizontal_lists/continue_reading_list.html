@@ -1,3 +1,4 @@
+{% if last_reads %}
 <div class="mx-4 text-midnight mb-12 m:mb-16">
 
     <div class="flex flex-row mb-8 items-center">
@@ -18,10 +19,11 @@
 
     <div class="grid m:grid-cols-2 gap-6">
 
-        {% for item in last_reads %}
+        {% for entry in last_reads %}
             {% include 'components/items/continue_reading_item.html' %}
         {% endfor %}
 
     </div>
     
 </div>
+{% endif %}

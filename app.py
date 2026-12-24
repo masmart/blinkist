@@ -1,6 +1,7 @@
-from flask import Flask, render_template, send_from_directory
+from flask import Flask, render_template, request, send_from_directory
+from flask_login import current_user
 from flask_migrate import Migrate
-from flask_wtf.csrf import CSRFProtect
+from flask_wtf.csrf import CSRFError, CSRFProtect
 from config import db, get_config, login_manager
 
 import os
@@ -20,10 +21,16 @@ def create_app(config_name=None, config_overrides=None):
     login_manager.init_app(app)
     csrf.init_app(app)
     migrate.init_app(app, db)
-    login_manager.login_view = '/user/login'
+    login_manager.login_view = 'user_bp.login_view'
+    login_manager.login_message = 'برای ادامه وارد حساب خود شوید.'
 
     register_blueprints(app)
     register_routes(app)
+    register_template_helpers(app)
+    register_error_pages(app)
+
+    from cli import register_commands
+    register_commands(app)
     return app
 
 
@@ -56,21 +63,19 @@ def register_blueprints(app):
 
 
 def register_routes(app):
-    from models.Book import Books
     from models.Category import Categories
+    from models.Collection import Collections
+    from services.books import book_service
 
     @app.route('/')
     def main():
-        top_links = Books.query.order_by(Books.id.desc()).limit(6).all()
-        categories = Categories.query.all()
-        latest = Books.query.order_by(Books.id.asc()).limit(20).all()
-        top_four_for_today = Books.query.order_by(Books.published_at.asc()).limit(4).all()
         return render_template(
             'views/main/main.html',
-            top_links=top_links,
-            categories=categories,
-            latest=latest,
-            top_four_for_today=top_four_for_today,
+            categories=Categories.active().order_by(Categories.name).all(),
+            daily=book_service.daily(),
+            latest=book_service.newest(20),
+            popular=book_service.popular(20),
+            collections=Collections.active().order_by(Collections.created_at.desc()).limit(10).all(),
         )
 
     @app.route('/favicon.ico')
@@ -80,6 +85,56 @@ def register_routes(app):
             'images/favicon.ico',
             mimetype='image/vnd.microsoft.icon',
         )
+
+
+def register_template_helpers(app):
+    from models.Category import Categories
+    from services.books import book_service
+    from services.storage import cover_url, media_url
+    from services.text import fa_digits, format_rating
+
+    app.add_template_filter(fa_digits, 'fa')
+    app.add_template_filter(format_rating, 'rating')
+    app.add_template_filter(media_url, 'media')
+    app.add_template_filter(cover_url, 'cover')
+
+    @app.context_processor
+    def navigation():
+        # Callables, so pages without this navigation run no extra queries.
+        return {
+            'nav_categories': lambda: Categories.active().order_by(Categories.name).all(),
+            'nav_top_links': lambda: book_service.newest(6),
+        }
+
+
+def register_error_pages(app):
+    messages = {
+        403: ('دسترسی ندارید', 'حساب شما اجازهٔ دیدن این صفحه را ندارد.'),
+        404: ('صفحه پیدا نشد', 'این نشانی وجود ندارد یا از کتابچ برداشته شده است.'),
+        413: ('فایل بزرگ است', 'حجم فایل از حد مجاز بیشتر است.'),
+        500: ('خطایی رخ داد', 'مشکلی از سمت ماست. کمی بعد دوباره تلاش کنید.'),
+    }
+
+    def make_handler(code):
+        def handler(_error):
+            title, text = messages[code]
+            if request.path.startswith('/api/') or request.is_json:
+                return {'status': 'error', 'message': title}, code
+            home = 'dashboard_bp.dashboard_view' if code != 500 and current_user.is_authenticated else 'main'
+            return render_template('views/error.html', title=title, text=text, home=home), code
+        return handler
+
+    for code in messages:
+        app.register_error_handler(code, make_handler(code))
+
+    @app.errorhandler(CSRFError)
+    def csrf_failed(_error):
+        if request.is_json:
+            return {'status': 'error', 'message': 'نشست منقضی شده است'}, 400
+        return render_template(
+            'views/error.html', title='فرم منقضی شده است',
+            text='صفحه را دوباره باز کنید و فرم را از نو بفرستید.', home='main',
+        ), 400
 
 
 if __name__ == '__main__':

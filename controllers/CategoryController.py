@@ -1,37 +1,31 @@
+from flask import render_template, url_for
+from flask_login import current_user
 
-from flask import render_template, redirect, url_for, request, abort
-from flask_sqlalchemy import SQLAlchemy
-from flask_login import current_user, login_required
-from sqlalchemy import desc, asc
-
-import sys
-
+from models.Book import Books
 from models.Category import Categories
-from models.Book import Books, book_categories
 from models.Collection import Collections
+from models.Topic import Topics
+from services.books import book_service
 
-
-db = SQLAlchemy()
 
 def category_list_view():
-
-    categories = Categories.query.order_by(asc(Categories.name)).all()
-
+    categories = Categories.active().order_by(Categories.name).all()
     return render_template('views/category/categories.html', items=categories)
 
+
 def category_view(category_slug):
-
-    root_dir = url_for('category_bp.category_list_view')
-    category = Categories.query.filter_by(slug=category_slug).first()
-    popular = Books.query.join(book_categories).join(Categories).filter(Categories.slug == category_slug).order_by(desc(Books.rating)).limit(8).all()
-    classics = Books.query.join(book_categories).join(Categories).filter(Categories.slug == category_slug).order_by(desc(Books.total_rating)).limit(20).all()
-    collections = Collections.query.join(Collections.categories).filter(Categories.slug == category_slug).order_by(Collections.created_at.asc()).limit(10).all()
-
-    if current_user.is_authenticated:
-        return render_template('views/category/category.html', category=category, popular=popular, classics=classics, root_dir=root_dir, collections=collections)
-    else:
-        top_links = Books.query.order_by(Books.id.desc()).limit(6).all()
-        categories = Categories.query.all()
-        newest = Books.query.join(book_categories).join(Categories).filter(Categories.slug == category_slug).order_by(desc(Books.id)).limit(8).all()
-        return render_template('views/main/category.html', category=category, popular=popular, newest=newest, classics=classics, root_dir=root_dir, collections=collections, categories=categories, top_links=top_links)
-
+    category = Categories.active().filter_by(slug=category_slug).first_or_404()
+    books = book_service.in_category(category.id)
+    template = 'views/category/category.html' if current_user.is_authenticated else 'views/main/category.html'
+    return render_template(
+        template,
+        category=category,
+        root_dir=url_for('category_bp.category_list_view'),
+        popular=book_service.similar(category.id, 8),
+        classics=book_service.trending(category.id, 20),
+        newest=books.order_by(Books.id.desc()).limit(8).all(),
+        topics=Topics.active().filter_by(category_id=category.id).order_by(Topics.name).all(),
+        collections=Collections.active().filter(
+            Collections.categories.any(Categories.id == category.id)
+        ).order_by(Collections.created_at.desc()).limit(10).all(),
+    )

@@ -1,0 +1,12 @@
+{% extends 'base/dashboard/base.html' if current_user.is_authenticated else 'base/base.html' %}
+
+{% block title %}کتابچ - {{ author.name }}{% endblock %}
+
+{% block content %}
+<section class="w-full max-w-[80rem] mx-auto pt-6 m:pt-16 px-4 m:px-12 pb-16">
+    {% with heading=author.name, subheading=author.original_name %}{% include 'components/navigations/page_header.html' %}{% endwith %}
+    <div class="rich-text text-dark-grey leading-8 max-w-3xl mb-12">{{ author.bio|safe }}</div>
+    <h2 class="text-midnight font-bold text-h35 mb-6">کتاب‌های این نویسنده</h2>
+    {% include 'components/book_grid.html' %}
+</section>
+{% endblock %}

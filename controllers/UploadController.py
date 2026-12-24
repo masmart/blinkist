@@ -1,0 +1,40 @@
+from flask import abort, current_app, redirect, render_template, request
+from flask_login import current_user
+
+from config import login_manager
+from services.access import require_admin
+from services.storage import AUDIO_EXTENSIONS, storage_service
+
+
+def upload_file_view():
+    denied = require_admin()
+    if denied is not None:
+        return denied
+    object_name = None
+    if request.method == 'POST':
+        uploaded_file = request.files.get('file')
+        if not uploaded_file:
+            abort(400)
+        try:
+            object_name = storage_service.upload(
+                uploaded_file, current_app.config['MINIO_AUDIO_BUCKET'], request.remote_addr, AUDIO_EXTENSIONS
+            )
+        except ValueError as error:
+            abort(400, description=str(error))
+    return render_template('views/upload/file.html', object_name=object_name)
+
+
+def media(object_name):
+    """Redirect to a fresh signed link. Full audio is for members only."""
+    stored = storage_service.find(object_name)
+    if stored is None:
+        abort(404)
+    if (
+        stored.bucket == current_app.config['MINIO_AUDIO_BUCKET']
+        and not current_user.is_authenticated
+        and not storage_service.is_sample(object_name)
+    ):
+        return login_manager.unauthorized()
+    response = redirect(storage_service.signed_url(stored))
+    response.headers['Cache-Control'] = 'private, max-age=3600'
+    return response

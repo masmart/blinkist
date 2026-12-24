@@ -1,0 +1,21 @@
+{% extends 'base/admin/base.html' %}
+
+{% block header %}
+<div class="mx-auto max-w-7xl flex flex-wrap gap-4 items-center justify-between py-4 px-4 lg:px-8">
+    <h1 class="text-lg font-medium text-dark-grey">مجموعه‌ها ({{ items.total|fa }})</h1>
+    <a href="{{ url_for('admin_bp.collection_edit_view') }}" class="rounded-md bg-midnight px-4 py-2 text-sm font-medium text-white hover:text-white">افزودن</a>
+</div>
+{% endblock %}
+
+{% block content %}
+<ul class="divide-y divide-gray-200 bg-white shadow sm:rounded-md mb-6">
+    {% for item in items %}
+    <li class="flex items-center gap-4 px-4 py-4">
+        <img class="h-12 w-12 object-contain" src="{{ item.cover_image|cover }}" alt="">
+        <a class="flex-1 min-w-0" href="{{ url_for('admin_bp.collection_edit_view', id=item.id) }}"><span class="block truncate font-medium text-midnight">{{ item.name or item.title }}</span><span class="block truncate text-sm text-mid-grey">{{ item.active_books|length|fa }} کتاب · {{ item.curators.name }}</span></a>
+        {% with kind='collection' %}{% include 'components/admin_delete.html' %}{% endwith %}
+    </li>
+    {% else %}<li class="p-6 text-dark-grey">چیزی پیدا نشد.</li>{% endfor %}
+</ul>
+{% include 'components/navigations/pagination.html' %}
+{% endblock %}

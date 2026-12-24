@@ -11,11 +11,15 @@ class Collections(TimestampMixin, SoftDeleteMixin, db.Model):
     slug = db.Column(db.String(255), nullable=False, unique=True, index=True)
     tagline = db.Column(db.String(255), nullable=False)
     description = db.Column(db.Text, nullable=False)
-    cover_image = db.Column(db.String(255), nullable=False)
+    cover_image = db.Column(db.String(2083), nullable=False)
     original_name = db.Column(db.String(255), nullable=False)
 
     books = db.relationship("Books", secondary="collection_books", backref=db.backref("collections", lazy=True))
     categories = db.relationship("Categories", secondary="collection_categories", backref=db.backref("collections", lazy=True))
+
+    @property
+    def active_books(self):
+        return [book for book in self.books if book.deleted_at is None]
 
     def __repr__(self):
         return self.name

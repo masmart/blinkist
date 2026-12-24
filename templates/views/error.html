@@ -1,0 +1,13 @@
+{% extends 'base/plain.html' %}
+
+{% block title %}کتابچ - {{ title }}{% endblock %}
+
+{% block content %}
+<section class="w-full max-w-[80rem] mx-auto pt-6 m:pt-16 px-4 m:px-12 pb-16">
+    <div class="py-24 text-center">
+        <h1 class="text-midnight font-bold text-h2 mb-4">{{ title }}</h1>
+        <p class="text-dark-grey mb-8">{{ text }}</p>
+        <a href="{{ url_for(home) }}" class="rounded bg-midnight text-white px-6 py-3">برگشت به خانه</a>
+    </div>
+</section>
+{% endblock %}

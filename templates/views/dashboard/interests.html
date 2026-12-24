@@ -1,0 +1,29 @@
+{% extends 'base/dashboard/base.html' %}
+
+{% block title %}کتابچ - علاقه‌مندی‌ها{% endblock %}
+
+{% macro choice(name, item, checked) %}
+<label class="cursor-pointer">
+    <input type="checkbox" class="peer sr-only" name="{{ name }}" value="{{ item.id }}" {% if checked %}checked{% endif %}>
+    <span class="block rounded-3xl px-4 py-2 border-2 border-transparent bg-pale-mint-grey text-midnight peer-checked:bg-green peer-checked:font-bold peer-focus-visible:border-blue">{{ item.name }}</span>
+</label>
+{% endmacro %}
+
+{% block content %}
+<section class="w-full max-w-[60rem] mx-auto pt-6 m:pt-16 px-4 m:px-12 pb-16">
+    {% with heading='به چه چیزهایی علاقه دارید؟', subheading='پیشنهادها را بر این اساس می‌چینیم. هر وقت خواستید عوضش کنید.' %}
+    {% include 'components/navigations/page_header.html' %}
+    {% endwith %}
+    <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <h2 class="font-bold text-midnight mb-4">دسته‌بندی‌ها</h2>
+        <div class="flex flex-wrap gap-3 mb-8">{% for item in categories %}{{ choice('category', item, item.id in chosen_categories) }}{% endfor %}</div>
+        {% if topics %}
+        <h2 class="font-bold text-midnight mb-4">موضوع‌ها</h2>
+        <div class="flex flex-wrap gap-3 mb-8">{% for item in topics %}{{ choice('topic', item, item.id in chosen_topics) }}{% endfor %}</div>
+        {% endif %}
+        <button class="rounded bg-midnight text-white px-6 py-3 font-medium">ذخیره</button>
+        <a href="{{ url_for('dashboard_bp.dashboard_view') }}" class="mr-4 text-blue">فعلاً رد شو</a>
+    </form>
+</section>
+{% endblock %}

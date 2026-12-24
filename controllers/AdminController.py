@@ -1,262 +1,433 @@
-from flask import request, render_template, redirect, url_for
-from sqlalchemy import asc, desc, or_
-from flask_paginate import Pagination, get_page_args
-from datetime import datetime
+"""Content management. Every view here sits behind ``require_admin``."""
+from types import SimpleNamespace
+from urllib.parse import urlsplit
 
-from config import admin, db, MINIO_AUDIO_BUCKET, MINIO_BOOK_COVER_BUCKET
-from controllers.UploadContoller import upload_content
+from flask import abort, current_app, flash, redirect, render_template, request, url_for
+from sqlalchemy import func
 
-from models.User import Users, Bookmarks
+from config import db
+from models.Activity import Highlight, Rating, ReadingProgress
 from models.Author import Authors
-from models.Book import Books, Ideas, Audios, book_authors, book_categories
-from models.Collection import Collections, Curators
+from models.Book import Audios, Books, Ideas
 from models.Category import Categories
+from models.Collection import Collections, Curators
 from models.Topic import Topics
+from models.User import Bookmarks, Users
+from services.books import book_service
+from services.storage import AUDIO_EXTENSIONS, IMAGE_EXTENSIONS, storage_service
+from services.text import normalize_query, unique_slug
+from services.unit_of_work import transaction
+
+PER_PAGE = 20
 
 
+# Helpers ----------------------------------------------------------------
+def _text(name, limit=None):
+    value = request.form.get(name, '').strip()
+    return value[:limit] if limit else value
+
+
+def _page(query):
+    return query.paginate(page=request.args.get('page', 1, type=int), per_page=PER_PAGE, error_out=False)
+
+
+def _find(model, name='id'):
+    """Load the active row named in the query string, or answer 404."""
+    return model.active().filter_by(id=request.args.get(name, type=int)).first_or_404()
+
+
+def _optional(model):
+    return _find(model) if request.args.get('id') else None
+
+
+def _missing(fields):
+    """Return an error for each empty required field: {label: value}."""
+    return [f'«{label}» را وارد کنید.' for label, value in fields.items() if not value]
+
+
+def _upload(field, bucket_key, extensions):
+    return storage_service.upload(
+        request.files[field], current_app.config[bucket_key], request.remote_addr, extensions
+    )
+
+
+def _file_errors(field, extensions, required=False, label='فایل'):
+    uploaded = request.files.get(field)
+    if not uploaded:
+        return [f'{label} را انتخاب کنید.'] if required else []
+    try:
+        storage_service.check(uploaded, extensions)
+    except ValueError as error:
+        return [str(error)]
+    return []
+
+
+def _invalid(template, errors, **context):
+    for error in errors:
+        flash(error, 'error')
+    return render_template(template, **context), 400
+
+
+def _apply(target, values):
+    for name, value in values.items():
+        setattr(target, name, value)
+
+
+def _lines(name):
+    return list(dict.fromkeys(line.strip() for line in _text(name).splitlines() if line.strip()))
+
+
+def _books_from_slugs(name, errors):
+    """Read one book slug per line, reporting the ones that do not exist."""
+    slugs = _lines(name)
+    found = {book.slug: book for book in Books.active().filter(Books.slug.in_(slugs))} if slugs else {}
+    errors.extend(f'کتابی با نشانی «{slug}» پیدا نشد.' for slug in slugs if slug not in found)
+    return [found[slug] for slug in slugs if slug in found]
+
+
+# Overview ---------------------------------------------------------------
 def dashboard_view():
+    stats = [
+        ('کتاب', Books.active().count(), 'admin_bp.books_view'),
+        ('نویسنده', Authors.active().count(), 'admin_bp.authors_view'),
+        ('دسته‌بندی', Categories.active().count(), 'admin_bp.categories_view'),
+        ('مجموعه', Collections.active().count(), 'admin_bp.collections_view'),
+        ('موضوع', Topics.active().count(), 'admin_bp.topics_view'),
+        ('کاربر', Users.active().count(), 'admin_bp.report_view'),
+    ]
+    without_text = Books.active().filter(~Books.id.in_(Ideas.active().with_entities(Ideas.book_id)))
+    return render_template(
+        'admin/dashboard.html', stats=stats, empty_count=without_text.count(),
+        empty_books=without_text.order_by(Books.id.desc()).limit(10).all(),
+    )
 
-    return render_template(template_name_or_list='admin/dashboard.html')
-
-def books_view():
-
-    query = request.args.get('q')
-
-    page, per_page, offset = get_page_args(page_parameter='page', per_page_parameter='per_page')
-
-    if query:
-        books = Books.query.filter(or_(Books.title.like('%' + query + '%'), Books.original_title.ilike('%' + query + '%'))).order_by(Books.id.desc()).paginate(page=page, per_page=per_page, error_out=False)
-    else:
-        books = Books.query.filter().order_by(Books.id.desc()).paginate(page=page, per_page=per_page, error_out=False)
-
-    pagination = Pagination(page=page, per_page=per_page, total=books.total)
-
-    return render_template(template_name_or_list='admin/books.html', books=books, page=page, per_page=per_page, pagination=pagination)
-
-def book_edit_view():
-
-    book_id = request.args.get('id')
-
-    if book_id:
-        book = Books.query.filter_by(id=book_id).first()
-        categories = Categories.query.with_entities(Categories.id, Categories.name).all()
-        ideas = Ideas.query.filter_by(book_id=book_id).order_by(Ideas.order.asc()).all()
-        audios = Audios.query.filter_by(book_id=book_id).all()
-
-    if request.method == 'POST':
-
-        book_cover_file = None
-
-        if request.files.get('book-cover-file'):
-            book_cover_file = request.files.get('book-cover-file')
-
-        slug = request.form.get('book-slug').replace(' ', '-')
-        name = request.form.get('book-title')
-        original_name = request.form.get('book-original-title')
-        book_category = request.form.get('book-category')
-        tagline = request.form.get('tagline')
-        book_author = request.form.get('author')
-        read_time = request.form.get('read-time')
-        description = request.form.get('book-description')
-        wsr_1 = request.form.get('who-should-read-1')
-        wsr_2 = request.form.get('who-should-read-2')
-        wsr_3 = request.form.get('who-should-read-3')
-        best_quote = request.form.get('best-quote')
-        updated_at = datetime.now()
-
-        if not slug or not name or not original_name or not book_category or not book_author or not read_time or not description:
-            return 
-
-        author = Authors.query.filter_by(name=book_author).one()
-        category = Categories.query.filter_by(name=book_category).one()
-
-        book.title = name
-        book.original_title = original_name
-        book.tagline = tagline
-        book.tagline_html = tagline
-        book.ideas = len(ideas)
-        book.type = 'book'
-        book.has_audio = False
-        book.read_time = read_time
-        book.description = description
-        book.who_should_read_1 = wsr_1
-        book.who_should_read_2 = wsr_2
-        book.who_should_read_3 = wsr_3
-        book.best_quote = best_quote
-        book.author_id = book_author
-        book.slug = slug
-        book.updated_at = updated_at
-        book.categories = [category]
-        book.authors = [author]
-
-        if book_cover_file:
-            book.cover_image = upload_content(book_cover_file, MINIO_BOOK_COVER_BUCKET)
-
-        db.session.add(book)
-        db.session.commit()
-
-        return redirect(url_for('admin_bp.books_view'))
-
-    return render_template(template_name_or_list='admin/book_edit.html', book=book, categories=categories, ideas=ideas, audios=audios)
-
-def book_add_view():
-
-    categories = Categories.query.all()
-
-    if request.method == 'GET':
-        pass
-    elif request.method == 'POST':
-        book_cover_file = request.files['book-cover-file']
-        name = request.form.get('book-title')
-        original_name = request.form.get('book-original-title')
-        book_category = request.form.get('book-category')
-        tagline = request.form.get('tagline')
-        read_time = request.form.get('read-time')
-        description = request.form.get('book-description')
-        wsr_1 = request.form.get('who-should-read-1')
-        wsr_2 = request.form.get('who-should-read-2')
-        wsr_3 = request.form.get('who-should-read-3')
-        best_quote = request.form.get('best-quote')
-        book_author = request.form.get('author')
-        slug = name.replace(' ', '-')
-        created_at = datetime.now()
-        updated_at = created_at
-
-        if not book_cover_file or not name or not original_name or not categories or not tagline or not read_time or not description:
-            return
-
-        author = Authors.query.filter_by(name=book_author).one()
-        category = Categories.query.filter_by(name=book_category).one()
-
-        book_cover = upload_content(book_cover_file, MINIO_BOOK_COVER_BUCKET)
-        book = Books(title=name, original_title=original_name, tagline=tagline, tagline_html=tagline, read_time=read_time, ideas=0, type='book', has_audio=False, description=description, who_should_read_1=wsr_1, who_should_read_2=wsr_2, who_should_read_3=wsr_3, best_quote=best_quote, published_at=created_at, cover_image=book_cover, slug=slug, created_at=created_at, updated_at=updated_at)
-
-        db.session.add(book)
-        db.session.flush()
-
-        book_author = book_authors.insert().values(book_id=book.id, author_id=author.id)
-        book_category = book_categories.insert().values(book_id=book.id, category_id=category.id)
-
-        db.session.execute(book_author)
-        db.session.execute(book_category)
-        db.session.commit()
-
-        return redirect(url_for('admin_bp.books_view'))
-        
-
-    return render_template('admin/book_add.html', categories=categories)
-
-def idea_add_view():
-
-    book_id = request.args.get('book_id')
-    book = Books.query.filter_by(id=book_id).first()
-
-    if request.method == 'POST':
-        idea = Ideas.query.filter_by(book_id=book_id).order_by(Ideas.id.desc()).first()
-        idea_title = request.form.get('idea-title')
-        idea_text = request.form.get('idea-text')
-        idea_sample_text = request.form.get('sample-idea-text')
-        idea_order = idea.order + 1 if idea else 0
-        idea_created_at = datetime.now()
-        idea_updated_at = idea_created_at
-
-        if not idea_title or not idea_text:
-            return 
-        
-        new_idea = Ideas(title=idea_title, text=idea_text, sample_text=idea_sample_text, order=idea_order, book_id=book_id, created_at=idea_created_at, updated_at=idea_updated_at)
-        db.session.add(new_idea)
-        db.session.commit()
-
-        return redirect(url_for('admin_bp.book_edit_view', id=book_id))
-
-    return render_template('admin/idea_add.html', book=book)
-
-def idea_edit_view():
-
-    book_id = request.args.get('book_id')
-    idea_id = request.args.get('id')
-
-    book = Books.query.filter_by(id=book_id).first()
-    idea = Ideas.query.filter_by(id=idea_id).first()
-
-    if request.method == 'POST':
-        idea_title = request.form.get('idea-title')
-        idea_text = request.form.get('idea-text')
-        idea_sample_text = request.form.get('sample-idea-text')
-        idea_updated_at = datetime.now()
-
-        if not idea_title or not idea_text:
-            return
-
-        idea.title = idea_title
-        idea.text = idea_text
-        idea.sample_text = idea_sample_text
-        idea.updated_at = idea_updated_at
-
-        db.session.add(idea)
-        db.session.commit()
-
-        return redirect(url_for('admin_bp.book_edit_view', id=book_id))
-
-    return render_template('admin/idea_edit.html', book=book, idea=idea)
-
-def audio_add_view():
-
-    book_id = request.args.get('book_id')
-
-    book = Books.query.filter_by(id=book_id).first()
-    ideas = Ideas.query.filter_by(book_id=book_id).all()
-
-    if request.method == 'POST':
-        audio_title = request.form.get('audio-title')
-        audio_sample_file = request.files['audio-sample-file']
-        audio_file = request.files['audio-file']
-        audio_created_at = datetime.now()
-        audio_updated_at = audio_created_at
-
-        if not audio_title or not audio_sample_file or not audio_file:
-            return
-        
-        ideas = Ideas.query.filter_by(book_id=book_id, title=audio_title).one()
-
-        idea_id = ideas.id
-        audio_order = ideas.order
-
-        audio_sample = upload_content(audio_sample_file, MINIO_AUDIO_BUCKET)
-        audio = upload_content(audio_file, MINIO_AUDIO_BUCKET)
-
-        new_audio = Audios(book_id=book_id, file=audio, sample_file=audio_sample, order=audio_order, created_at=audio_created_at, updated_at=audio_updated_at, idea_id=idea_id)
-
-        db.session.add(new_audio)
-        db.session.commit()
-
-        return redirect(url_for('admin_bp.book_edit_view', id=book_id))
-
-    return render_template('admin/audio_add.html', book=book, ideas=ideas)
-
-def audio_edit_view():
-
-    book_id = request.args.get('book_id')
-    audio_id = request.args.get('id')
-
-    book = Books.query.filter_by(id=book_id).first()
-    audio = Audios.query.filter_by(id=audio_id).first()
-    ideas = Ideas.query.filter_by(book_id=book_id).all()
-
-    return render_template('admin/audio_edit.html', book=book, ideas=ideas, audio=audio)
 
 def report_view():
+    def top(model, *conditions):
+        total = func.count(model.id)
+        return db.session.query(Books, total).join(model, model.book_id == Books.id).filter(
+            Books.deleted_at.is_(None), *conditions
+        ).group_by(Books.id).order_by(total.desc(), Books.id).limit(10).all()
 
-    return render_template(template_name_or_list='admin/report.html')
+    return render_template(
+        'admin/report.html',
+        totals=[
+            ('کاربر', Users.active().count()),
+            ('شروع مطالعه', ReadingProgress.query.count()),
+            ('کتاب تمام‌شده', ReadingProgress.query.filter(ReadingProgress.finished_at.isnot(None)).count()),
+            ('هایلایت', Highlight.query.count()),
+            ('امتیاز ثبت‌شده', Rating.query.count()),
+        ],
+        tables=[
+            ('بیشترین شروع مطالعه', top(ReadingProgress)),
+            ('بیشترین پایان مطالعه', top(ReadingProgress, ReadingProgress.finished_at.isnot(None))),
+            ('بیشترین ذخیره', top(Bookmarks, Bookmarks.deleted_at.is_(None))),
+        ],
+    )
 
 
-from controllers.AdminTaxonomyController import (
-    author_add_view,
-    author_edit_view,
-    authors_view,
-    categories_view,
-    category_add_view,
-    category_edit_view,
-)
+# Books ------------------------------------------------------------------
+def books_view():
+    query = normalize_query(request.args.get('q'))
+    books = book_service.search(query, 'newest') if query else Books.active().order_by(Books.id.desc())
+    return render_template('admin/books.html', items=_page(books), query=query)
 
 
+def book_edit_view():
+    book = _optional(Books)
+    context = {
+        'categories': Categories.active().order_by(Categories.name).all(),
+        'ideas': book_service.ideas(book.id) if book else [],
+        'audios': Audios.active().filter_by(book_id=book.id).order_by(Audios.order).all() if book else [],
+    }
+    if request.method == 'GET':
+        return render_template('admin/book_edit.html', book=book or SimpleNamespace(id=None), **context)
+
+    values = {
+        'title': _text('book-title', 255),
+        'original_title': _text('book-original-title', 255),
+        'tagline': _text('tagline', 255),
+        'description': _text('book-description'),
+        'who_should_read_1': _text('who-should-read-1', 255),
+        'who_should_read_2': _text('who-should-read-2', 255),
+        'who_should_read_3': _text('who-should-read-3', 255),
+        'best_quote': _text('best-quote', 255),
+        'purchase_url': _text('purchase-url', 255),
+        'read_time': request.form.get('read-time', type=int),
+    }
+    author_name, category_name = _text('author'), _text('book-category')
+    author = Authors.active().filter_by(name=author_name).order_by(Authors.id).first()
+    category = Categories.active().filter_by(name=category_name).first()
+    errors = _missing({
+        'عنوان': values['title'], 'عنوان اصلی': values['original_title'], 'زیرنویس': values['tagline'],
+        'توضیحات': values['description'], 'زمان مطالعه': (values['read_time'] or 0) > 0,
+    })
+    if author is None:
+        errors.append('نویسنده را از فهرست انتخاب کنید. اگر نیست، اول او را بسازید.')
+    if category is None:
+        errors.append('یک دسته‌بندی انتخاب کنید.')
+    if values['purchase_url'] and urlsplit(values['purchase_url']).scheme not in ('http', 'https'):
+        errors.append('لینک خرید باید با http یا https شروع شود.')
+    errors += _file_errors('book-cover-file', IMAGE_EXTENSIONS, required=book is None, label='کاور')
+    if errors:
+        draft = SimpleNamespace(
+            id=book.id if book else None, slug=_text('book-slug'),
+            cover_image=book.cover_image if book else None,
+            buy_link=values['purchase_url'], author_name=author_name, primary_category=category, **values,
+        )
+        return _invalid('admin/book_edit.html', errors, book=draft, **context)
+
+    cover = _upload('book-cover-file', 'MINIO_BOOK_COVER_BUCKET', IMAGE_EXTENSIONS) if request.files.get('book-cover-file') else None
+    with transaction() as session:
+        if book is None:
+            book = Books(type='book', ideas=0, has_audio=False, published_at=func.now())
+            book.slug = unique_slug(Books, _text('book-slug') or values['title'])
+        elif _text('book-slug') and _text('book-slug') != book.slug:
+            book.slug = unique_slug(Books, _text('book-slug'), book.id)
+        _apply(book, values)
+        book.tagline_html = values['tagline']
+        # The form edits the main author and category; the others stay.
+        book.authors = [author] + [item for item in book.authors[1:] if item is not author]
+        book.categories = [category] + [item for item in book.categories[1:] if item is not category]
+        if cover:
+            book.cover_image = cover
+        session.add(book)
+        session.flush()
+        book_service.sync_counts(book)
+    flash('کتاب ذخیره شد.', 'success')
+    return redirect(url_for('admin_bp.book_edit_view', id=book.id))
+
+
+def idea_edit_view():
+    book = _find(Books, 'book_id')
+    idea = _optional(Ideas)
+    if idea is not None and idea.book_id != book.id:
+        abort(404)
+    if request.method == 'GET':
+        return render_template('admin/idea_edit.html', book=book, idea=idea or SimpleNamespace(id=None))
+    values = {
+        'title': _text('idea-title', 255),
+        'text': _text('idea-text'),
+        'sample_text': _text('sample-idea-text'),
+    }
+    errors = _missing({'عنوان': values['title'], 'متن': values['text']})
+    if errors:
+        return _invalid('admin/idea_edit.html', errors, book=book, idea=SimpleNamespace(id=idea.id if idea else None, **values))
+    with transaction() as session:
+        if idea is None:
+            last = Ideas.active().filter_by(book_id=book.id).with_entities(func.max(Ideas.order)).scalar()
+            idea = Ideas(book_id=book.id, order=0 if last is None else last + 1)
+        _apply(idea, values)
+        session.add(idea)
+        session.flush()
+        book_service.sync_counts(book)
+    flash('ایده ذخیره شد.', 'success')
+    return redirect(url_for('admin_bp.book_edit_view', id=book.id))
+
+
+def audio_edit_view():
+    book = _find(Books, 'book_id')
+    audio = _optional(Audios)
+    if audio is not None and audio.book_id != book.id:
+        abort(404)
+    ideas = book_service.ideas(book.id)
+    if request.method == 'GET':
+        return render_template('admin/audio_edit.html', book=book, ideas=ideas, audio=audio)
+    idea_id = request.form.get('idea-id', type=int)
+    idea = next((item for item in ideas if item.id == idea_id), None)
+    errors = [] if idea else ['ایدهٔ مربوط به این صوت را انتخاب کنید.']
+    errors += _file_errors('audio-file', AUDIO_EXTENSIONS, required=audio is None, label='صوت اصلی')
+    errors += _file_errors('audio-sample-file', AUDIO_EXTENSIONS)
+    if errors:
+        return _invalid('admin/audio_edit.html', errors, book=book, ideas=ideas, audio=audio)
+    full = _upload('audio-file', 'MINIO_AUDIO_BUCKET', AUDIO_EXTENSIONS) if request.files.get('audio-file') else None
+    sample = _upload('audio-sample-file', 'MINIO_AUDIO_BUCKET', AUDIO_EXTENSIONS) if request.files.get('audio-sample-file') else None
+    with transaction() as session:
+        if audio is None:
+            audio = Audios(book_id=book.id)
+        audio.idea_id, audio.order = idea.id, idea.order
+        if full:
+            audio.file = full
+        if sample:
+            audio.sample_file = sample
+        session.add(audio)
+        session.flush()
+        book_service.sync_counts(book)
+    flash('صوت ذخیره شد.', 'success')
+    return redirect(url_for('admin_bp.book_edit_view', id=book.id))
+
+
+# Categories and authors ---------------------------------------------------
+def categories_view():
+    return render_template('admin/categories.html', items=_page(Categories.active().order_by(Categories.id.desc())))
+
+
+def category_edit_view():
+    category = _optional(Categories)
+    if request.method == 'GET':
+        return render_template('admin/category_edit.html', category=category or SimpleNamespace(id=None))
+    values = {
+        'name': _text('name', 255), 'original_name': _text('original-name', 255),
+        'description': _text('description'), 'icon': _text('icon'),
+    }
+    errors = _missing({
+        'نام': values['name'], 'نام انگلیسی': values['original_name'],
+        'توضیحات': values['description'], 'آیکون': values['icon'],
+    })
+    if errors:
+        return _invalid('admin/category_edit.html', errors, category=SimpleNamespace(id=category.id if category else None, **values))
+    with transaction() as session:
+        if category is None:
+            category = Categories(slug=unique_slug(Categories, values['name']))
+            session.add(category)
+        elif category.name != values['name']:
+            category.slug = unique_slug(Categories, values['name'], category.id)
+        _apply(category, values)
+    flash('دسته‌بندی ذخیره شد.', 'success')
+    return redirect(url_for('admin_bp.categories_view'))
+
+
+def authors_view():
+    return render_template('admin/authors.html', items=_page(Authors.active().order_by(Authors.id.desc())))
+
+
+def author_edit_view():
+    author = _optional(Authors)
+    if request.method == 'GET':
+        return render_template('admin/author_edit.html', author=author or SimpleNamespace(id=None))
+    values = {'name': _text('name', 255), 'original_name': _text('original-name', 255), 'bio': _text('bio')}
+    errors = _missing({'نام': values['name'], 'نام انگلیسی': values['original_name'], 'بیوگرافی': values['bio']})
+    if errors:
+        return _invalid('admin/author_edit.html', errors, author=SimpleNamespace(id=author.id if author else None, **values))
+    with transaction() as session:
+        if author is None:
+            author = Authors()
+            session.add(author)
+        _apply(author, values)
+    flash('نویسنده ذخیره شد.', 'success')
+    return redirect(url_for('admin_bp.authors_view'))
+
+
+# Collections and topics ---------------------------------------------------
+def collections_view():
+    return render_template('admin/collections.html', items=_page(Collections.active().order_by(Collections.id.desc())))
+
+
+def collection_edit_view():
+    collection = _optional(Collections)
+    categories = Categories.active().order_by(Categories.name).all()
+    if request.method == 'GET':
+        return render_template(
+            'admin/collection_edit.html', categories=categories, collection=collection or SimpleNamespace(id=None),
+            chosen={item.id for item in collection.categories} if collection else set(),
+            slugs='\n'.join(book.slug for book in collection.active_books) if collection else '',
+            curator=collection.curators.name if collection else '',
+        )
+    values = {
+        'name': _text('name', 255), 'original_name': _text('original-name', 255),
+        'tagline': _text('tagline', 255), 'description': _text('description'),
+    }
+    curator_name = _text('curator', 255)
+    chosen = set(request.form.getlist('category', type=int))
+    errors = _missing({
+        'نام': values['name'], 'نام انگلیسی': values['original_name'], 'زیرنویس': values['tagline'],
+        'توضیحات': values['description'], 'گردآورنده': curator_name,
+    })
+    books = _books_from_slugs('books', errors)
+    errors += _file_errors('cover-file', IMAGE_EXTENSIONS, required=collection is None, label='کاور')
+    if errors:
+        draft = SimpleNamespace(id=collection.id if collection else None, cover_image=collection.cover_image if collection else None, **values)
+        return _invalid(
+            'admin/collection_edit.html', errors, categories=categories, collection=draft,
+            chosen=chosen, slugs=_text('books'), curator=curator_name,
+        )
+    cover = _upload('cover-file', 'MINIO_BOOK_COVER_BUCKET', IMAGE_EXTENSIONS) if request.files.get('cover-file') else None
+    with transaction() as session, session.no_autoflush:
+        curator = Curators.active().filter_by(name=curator_name).order_by(Curators.id).first() or Curators(name=curator_name, avatar='')
+        if collection is None:
+            collection = Collections(slug=unique_slug(Collections, values['name']))
+        _apply(collection, values)
+        collection.curators = curator
+        collection.categories = [item for item in categories if item.id in chosen]
+        collection.books = books
+        if cover:
+            collection.cover_image = cover
+        session.add(collection)
+    flash('مجموعه ذخیره شد.', 'success')
+    return redirect(url_for('admin_bp.collections_view'))
+
+
+def topics_view():
+    return render_template('admin/topics.html', items=_page(Topics.active().order_by(Topics.id.desc())))
+
+
+def topic_edit_view():
+    topic = _optional(Topics)
+    categories = Categories.active().order_by(Categories.name).all()
+    if request.method == 'GET':
+        return render_template(
+            'admin/topic_edit.html', categories=categories, topic=topic or SimpleNamespace(id=None),
+            slugs='\n'.join(book.slug for book in topic.books if book.deleted_at is None) if topic else '',
+        )
+    values = {'name': _text('name', 255), 'category_id': request.form.get('category', type=int)}
+    errors = _missing({'نام': values['name']})
+    if values['category_id'] not in {item.id for item in categories}:
+        errors.append('یک دسته‌بندی انتخاب کنید.')
+    books = _books_from_slugs('books', errors)
+    if errors:
+        return _invalid(
+            'admin/topic_edit.html', errors, categories=categories, slugs=_text('books'),
+            topic=SimpleNamespace(id=topic.id if topic else None, **values),
+        )
+    with transaction() as session:
+        if topic is None:
+            topic = Topics()
+        _apply(topic, values)
+        topic.books = books
+        session.add(topic)
+    flash('موضوع ذخیره شد.', 'success')
+    return redirect(url_for('admin_bp.topics_view'))
+
+
+# Removal ------------------------------------------------------------------
+DELETABLE = {
+    'book': (Books, 'admin_bp.books_view'),
+    'author': (Authors, 'admin_bp.authors_view'),
+    'category': (Categories, 'admin_bp.categories_view'),
+    'collection': (Collections, 'admin_bp.collections_view'),
+    'topic': (Topics, 'admin_bp.topics_view'),
+    'idea': (Ideas, None),
+    'audio': (Audios, None),
+}
+
+
+def delete_view(kind, item_id):
+    """Hide a row. Nothing is erased, so it can be restored in the database."""
+    if kind not in DELETABLE:
+        abort(404)
+    model, endpoint = DELETABLE[kind]
+    item = model.active().filter_by(id=item_id).first_or_404()
+    target = url_for(endpoint) if endpoint else url_for('admin_bp.book_edit_view', id=item.book_id)
+
+    in_use = 0
+    if kind == 'author':
+        in_use = Books.active().filter(Books.authors.any(Authors.id == item.id)).count()
+    elif kind == 'category':
+        in_use = (
+            Books.active().filter(Books.categories.any(Categories.id == item.id)).count()
+            + Topics.active().filter_by(category_id=item.id).count()
+        )
+    if in_use:
+        flash('هنوز کتاب یا موضوعی به این مورد وصل است. اول آن‌ها را جابه‌جا کنید.', 'error')
+        return redirect(target)
+
+    with transaction() as session:
+        item.soft_delete()
+        if kind == 'idea':
+            for audio in Audios.active().filter_by(idea_id=item.id):
+                audio.soft_delete()
+        session.flush()
+        if kind in ('idea', 'audio'):
+            book_service.sync_counts(Books.query.filter_by(id=item.book_id).one())
+    flash('حذف شد.', 'success')
+    return redirect(target)

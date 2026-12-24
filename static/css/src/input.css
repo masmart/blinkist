@@ -1,3 +1,12 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer components {
+  /* Text written in the admin editor. Tailwind strips the default styles. */
+  .rich-text p { @apply mb-4; }
+  .rich-text ul { @apply list-disc pr-6 mb-4; }
+  .rich-text ol { @apply list-decimal pr-6 mb-4; }
+  .rich-text h2, .rich-text h3 { @apply font-bold mb-2; }
+  .rich-text a { @apply text-blue; }
+}

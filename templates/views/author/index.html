@@ -1,0 +1,15 @@
+{% extends 'base/dashboard/base.html' if current_user.is_authenticated else 'base/base.html' %}
+
+{% block title %}کتابچ - نویسنده‌ها{% endblock %}
+
+{% block content %}
+<section class="w-full max-w-[80rem] mx-auto pt-6 m:pt-16 px-4 m:px-12 pb-16">
+    {% with heading='نویسنده‌ها', subheading=items.total|fa ~ ' نویسنده' %}{% include 'components/navigations/page_header.html' %}{% endwith %}
+    <ul class="grid m:grid-cols-3 gap-3 mb-8">
+        {% for author in items %}
+        <li><a href="{{ url_for('author_bp.show', author_id=author.id) }}" class="block rounded bg-pale-mint-grey text-midnight p-4 hover:bg-green-8">{{ author.name }}<span dir="ltr" class="block text-mid-grey text-caption text-right">{{ author.original_name }}</span></a></li>
+        {% endfor %}
+    </ul>
+    {% include 'components/navigations/pagination.html' %}
+</section>
+{% endblock %}

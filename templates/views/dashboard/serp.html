@@ -1,10 +1,12 @@
+{% extends 'base/dashboard/base.html' %}
 {% set referer = 'کتابخانه' %}
 {% if view == 'bookmark' %}
-    {% set page_title = 'شروع و ذخیره شده‌ها' %}
+    {% set page_title = 'ذخیره‌شده‌ها' %}
 {% elif view == 'finished' %}
     {% set page_title = 'تمام شده‌ها' %}
 {% endif %}
-{% extends 'base/dashboard/base.html' %}
+
+{% block title %}کتابچ - {{ page_title }}{% endblock %}
 
 {% block content %}
 
@@ -33,14 +35,14 @@
                     <!-- Title -->
                     <h3 class="text-midnight font-bold text-h35">
                     {% if view == 'bookmark' %}
-                        شروع و ذخیره شده‌ها
+                        ذخیره‌شده‌ها
                     {% elif view == 'finished' %}
                         تمام شده‌ها
                     {% endif %}
                     </h3>
                     <!-- Description -->
                     <p class="text-p1">
-                        {{ items.total }} عنوان
+                        {{ items.total|fa }} عنوان
                     </p>
                 </div>
 
