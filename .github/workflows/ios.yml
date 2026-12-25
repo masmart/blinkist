@@ -17,11 +17,7 @@ concurrency:
 jobs:
   app:
     runs-on: macos-26
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        device: [iPhone, iPad]
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -33,27 +29,23 @@ jobs:
         run: |
           nohup python ios/Tools/demo_server.py > "$RUNNER_TEMP/server.log" 2>&1 &
           curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-all-errors --output /dev/null http://localhost:5055/api/v1/home
-      - name: Test
+      - name: Test on an iPhone and an iPad
         working-directory: ios
         run: |
           set -euo pipefail
-          # The newest system, and a common model of each kind.
-          id=$(xcrun simctl list devices available -j | python3 -c "
-          import json, sys
-          found = [(k, x) for k, v in json.load(sys.stdin)['devices'].items() if 'iOS' in k for x in v if x['name'].startswith('${{ matrix.device }}')]
-          newest = max(k for k, _ in found)
-          names = [x for k, x in found if k == newest]
-          names.sort(key=lambda x: ('Pro' in x['name'], '13-inch' in x['name'], 'Air' in x['name'], 'mini' in x['name'], 'e' == x['name'][-1]))
-          print(names[0]['udid'])
-          print(newest, names[0]['name'], file=sys.stderr)
-          ")
-          xcrun simctl boot "$id" || true
           # Without this the simulator types with a hardware keyboard only.
           defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
-          xcodebuild -project Ketabch.xcodeproj -scheme Ketabch -destination "id=$id" -parallel-testing-enabled NO \
-            -derivedDataPath "$RUNNER_TEMP/build" -resultBundlePath "$RUNNER_TEMP/result.xcresult" -quiet test
+          build=(-project Ketabch.xcodeproj -scheme Ketabch -derivedDataPath "$RUNNER_TEMP/build" -quiet)
+          xcodebuild "${build[@]}" -destination 'generic/platform=iOS Simulator' build-for-testing
+          failed=0
+          for device in iPhone iPad; do
+            id=$(python3 Tools/pick_simulator.py "$device")
+            xcodebuild "${build[@]}" -destination "id=$id" -parallel-testing-enabled NO \
+              -resultBundlePath "$RUNNER_TEMP/$device.xcresult" test-without-building || failed=1
+            xcrun simctl shutdown "$id" || true
+          done
+          exit $failed
       - name: Build for a real device
-        if: matrix.device == 'iPhone'
         working-directory: ios
         run: |
           xcodebuild -project Ketabch.xcodeproj -scheme Ketabch -configuration Release -destination 'generic/platform=iOS' \
@@ -62,32 +54,24 @@ jobs:
       - name: Collect screenshots
         if: always()
         run: |
-          mkdir -p shots
-          xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/result.xcresult" | grep -A8 failureText || true
-          xcrun xcresulttool export attachments --path "$RUNNER_TEMP/result.xcresult" --output-path shots || true
-          python3 - <<'PY'
-          import json, pathlib
-          folder = pathlib.Path('shots')
-          listing = folder / 'manifest.json'
-          for test in json.loads(listing.read_text()) if listing.exists() else []:
-              for item in test['attachments']:
-                  name = item['suggestedHumanReadableName'].split('_')[0]
-                  file = folder / item['exportedFileName']
-                  if name[:2].isdigit() and file.exists():
-                      file.rename(folder / (name + '.png'))
-          PY
+          for device in iPhone iPad; do
+            xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/$device.xcresult" | grep -A8 failureText || true
+            mkdir -p "shots/$device"
+            xcrun xcresulttool export attachments --path "$RUNNER_TEMP/$device.xcresult" --output-path "shots/$device" || true
+          done
+          python3 ios/Tools/name_screenshots.py shots/iPhone shots/iPad
           cp "$RUNNER_TEMP/server.log" shots/ || true
       - name: TEMPORARY show pictures in the log
         if: always()
         run: |
-          for f in shots/*.png; do
+          for f in shots/*/*.png; do
             sips -s format jpeg -s formatOptions 55 -Z 1000 "$f" --out "${f%.png}.jpg" > /dev/null
-            echo "@@@ $(basename "${f%.png}")"; base64 -b 4000 -i "${f%.png}.jpg"; rm "${f%.png}.jpg"
+            echo "@@@ $(basename "$(dirname "$f")")-$(basename "${f%.png}")"; base64 -b 4000 -i "${f%.png}.jpg"; rm "${f%.png}.jpg"
           done
           echo "@@@ end"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: screens-${{ matrix.device }}
+          name: screens
           path: shots
           retention-days: 14
