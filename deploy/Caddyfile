@@ -11,5 +11,5 @@
 
 # Covers and recordings. Every link is signed and expires by itself.
 files.{$DOMAIN} {
-	reverse_proxy minio:9000
+	reverse_proxy storage:8333
 }

@@ -4,6 +4,7 @@ import click
 from models.User import Users  # noqa: F401  (registers the model)
 from services import limits
 from services.auth import MIN_PASSWORD_LENGTH, AuthService
+from services.storage import storage_service
 from services.subscriptions import subscription_service
 from services.unit_of_work import transaction
 
@@ -44,3 +45,15 @@ def register_commands(app):
         if app.config['MAIL_SERVER'] and not app.config['SITE_URL']:
             raise click.ClickException('Set SITE_URL so that reminders can link to the site.')
         click.echo(f'{subscription_service.send_reminders()} reminders sent.')
+
+    @app.cli.command('backup-media')
+    @click.argument('folder')
+    def backup_media(folder):
+        """Copy new covers and recordings into FOLDER."""
+        click.echo(f'{storage_service.backup(folder)} files copied.')
+
+    @app.cli.command('restore-media')
+    @click.argument('folder')
+    def restore_media(folder):
+        """Send the files in FOLDER back to the storage."""
+        click.echo(f'{storage_service.restore(folder)} files restored.')

@@ -352,3 +352,14 @@ def test_admin_screens_render(app, admin, shop):
     with app.app_context():
         assert Coupons.query.count() == 4
         assert AuthService.needs_verification(Users.query.first()) is False
+
+
+def test_media_backup_copies_new_files_and_restores(app, admin, storage, tmp_path):
+    folder = str(tmp_path / 'media')
+    admin.post('/upload/file', data={'file': (BytesIO(b'sound'), 'a.mp3')})
+    runner = app.test_cli_runner()
+    assert '1 files' in runner.invoke(args=['backup-media', folder]).output
+    assert '0 files' in runner.invoke(args=['backup-media', folder]).output
+    storage.objects.clear()
+    assert '1 files' in runner.invoke(args=['restore-media', folder]).output
+    assert list(storage.objects.values()) == [b'sound']

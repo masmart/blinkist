@@ -1,4 +1,5 @@
 from datetime import datetime
+from pathlib import Path
 
 import pytest
 
@@ -25,6 +26,16 @@ class FakeStorage:
 
     def put_object(self, bucket, name, data, size, content_type=None):
         self.objects[(bucket, name)] = data.read(size)
+
+    def make_bucket(self, bucket):
+        pass
+
+    def fget_object(self, bucket, name, path):
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+        Path(path).write_bytes(self.objects[(bucket, name)])
+
+    def fput_object(self, bucket, name, path, content_type=None):
+        self.objects[(bucket, name)] = Path(path).read_bytes()
 
     def remove_object(self, bucket, name):
         self.objects.pop((bucket, name))

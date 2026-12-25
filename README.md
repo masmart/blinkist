@@ -146,7 +146,7 @@ docker compose exec web flask make-admin you@example.com
 
 **ایمیل:** تا `MAIL_SERVER` تنظیم نشده، تأیید ایمیل، بازیابی رمز و یادآوری اشتراک خاموش‌اند.
 
-**پشتیبان:** هر روز از دیتابیس و فایل‌ها در پوشهٔ `backups` نسخه گرفته می‌شود و نسخه‌های دیتابیس ۱۴ روز می‌مانند. این پوشه روی همان سرور است؛ حتماً آن را به جای دیگری هم کپی کنید. فایل‌های `backups/media` را برای بازگرداندن در volume مربوط به MinIO کپی کنید.
+**پشتیبان:** هر روز از دیتابیس و فایل‌ها در پوشهٔ `backups` نسخه گرفته می‌شود و نسخه‌های دیتابیس ۱۴ روز می‌مانند. این پوشه روی همان سرور است؛ حتماً آن را به جای دیگری هم کپی کنید. کاورها و صوت‌ها هم به‌شکل فایل معمولی در `backups/media` هستند.
 
 ```bash
 docker compose exec backup /bin/sh /backup.sh now
@@ -154,7 +154,11 @@ docker compose exec backup /bin/sh /backup.sh now
 docker compose stop web daily
 docker compose exec backup /bin/sh /restore.sh /backups/db/NAME.dump
 docker compose up --detach
+# بازگرداندن کاورها و صوت‌ها، فقط اگر فضای ذخیره‌سازی از دست رفته باشد
+docker compose exec daily flask restore-media /backups/media
 ```
+
+فایل‌ها روی SeaweedFS نگه داشته می‌شوند. نام تنظیمات `MINIO_` مانده است، چون برنامه با هر سرویس سازگار با S3 کار می‌کند.
 
 ## ورود گروهی کتاب
 

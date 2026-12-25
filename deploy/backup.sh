@@ -1,19 +1,18 @@
 #!/bin/sh
-# Dump the database and copy new media files once a day.
+# Dump the database once a day. The daily service copies the media files.
 # The copies are on this server: also move ./backups somewhere else.
 set -eu
 
 run() {
     stamp=$(date +%Y-%m-%d_%H%M)
     target="/backups/db/$stamp.dump"
-    mkdir -p /backups/db /backups/media
+    mkdir -p /backups/db
     # Write under another name first, so a broken dump never looks complete.
     pg_dump --format=custom --file="$target.part"
     pg_restore --list "$target.part" > /dev/null
     mv "$target.part" "$target"
     find /backups/db -name '*.dump' -mtime +"${KEEP_DAYS:-14}" -delete
     find /backups/db -name '*.part' -mmin +60 -delete
-    cp -a -u /media/. /backups/media/
     echo "Backup finished: $target"
 }
 

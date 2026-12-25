@@ -1,5 +1,6 @@
 from datetime import timedelta
 import os
+from pathlib import Path
 import re
 from urllib.parse import parse_qs, unquote, urlsplit
 import uuid
@@ -106,6 +107,28 @@ class StorageService:
 
     def find(self, object_name):
         return Objects.active().filter_by(object_name=object_name).first()
+
+    def backup(self, folder):
+        """Copy every stored file that ``folder`` lacks; files never change."""
+        copied = 0
+        for stored in Objects.active().order_by(Objects.id):
+            target = Path(folder) / stored.bucket / stored.object_name
+            if not target.exists():
+                # fget_object writes under another name until it is complete.
+                self.client.fget_object(stored.bucket, stored.object_name, str(target))
+                copied += 1
+        return copied
+
+    def restore(self, folder):
+        """Put files from a backup back into the storage."""
+        restored = 0
+        for stored in Objects.active().order_by(Objects.id):
+            source = Path(folder) / stored.bucket / stored.object_name
+            if source.exists():
+                self.ensure_bucket(stored.bucket)
+                self.client.fput_object(stored.bucket, stored.object_name, str(source), content_type=stored.type)
+                restored += 1
+        return restored
 
     def signed_url(self, stored):
         client = self.client

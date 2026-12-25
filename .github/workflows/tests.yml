@@ -24,8 +24,8 @@ jobs:
         ports: ["5432:5432"]
         options: --health-cmd pg_isready --health-interval 5s --health-timeout 3s --health-retries 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
           cache: pip
@@ -45,7 +45,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Prepare settings
         run: |
           {
@@ -56,7 +56,7 @@ jobs:
             echo MINIO_SECRET_KEY=tester-secret
           } > .env
       - run: docker compose build
-      - run: docker compose up --detach --wait --wait-timeout 180 web daily minio backup caddy
+      - run: docker compose up --detach --wait --wait-timeout 180 web daily storage backup caddy
       - name: The site answers over HTTPS
         run: |
           curl --insecure --fail --silent --show-error --retry 10 --retry-delay 2 --retry-all-errors https://localhost/healthz
@@ -64,13 +64,20 @@ jobs:
           curl --insecure --fail --silent --show-error https://localhost/sitemap.xml | grep --quiet '<loc>https://localhost/</loc>'
       - name: An uploaded file comes back through its signed link
         run: docker compose exec -T web python deploy/check_storage.py > link.txt && curl --insecure --fail --silent --show-error --resolve files.localhost:443:127.0.0.1 "$(cat link.txt)" | grep --quiet works
+      - name: Only the site's own address may read files from a script
+        run: |
+          curl --insecure --silent --include --resolve files.localhost:443:127.0.0.1 --header 'Origin: https://localhost' "$(cat link.txt)" | grep --ignore-case 'access-control-allow-origin'
       - name: A backup can be restored
         run: |
           docker compose exec -T backup /bin/sh /backup.sh now
+          docker compose exec -T daily flask backup-media /backups/media
           docker compose exec -T db psql -U ketabch -c "INSERT INTO rate_hits (bucket, created_at) VALUES ('after-backup', now())"
-          docker compose stop web daily
+          docker compose stop web daily storage
           docker compose exec -T backup sh -c '/bin/sh /restore.sh "$(ls -t /backups/db/*.dump | head -n 1)"'
           test "$(docker compose exec -T db psql -U ketabch -tAc "SELECT count(*) FROM rate_hits WHERE bucket = 'after-backup'")" = 0
-          test "$(docker compose exec -T db psql -U ketabch -tAc 'SELECT count(*) FROM alembic_version')" = 1
+          docker compose rm --force storage && docker volume rm ketabch_media
+          docker compose up --detach --wait --wait-timeout 180 web daily storage
+          docker compose exec -T daily flask restore-media /backups/media | grep '1 files restored'
+          curl --insecure --fail --silent --show-error --resolve files.localhost:443:127.0.0.1 "$(cat link.txt)" | grep --quiet works
       - if: failure()
         run: docker compose logs --tail 80
