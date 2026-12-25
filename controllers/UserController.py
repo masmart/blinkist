@@ -10,6 +10,7 @@ from werkzeug.security import check_password_hash
 
 from services.auth import MIN_PASSWORD_LENGTH, AuthService
 from services.mail import mail_enabled, send_mail
+from services.subscriptions import subscription_service
 from services.text import fa_digits, safe_next
 from services.unit_of_work import transaction
 
@@ -136,4 +137,7 @@ def settings_view():
         else:
             abort(400)
         return redirect(url_for('user_bp.settings_view'))
-    return render_template('views/user/settings.html')
+    return render_template(
+        'views/user/settings.html', until=subscription_service.access_until(current_user.id),
+        orders=subscription_service.orders_of(current_user.id),
+    )

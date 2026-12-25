@@ -1,8 +1,10 @@
 """Content management. Every view here sits behind ``require_admin``."""
+from datetime import datetime
 from types import SimpleNamespace
 from urllib.parse import urlsplit
 
 from flask import abort, current_app, flash, redirect, render_template, request, url_for
+from flask_login import current_user
 from sqlalchemy import func
 
 from config import db
@@ -11,10 +13,14 @@ from models.Author import Authors
 from models.Book import Audios, Books, Ideas
 from models.Category import Categories
 from models.Collection import Collections, Curators
+from models.Subscription import Orders, Plans, Subscriptions
 from models.Topic import Topics
 from models.User import Bookmarks, Users
+from services.auth import AuthService
 from services.books import book_service
+from services.payments import get_gateway
 from services.storage import AUDIO_EXTENSIONS, IMAGE_EXTENSIONS, storage_service
+from services.subscriptions import subscription_service
 from services.text import normalize_query, unique_slug
 from services.unit_of_work import transaction
 
@@ -113,6 +119,8 @@ def report_view():
         'admin/report.html',
         totals=[
             ('کاربر', Users.active().count()),
+            ('مشترک فعال', subscription_service.active_count()),
+            ('درآمد (تومان)', subscription_service.income()),
             ('شروع مطالعه', ReadingProgress.query.count()),
             ('کتاب تمام‌شده', ReadingProgress.query.filter(ReadingProgress.finished_at.isnot(None)).count()),
             ('هایلایت', Highlight.query.count()),
@@ -389,6 +397,77 @@ def topic_edit_view():
     return redirect(url_for('admin_bp.topics_view'))
 
 
+# Subscriptions ------------------------------------------------------------
+MAX_DAYS = 3660
+
+
+def subscriptions_view():
+    gateway = get_gateway()
+    return render_template(
+        'admin/subscriptions.html', plans=Plans.active().order_by(Plans.days, Plans.price).all(),
+        items=_page(Subscriptions.query.order_by(Subscriptions.id.desc())),
+        gateway=gateway.name if gateway else '', active=subscription_service.active_count(), now=datetime.utcnow(),
+    )
+
+
+def orders_view():
+    return render_template('admin/orders.html', items=_page(Orders.query.order_by(Orders.id.desc())))
+
+
+def order_check_view(order_id):
+    order = Orders.query.filter_by(id=order_id).first_or_404()
+    status = subscription_service.settle(order.token, {}).status
+    if status == Orders.PAID:
+        flash('پرداخت تأیید شده و اشتراک فعال است.', 'success')
+    else:
+        flash('درگاه این پرداخت را تأیید نکرد.', 'error')
+    return redirect(url_for('admin_bp.orders_view'))
+
+
+def plan_edit_view():
+    plan = _optional(Plans)
+    if request.method == 'GET':
+        return render_template('admin/plan_edit.html', plan=plan or SimpleNamespace(id=None, on_sale=True))
+    values = {
+        'name': _text('name', 255), 'description': _text('description', 255),
+        'days': request.form.get('days', type=int), 'price': request.form.get('price', type=int),
+        'on_sale': 'on-sale' in request.form,
+    }
+    errors = _missing({'نام': values['name']})
+    if values['days'] not in range(1, MAX_DAYS + 1):
+        errors.append('مدت باید بین ۱ تا ۳۶۶۰ روز باشد.')
+    if values['price'] not in range(1000, 1_000_000_001):
+        errors.append('قیمت را به تومان و حداقل ۱۰۰۰ وارد کنید.')
+    if errors:
+        return _invalid('admin/plan_edit.html', errors, plan=SimpleNamespace(id=plan.id if plan else None, **values))
+    with transaction() as session:
+        if plan is None:
+            plan = Plans()
+        _apply(plan, values)
+        session.add(plan)
+    flash('طرح ذخیره شد.', 'success')
+    return redirect(url_for('admin_bp.subscriptions_view'))
+
+
+def subscription_grant_view():
+    user = AuthService().find_by_email(_text('email'))
+    days = request.form.get('days', type=int)
+    if user is None:
+        flash('کاربری با این ایمیل پیدا نشد.', 'error')
+    elif days not in range(1, MAX_DAYS + 1):
+        flash('تعداد روز باید بین ۱ تا ۳۶۶۰ باشد.', 'error')
+    else:
+        subscription_service.grant(user.id, days, current_user.id)
+        flash('اشتراک داده شد.', 'success')
+    return redirect(url_for('admin_bp.subscriptions_view'))
+
+
+def subscription_revoke_view(subscription_id):
+    subscription_service.revoke(Subscriptions.query.filter_by(id=subscription_id).first_or_404())
+    flash('اشتراک لغو شد. اگر پولی باید برگردد، آن را در پنل درگاه انجام دهید.', 'success')
+    return redirect(url_for('admin_bp.subscriptions_view'))
+
+
 # Removal ------------------------------------------------------------------
 DELETABLE = {
     'book': (Books, 'admin_bp.books_view'),
@@ -396,6 +475,7 @@ DELETABLE = {
     'category': (Categories, 'admin_bp.categories_view'),
     'collection': (Collections, 'admin_bp.collections_view'),
     'topic': (Topics, 'admin_bp.topics_view'),
+    'plan': (Plans, 'admin_bp.subscriptions_view'),
     'idea': (Ideas, None),
     'audio': (Audios, None),
 }

@@ -1,0 +1,18 @@
+{% extends 'base/admin/base.html' %}
+
+{% block header %}{% endblock %}
+
+{% block content %}
+<form method="post" class="bg-white p-6 shadow sm:rounded-lg space-y-6">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h1 class="text-lg font-medium">طرح اشتراک</h1>
+    <label class="block text-sm">نام<input name="name" required maxlength="255" value="{{ plan.name or '' }}" class="mt-1 block w-full rounded-md border-gray-300 text-sm focus:border-blue focus:ring-blue"></label>
+    <label class="block text-sm">توضیح کوتاه (اختیاری)<input name="description" maxlength="255" value="{{ plan.description or '' }}" class="mt-1 block w-full rounded-md border-gray-300 text-sm focus:border-blue focus:ring-blue"></label>
+    <div class="grid m:grid-cols-2 gap-6">
+        <label class="block text-sm">مدت (روز)<input name="days" type="number" required min="1" max="3660" value="{{ plan.days or '' }}" class="mt-1 block w-full rounded-md border-gray-300 text-sm focus:border-blue focus:ring-blue"></label>
+        <label class="block text-sm">قیمت (تومان)<input name="price" type="number" required min="1000" value="{{ plan.price or '' }}" class="mt-1 block w-full rounded-md border-gray-300 text-sm focus:border-blue focus:ring-blue"></label>
+    </div>
+    <label class="flex items-center gap-2 text-sm"><input name="on-sale" type="checkbox" {% if plan.on_sale %}checked{% endif %}> در صفحهٔ اشتراک نمایش داده شود</label>
+    <button class="rounded-md bg-midnight px-4 py-2 text-sm font-medium text-white hover:text-white">ذخیره</button>
+</form>
+{% endblock %}

@@ -1,4 +1,5 @@
 """Small text helpers shared by controllers and templates."""
+from datetime import timedelta
 import re
 from urllib.parse import urlsplit
 
@@ -15,6 +16,34 @@ def fa_digits(value):
 
 def format_rating(value):
     return '—' if not value else fa_digits(f'{value:.1f}'.replace('.0', '').replace('.', '٫'))
+
+
+def format_toman(value):
+    return fa_digits(f'{value:,}'.replace(',', '٬')) + ' تومان'
+
+
+_JALALI_MONTHS = (
+    'فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند',
+)
+
+
+def jalali_date(value):
+    """Write a UTC datetime as a Persian calendar date in Tehran."""
+    if value is None:
+        return ''
+    # Day 1 is 1 Farvardin 979 (20 March 1600); leap years repeat every 33.
+    days = (value + timedelta(hours=3, minutes=30)).toordinal() - 584102
+    year = 979 + 33 * (days // 12053)
+    days %= 12053
+    year += 4 * (days // 1461)
+    days %= 1461
+    if days > 365:
+        year += (days - 1) // 365
+        days = (days - 1) % 365
+    month, day = divmod(days, 31) if days < 186 else divmod(days - 186, 30)
+    if days >= 186:
+        month += 6
+    return f'{fa_digits(day + 1)} {_JALALI_MONTHS[month]} {fa_digits(year)}'
 
 
 def normalize_query(value):

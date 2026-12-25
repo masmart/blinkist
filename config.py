@@ -36,6 +36,11 @@ class BaseConfig:
     MAIL_PASSWORD = environ.get('MAIL_PASSWORD', '')
     MAIL_FROM = environ.get('MAIL_FROM', 'no-reply@localhost')
 
+    # While false, every member reads everything and nothing is sold.
+    SUBSCRIPTION_REQUIRED = _as_bool('SUBSCRIPTION_REQUIRED')
+    PAYMENT_GATEWAY = environ.get('PAYMENT_GATEWAY', '')
+    ALLOW_TEST_GATEWAY = False
+
     MINIO_ENDPOINT = environ.get('MINIO_ENDPOINT', '127.0.0.1:9000')
     MINIO_ACCESS_KEY = environ.get('MINIO_ACCESS_KEY', '')
     MINIO_SECRET_KEY = environ.get('MINIO_SECRET_KEY', '')
@@ -46,11 +51,13 @@ class BaseConfig:
 
 class DevelopmentConfig(BaseConfig):
     DEBUG = _as_bool('DEBUG')
+    ALLOW_TEST_GATEWAY = True
     SECRET_KEY = BaseConfig.SECRET_KEY or 'dev-only-change-me'
 
 
 class TestingConfig(BaseConfig):
     TESTING = True
+    ALLOW_TEST_GATEWAY = True
     WTF_CSRF_ENABLED = False
     SECRET_KEY = BaseConfig.SECRET_KEY or 'test-only-secret'
 

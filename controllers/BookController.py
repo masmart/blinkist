@@ -5,6 +5,7 @@ from config import login_manager
 from services.bookmarks import BookmarkService
 from services.books import book_service
 from services.library import library_service
+from services.subscriptions import subscription_service
 from services.text import safe_next
 
 bookmark_service = BookmarkService()
@@ -43,18 +44,17 @@ def book_view(book_slug):
         progress=progress,
         score=rating.score if rating else 0,
         start_order=start,
+        can_read=subscription_service.can_read(current_user, book.id),
         **context,
     )
 
 
 def reader_view(book_slug, idea):
-    """Members read everything; guests can read the free title of the day."""
+    """Open to subscribers; the free title of the day is open to everyone."""
     book = _book_or_404(book_slug)
     guest = not current_user.is_authenticated
-    if guest:
-        daily = book_service.daily()
-        if daily is None or daily.id != book.id:
-            return login_manager.unauthorized()
+    if not subscription_service.can_read(current_user, book.id):
+        return login_manager.unauthorized() if guest else redirect(url_for('subscription_bp.plans_view'))
     ideas = book_service.ideas(book.id)
     position = next((index for index, item in enumerate(ideas) if item.order == idea), None)
     if position is None:
@@ -112,6 +112,8 @@ def bookmark():
 @login_required
 def finish_view(book_slug):
     book = _book_or_404(book_slug)
+    if not subscription_service.can_read(current_user, book.id):
+        abort(403)
     ideas = book_service.ideas(book.id)
     if not ideas:
         abort(404)
@@ -139,6 +141,8 @@ def rating_view(book_slug):
 @login_required
 def highlight_add(book_slug):
     book = _book_or_404(book_slug)
+    if not subscription_service.can_read(current_user, book.id):
+        abort(403)
     data = request.get_json(silent=True)
     if not isinstance(data, dict) or not isinstance(data.get('idea_id'), int) or not isinstance(data.get('text'), str):
         abort(400)

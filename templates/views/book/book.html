@@ -66,7 +66,9 @@
               <p class="text-midnight font-bold mb-4">✓ این کتاب را تمام کرده‌اید</p>
               {% endif %}
               <div class="flex flex-wrap items-center gap-4">
-                {% if ideas %}
+                {% if ideas and not can_read %}
+                <a href="{{ url_for('subscription_bp.plans_view') }}" class="rounded bg-green text-midnight hover:bg-green-1 px-8 py-3 font-bold">خواندن با اشتراک</a>
+                {% elif ideas %}
                 <a href="{{ url_for('book_bp.reader_view', book_slug=book.slug, idea=start_order) }}" class="rounded bg-midnight text-white hover:text-white px-8 py-3 font-medium">{{ 'ادامهٔ مطالعه' if progress and not progress.finished_at else ('خواندن دوباره' if progress else 'مطالعه') }}</a>
                 {% if book.has_audio %}<a href="{{ url_for('book_bp.reader_view', book_slug=book.slug, idea=start_order, play=1) }}" class="rounded border-2 border-midnight text-midnight px-8 py-2.5 font-medium">پخش صوت</a>{% endif %}
                 {% else %}

@@ -34,6 +34,7 @@
                     ('admin_bp.dashboard_view', 'داشبورد', 'dashboard'), ('admin_bp.books_view', 'کتاب‌ها', 'book'),
                     ('admin_bp.authors_view', 'نویسنده‌ها', 'author'), ('admin_bp.categories_view', 'دسته‌بندی‌ها', 'categor'),
                     ('admin_bp.collections_view', 'مجموعه‌ها', 'collection'), ('admin_bp.topics_view', 'موضوع‌ها', 'topic'),
+                    ('admin_bp.subscriptions_view', 'اشتراک‌ها', 'subscription'), ('admin_bp.orders_view', 'سفارش‌ها', 'order'),
                     ('admin_bp.report_view', 'گزارش‌ها', 'report')) %}
                 <a href="{{ url_for(endpoint) }}" class="py-4 border-b-4 {{ 'border-green text-blue' if key in (request.endpoint or '') else 'border-transparent hover:text-blue' }}">{{ label }}</a>
                 {% endfor %}

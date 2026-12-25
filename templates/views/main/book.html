@@ -95,7 +95,7 @@
                         {% if is_daily %}
                         <a href="{{ url_for('book_bp.reader_view', book_slug=book.slug, idea=ideas[0].order) }}" class="inline-block rounded bg-midnight text-white hover:text-white font-bold px-8 py-3">کتاب رایگان امروز؛ همین حالا بخوانید</a>
                         {% else %}
-                        <a href="{{ url_for('user_bp.register_view') }}" class="inline-block rounded bg-green text-midnight font-bold px-8 py-3 hover:bg-green-1">ثبت‌نام رایگان برای خواندن</a>
+                        <a href="{{ url_for('subscription_bp.plans_view' if subscription_required else 'user_bp.register_view') }}" class="inline-block rounded bg-green text-midnight font-bold px-8 py-3 hover:bg-green-1">{{ 'خواندن با اشتراک' if subscription_required else 'ثبت‌نام رایگان برای خواندن' }}</a>
                         {% endif %}
                     </p>
 

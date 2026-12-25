@@ -111,6 +111,14 @@ class StorageService:
         return self.client.presigned_get_object(stored.bucket, stored.object_name, expires=URL_LIFETIME)
 
     @staticmethod
+    def audio_book_id(object_name):
+        """The book a full recording belongs to, if it is attached to one."""
+        audio = Audios.active().filter(or_(
+            Audios.file == object_name, Audios.file.contains(f'/{object_name}?', autoescape=True),
+        )).first()
+        return audio.book_id if audio else None
+
+    @staticmethod
     def is_sample(object_name):
         """Samples are public; older rows hold the name inside a URL."""
         return Audios.active().filter(or_(

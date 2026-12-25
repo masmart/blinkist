@@ -17,6 +17,9 @@ def create_app(config_name=None, config_overrides=None):
     if config_overrides:
         app.config.update(config_overrides)
 
+    from services.payments import check_configuration
+    check_configuration(app)
+
     db.init_app(app)
     login_manager.init_app(app)
     csrf.init_app(app)
@@ -45,6 +48,8 @@ def register_blueprints(app):
     from routes.dashboard_bp import dashboard_bp
     from routes.api_bp import api_bp
     from routes.upload_bp import upload_bp
+    from routes.subscription_bp import subscription_bp
+    from controllers.SubscriptionController import callback_view
 
     blueprints = (
         (admin_bp, '/admin'),
@@ -57,9 +62,12 @@ def register_blueprints(app):
         (dashboard_bp, '/dashboard'),
         (api_bp, '/api'),
         (upload_bp, '/upload'),
+        (subscription_bp, '/subscription'),
     )
     for blueprint, prefix in blueprints:
         app.register_blueprint(blueprint, url_prefix=prefix)
+    # Payment gateways post back without our CSRF token.
+    csrf.exempt(callback_view)
 
 
 def register_routes(app):
@@ -91,10 +99,13 @@ def register_template_helpers(app):
     from models.Category import Categories
     from services.books import book_service
     from services.storage import cover_url, media_url
-    from services.text import fa_digits, format_rating
+    from services.text import fa_digits, format_rating, format_toman, jalali_date
+    from services.subscriptions import subscription_service
 
     app.add_template_filter(fa_digits, 'fa')
     app.add_template_filter(format_rating, 'rating')
+    app.add_template_filter(format_toman, 'toman')
+    app.add_template_filter(jalali_date, 'jalali')
     app.add_template_filter(media_url, 'media')
     app.add_template_filter(cover_url, 'cover')
 
@@ -103,6 +114,8 @@ def register_template_helpers(app):
         # Callables, so pages without this navigation run no extra queries.
         return {
             'nav_categories': lambda: Categories.active().order_by(Categories.name).all(),
+            'subscription_required': subscription_service.required(),
+            'subscription_on_sale': subscription_service.on_sale(),
             'nav_top_links': lambda: book_service.newest(6),
         }
 

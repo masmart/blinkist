@@ -1,0 +1,32 @@
+{% extends 'base/dashboard/base.html' %}
+
+{% block title %}کتابچ - نتیجهٔ پرداخت{% endblock %}
+
+{% block content %}
+<section class="w-full max-w-[40rem] mx-auto pt-6 m:pt-16 px-4 m:px-12 pb-16 text-midnight">
+    {% if order.status == 'paid' %}
+    <h1 class="font-bold text-h2 mb-4">پرداخت انجام شد</h1>
+    <p class="mb-6">{% if until %}اشتراک شما تا {{ until|jalali }} فعال است.{% else %}مدت این اشتراک تمام شده است.{% endif %}</p>
+    {% elif order.status == 'failed' %}
+    <h1 class="font-bold text-h2 mb-4">پرداخت انجام نشد</h1>
+    <p class="mb-6">اشتراکی فعال نشد. اگر پولی از حسابتان کم شده، «بررسی دوباره» را بزنید.</p>
+    {% else %}
+    <h1 class="font-bold text-h2 mb-4">پرداخت هنوز تأیید نشده</h1>
+    <p class="mb-6">جواب قطعی از درگاه نگرفته‌ایم. پیش از پرداخت دوباره، وضعیت را بررسی کنید.</p>
+    {% endif %}
+    <dl class="grid grid-cols-2 gap-3 rounded bg-pale-mint-grey p-4 mb-6">
+        <dt>طرح</dt><dd>{{ order.plan_name }}</dd>
+        <dt>مبلغ</dt><dd>{{ order.amount|toman }}</dd>
+        <dt>شمارهٔ سفارش</dt><dd>{{ order.id|fa }}</dd>
+        {% if order.receipt %}<dt>کد پیگیری</dt><dd dir="ltr" class="text-right">{{ order.receipt }}</dd>{% endif %}
+    </dl>
+    {% if order.status == 'paid' %}
+    <a class="inline-block rounded bg-green font-bold px-8 py-3" href="{{ url_for('dashboard_bp.dashboard_view') }}">شروع مطالعه</a>
+    {% else %}
+    <div class="flex flex-wrap gap-3">
+        {% if order.authority %}<form method="post" action="{{ url_for('subscription_bp.check_view', token=order.token) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="rounded bg-midnight text-white px-6 py-3">بررسی دوباره</button></form>{% endif %}
+        <a class="rounded border-2 border-midnight px-6 py-2.5" href="{{ url_for('subscription_bp.plans_view') }}">برگشت به طرح‌ها</a>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

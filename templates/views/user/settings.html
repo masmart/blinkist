@@ -5,6 +5,20 @@
 {% block content %}
 <section class="w-full max-w-[40rem] mx-auto pt-6 m:pt-16 px-4 m:px-12 pb-16">
     {% with heading='تنظیمات', subheading=current_user.email %}{% include 'components/navigations/page_header.html' %}{% endwith %}
+    {% if subscription_required or until or orders %}
+    <section class="mb-10 rounded bg-pale-mint-grey p-4">
+        <h2 class="font-bold text-midnight mb-2">اشتراک</h2>
+        <p class="text-dark-grey">{% if until %}تا {{ until|jalali }} فعال است.{% else %}اشتراک فعالی ندارید.{% endif %}</p>
+        {% if subscription_required %}<a class="inline-block mt-2 text-blue font-bold" href="{{ url_for('subscription_bp.plans_view') }}">{{ 'تمدید' if until else 'دیدن طرح‌ها' }}</a>{% endif %}
+        {% if orders %}
+        <details class="mt-4"><summary class="cursor-pointer text-midnight">پرداخت‌ها</summary>
+            <ul class="mt-2 divide-y divide-gray-200 text-sm">
+                {% for order in orders %}<li><a class="flex flex-wrap justify-between gap-2 py-2" href="{{ url_for('subscription_bp.result_view', token=order.token) }}"><span>{{ order.plan_name }} · {{ order.created_at|jalali }}</span><span>{{ order.amount|toman }} · {{ {'paid': 'پرداخت‌شده', 'pending': 'در انتظار', 'failed': 'ناموفق'}[order.status] }}</span></a></li>{% endfor %}
+            </ul>
+        </details>
+        {% endif %}
+    </section>
+    {% endif %}
     <form method="post" class="space-y-4 mb-10">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="name">
         <h2 class="font-bold text-midnight">نام</h2>

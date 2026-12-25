@@ -16,6 +16,11 @@ admin_bp.route('/categories')(admin.categories_view)
 admin_bp.route('/authors')(admin.authors_view)
 admin_bp.route('/collections')(admin.collections_view)
 admin_bp.route('/topics')(admin.topics_view)
+admin_bp.route('/subscriptions')(admin.subscriptions_view)
+admin_bp.route('/subscriptions/grant', methods=['POST'])(admin.subscription_grant_view)
+admin_bp.route('/subscriptions/<int:subscription_id>/revoke', methods=['POST'])(admin.subscription_revoke_view)
+admin_bp.route('/orders')(admin.orders_view)
+admin_bp.route('/orders/<int:order_id>/check', methods=['POST'])(admin.order_check_view)
 
 # The same view adds and edits: without an ``id`` it creates a new row.
 for path, view in (
@@ -26,6 +31,7 @@ for path, view in (
     ('/authors', admin.author_edit_view),
     ('/collections', admin.collection_edit_view),
     ('/topics', admin.topic_edit_view),
+    ('/plans', admin.plan_edit_view),
 ):
     admin_bp.route(f'{path}/edit', methods=FORM)(view)
     admin_bp.route(f'{path}/add', methods=FORM)(view)

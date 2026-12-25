@@ -4,6 +4,7 @@ from flask_login import current_user
 from config import login_manager
 from services.access import require_admin
 from services.storage import AUDIO_EXTENSIONS, storage_service
+from services.subscriptions import subscription_service
 
 
 def upload_file_view():
@@ -25,16 +26,18 @@ def upload_file_view():
 
 
 def media(object_name):
-    """Redirect to a fresh signed link. Full audio is for members only."""
+    """Redirect to a fresh signed link. Full audio follows its book's access."""
     stored = storage_service.find(object_name)
     if stored is None:
         abort(404)
     if (
         stored.bucket == current_app.config['MINIO_AUDIO_BUCKET']
-        and not current_user.is_authenticated
         and not storage_service.is_sample(object_name)
     ):
-        return login_manager.unauthorized()
+        if not current_user.is_authenticated:
+            return login_manager.unauthorized()
+        if not subscription_service.can_read(current_user, storage_service.audio_book_id(object_name)):
+            abort(403)
     response = redirect(storage_service.signed_url(stored))
     response.headers['Cache-Control'] = 'private, max-age=3600'
     return response
