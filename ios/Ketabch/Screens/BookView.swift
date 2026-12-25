@@ -288,6 +288,7 @@ struct TrialButton: View {
         }
         .buttonStyle(MainButtonStyle())
         .disabled(isBusy)
+        .accessibilityIdentifier("trial")
         .alert($problem)
     }
 }

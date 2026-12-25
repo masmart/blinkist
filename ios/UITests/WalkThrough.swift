@@ -61,12 +61,17 @@ final class WalkThrough: XCTestCase {
         password.typeText("a-long-password")
         app.buttons["send"].tap()
 
+        // iOS offers to keep the password, over the app or inside it.
+        for place in [app!, XCUIApplication(bundleIdentifier: "com.apple.springboard")] {
+            let later = place.buttons["Not Now"].firstMatch
+            if later.waitForExistence(timeout: 4) { later.tap(); break }
+        }
         find(app.buttons["عادت"]).tap()
         shot("03-interests")
         app.buttons["ذخیره"].tap()
 
         // The trial opens every book.
-        find(app.buttons["شروع ۷ روز رایگان"]).tap()
+        find(app.buttons["trial"]).tap()
         find(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'فعال تا'")).firstMatch)
         shot("04-account")
 
@@ -104,7 +109,7 @@ final class WalkThrough: XCTestCase {
         wait(for: [moved], timeout: 20)
         shot("10-player")
         // The recordings are short; the next idea starts by itself.
-        let next = expectation(for: NSPredicate(format: "exists == true"), evaluatedWith: app.staticTexts["قدم‌های کوچک، ایدهٔ ۲"])
+        let next = expectation(for: NSPredicate(format: "label CONTAINS 'ایدهٔ ۲'"), evaluatedWith: app.staticTexts["part"])
         wait(for: [next], timeout: 40)
         app.buttons["close-player"].tap()
         find(app.staticTexts["ایدهٔ ۲"])
