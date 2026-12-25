@@ -2,7 +2,7 @@ from datetime import date, datetime
 
 from config import db
 from models.Activity import ReadingProgress
-from models.Book import Books, Ideas
+from models.Book import Audios, Books, Ideas
 from models.Category import Categories
 from models.Topic import Topics
 from models.User import Users
@@ -161,3 +161,31 @@ def test_library_pages(app, member, reader):
     first = member.get('/dashboard/library/finished').text
     assert '/dashboard/library/finished/2' in first
     assert member.get('/dashboard/library/finished/2').text.count('حذف از کتابخانه') == 5
+
+
+def test_audio_position_is_kept_for_the_current_idea_only(app, member, client, reader, book):
+    url = '/book/atomic/position'
+    second = lambda: ReadingProgress.query.one().audio_second
+    member.get('/book/atomic/reader/1')
+    assert member.post(url, json={'order': 1, 'second': 83}).status_code == 204
+    assert '"second": 83' in member.get('/book/atomic/reader/1').text
+    member.post(url, json={'order': 0, 'second': 5})
+    with app.app_context():
+        assert second() == 83
+    member.get('/book/atomic/reader/2')
+    with app.app_context():
+        assert second() == 0
+    for data in ([], {'order': 2}, {'order': 2, 'second': -1}, {'order': 2, 'second': True}, {'order': 2, 'second': 1.5}):
+        assert member.post(url, json=data).status_code == 400
+    assert client.post(url, json={'order': 2, 'second': 1}).status_code == 302
+
+
+def test_reader_knows_the_audio_of_its_neighbours(app, member, book):
+    with app.app_context():
+        ideas = Ideas.query.order_by(Ideas.order).all()
+        db.session.add(Audios(book_id=book, idea_id=ideas[2].id, file='next.mp3', order=2))
+        db.session.get(Books, book).has_audio = True
+        db.session.commit()
+    page = member.get('/book/atomic/reader/1').text
+    assert '"audio": "/upload/media/next.mp3"' in page
+    assert 'id="player"' in page

@@ -5,6 +5,7 @@ from config import login_manager
 from services.bookmarks import BookmarkService
 from services.books import book_service
 from services.library import library_service
+from services.storage import cover_url, media_url
 from services.subscriptions import subscription_service
 from services.text import safe_next
 
@@ -60,21 +61,42 @@ def reader_view(book_slug, idea):
     if position is None:
         abort(404)
     current = ideas[position]
-    highlights = []
+    highlights, second = [], 0
     if not guest:
         # The last page counts as read only when the reader finishes the book.
-        library_service.record(current_user.id, book.id, current.order, round(position * 100 / len(ideas)))
+        entry = library_service.record(
+            current_user.id, book.id, current.order, round(position * 100 / len(ideas))
+        )
+        second = entry.audio_second
         highlights = library_service.idea_highlights(current_user.id, current.id)
+    previous = ideas[position - 1] if position else None
+    following = ideas[position + 1] if position + 1 < len(ideas) else None
+
+    def sound(item):
+        audio = None if guest or item is None else book_service.audio_for(item.id)
+        return media_url(audio.file) if audio else None
+
+    def neighbour(item):
+        return item and {
+            'url': url_for('book_bp.reader_view', book_slug=book.slug, idea=item.order),
+            'order': item.order, 'audio': sound(item),
+        }
+
     return render_template(
         'views/book/reader.html',
         book=book,
         ideas=ideas,
         idea=current,
         position=position,
-        previous=ideas[position - 1] if position else None,
-        following=ideas[position + 1] if position + 1 < len(ideas) else None,
-        audio=None if guest else book_service.audio_for(current.id),
-        highlights=[{'id': item.id, 'text': item.text} for item in highlights],
+        previous=previous,
+        following=following,
+        state={
+            'idea': current.id, 'order': current.order, 'title': current.title,
+            'audio': sound(current), 'second': second,
+            'previous': neighbour(previous), 'following': neighbour(following),
+            'highlights': [{'id': item.id, 'text': item.text} for item in highlights],
+        },
+        media_info={'book': book.title, 'author': book.author_name, 'cover': cover_url(book.cover_image)},
     )
 
 
@@ -119,6 +141,19 @@ def finish_view(book_slug):
         abort(404)
     library_service.finish(current_user.id, book.id, ideas[-1].order)
     return redirect(url_for('book_bp.book_view', book_slug=book.slug, finished=1))
+
+
+@login_required
+def position_view(book_slug):
+    book = _book_or_404(book_slug)
+    if not subscription_service.can_read(current_user, book.id):
+        abort(403)
+    data = request.get_json(silent=True)
+    order, second = (data.get('order'), data.get('second')) if isinstance(data, dict) else (None, None)
+    if type(order) is not int or type(second) is not int or not 0 <= second <= 86400:
+        abort(400)
+    library_service.save_audio_second(current_user.id, book.id, order, second)
+    return '', 204
 
 
 @login_required

@@ -11,6 +11,8 @@ class ReadingProgress(TimestampMixin, db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
     book_id = db.Column(db.Integer, db.ForeignKey('books.id'), nullable=False, index=True)
     last_order = db.Column(db.Integer, nullable=False, default=0)
+    # Where listening stopped inside the idea named by ``last_order``.
+    audio_second = db.Column(db.Integer, nullable=False, default=0, server_default='0')
     percent = db.Column(db.Integer, nullable=False, default=0)
     finished_at = db.Column(db.DateTime, nullable=True)
     book = db.relationship('Books', lazy='joined')

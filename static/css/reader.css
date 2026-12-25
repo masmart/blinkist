@@ -39,3 +39,4 @@
 .player .play { background: #2ecf78; color: #0b2436; }
 .player input { flex: 1; min-width: 40px; accent-color: #2ecf78; }
 @media (max-width: 480px) { .player { flex-wrap: wrap; justify-content: center; } .player input { order: 5; flex-basis: 100%; } }
+.page h1:focus { outline: none; }

@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/reader.css') }}">
     <script src="{{ url_for('static', filename='js/reader.js') }}" defer></script>
 </head>
-<body class="reader" data-idea="{{ idea.id }}" data-member="{{ 1 if current_user.is_authenticated else 0 }}" data-highlight-url="{{ url_for('book_bp.highlight_add', book_slug=book.slug) }}">
+<body class="reader" data-member="{{ 1 if current_user.is_authenticated else 0 }}" data-position-url="{{ url_for('book_bp.position_view', book_slug=book.slug) }}" data-highlight-url="{{ url_for('book_bp.highlight_add', book_slug=book.slug) }}">
     <header class="bar">
         <a href="{{ url_for('book_bp.book_view', book_slug=book.slug) }}" aria-label="برگشت به صفحهٔ کتاب">→</a>
         <strong class="bar-title">{{ book.title }}</strong>
@@ -30,7 +30,7 @@
 
     <main class="page">
         <p class="eyebrow">{% if idea.order == 0 %}پیش‌گفتار{% else %}ایدهٔ {{ idea.order|fa }} از {{ ideas[-1].order|fa }}{% endif %}</p>
-        <h1>{{ idea.title }}</h1>
+        <h1 tabindex="-1">{{ idea.title }}</h1>
         <article class="text" id="text">{{ idea.text|safe }}</article>
 
         <footer class="turn">
@@ -51,9 +51,9 @@
     <button type="button" class="mark-button" id="mark" hidden>هایلایت</button>
     <p class="toast" id="toast" role="status" hidden></p>
 
-    {% if audio %}
-    <section class="player" aria-label="پخش صوت">
-        <audio id="audio" preload="metadata" src="{{ audio.file|media }}"></audio>
+    {% if current_user.is_authenticated and book.has_audio %}
+    <section class="player" id="player" aria-label="پخش صوت" {% if not state.audio %}hidden{% endif %}>
+        <audio id="audio" preload="metadata"></audio>
         <button type="button" data-skip="-15" aria-label="۱۵ ثانیه عقب">−۱۵</button>
         <button type="button" id="play" class="play" aria-label="پخش">▶</button>
         <button type="button" data-skip="15" aria-label="۱۵ ثانیه جلو">+۱۵</button>
@@ -63,6 +63,7 @@
         <button type="button" id="speed" aria-label="سرعت پخش">۱×</button>
     </section>
     {% endif %}
-    <script type="application/json" id="highlights">{{ highlights|tojson }}</script>
+    <script type="application/json" id="state">{{ state|tojson }}</script>
+    <script type="application/json" id="media-info">{{ media_info|tojson }}</script>
 </body>
 </html>

@@ -28,7 +28,8 @@ class LibraryService:
                     if entry is None:
                         entry = ReadingProgress(user_id=user_id, book_id=book_id, percent=0)
                         session.add(entry)
-                    entry.last_order = order
+                    if entry.last_order != order:
+                        entry.last_order, entry.audio_second = order, 0
                     entry.percent = max(entry.percent, percent)
                     entry.updated_at = datetime.utcnow()
                 return entry
@@ -41,7 +42,15 @@ class LibraryService:
         entry = self.record(user_id, book_id, order, 100)
         with transaction():
             entry.finished_at = datetime.utcnow()
+            entry.audio_second = 0
         return entry
+
+    def save_audio_second(self, user_id, book_id, order, second):
+        """Ignore a late report about an idea the reader has already left."""
+        with transaction():
+            ReadingProgress.query.filter_by(user_id=user_id, book_id=book_id, last_order=order).update(
+                {'audio_second': second, 'updated_at': datetime.utcnow()}, synchronize_session=False
+            )
 
     def forget(self, user_id, book_id):
         with transaction() as session:

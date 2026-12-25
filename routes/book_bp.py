@@ -2,7 +2,7 @@ from flask import Blueprint
 
 from controllers.BookController import (
     book_view, bookmark, bookmark_view, finish_view, forget_view, highlight_add,
-    highlight_remove, rating_view, reader_view,
+    highlight_remove, position_view, rating_view, reader_view,
 )
 
 book_bp = Blueprint('book_bp', __name__)
@@ -10,6 +10,7 @@ book_bp = Blueprint('book_bp', __name__)
 book_bp.route('/<book_slug>', methods=['GET'])(book_view)
 book_bp.route('/<book_slug>/reader/<int:idea>', methods=['GET'])(reader_view)
 book_bp.route('/<book_slug>/finish', methods=['POST'])(finish_view)
+book_bp.route('/<book_slug>/position', methods=['POST'])(position_view)
 book_bp.route('/<book_slug>/forget', methods=['POST'])(forget_view)
 book_bp.route('/<book_slug>/rating', methods=['POST'])(rating_view)
 book_bp.route('/<book_slug>/highlights', methods=['POST'])(highlight_add)
