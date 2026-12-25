@@ -53,7 +53,7 @@ struct MomentPicture: View {
             Circle().fill(Color.sky).frame(width: side * 0.74)
             Circle().fill(sun).frame(width: side * 0.16).offset(x: side * 0.24, y: -side * 0.26)
             symbol("figure.run", side * 0.5, blue).offset(x: -side * 0.1, y: side * 0.05)
-            symbol("headphones", side * 0.12, sun).offset(x: side * 0.03, y: -side * 0.33)
+            symbol("headphones", side * 0.15, Color.ink).offset(x: -side * 0.057, y: -side * 0.17)
             symbol("dog.fill", side * 0.24, sun).offset(x: side * 0.29, y: side * 0.19)
             ground(side)
         }
@@ -62,7 +62,7 @@ struct MomentPicture: View {
     private func resting(_ side: CGFloat) -> some View {
         ZStack {
             Circle().fill(Color.sand).frame(width: side * 0.74)
-            symbol("lamp.floor.fill", side * 0.5, Color.ink).offset(x: -side * 0.33, y: side * 0.05)
+            symbol("lamp.floor.fill", side * 0.5, Color.ink).offset(x: -side * 0.29, y: side * 0.05)
             symbol("sofa.fill", side * 0.56, sun).offset(x: side * 0.06, y: side * 0.11)
             symbol("cat.fill", side * 0.17, Color.ink).offset(x: side * 0.18, y: -side * 0.02)
             symbol("book.fill", side * 0.19, blue).offset(x: -side * 0.03, y: -side * 0.0)

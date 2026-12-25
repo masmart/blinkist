@@ -42,24 +42,28 @@ private struct BookPageView: View {
                     .frame(maxWidth: .infinity)
                     .background(panel)
                 Section {
-                    VStack(alignment: .leading, spacing: 30) {
-                        heading
-                        access
-                        chips
-                        VStack(alignment: .leading, spacing: 26) {
-                            tabs
-                            switch part {
-                            case .about: about
-                            case .outline: outline
+                    VStack(spacing: 0) {
+                        VStack(alignment: .leading, spacing: 30) {
+                            heading
+                            access
+                            chips
+                            VStack(alignment: .leading, spacing: 26) {
+                                tabs
+                                switch part {
+                                case .about: about
+                                case .outline: outline
+                                }
                             }
                         }
+                        .padding(.horizontal, 20)
+                        .padding(.top, 8)
+                        .frame(maxWidth: 760)
+                        .frame(maxWidth: .infinity)
+                        BookRow(title: "شاید این‌ها را هم بپسندید", books: details.similar).padding(.top, 36)
+                        feedback
                     }
-                    .padding(.horizontal, 20)
-                    .padding(.top, 8)
-                    .frame(maxWidth: 760)
-                    .frame(maxWidth: .infinity)
-                    BookRow(title: "شاید این‌ها را هم بپسندید", books: details.similar).padding(.top, 36)
-                    feedback
+                    // Hides the panel, which stays behind the whole page.
+                    .background(Color.page)
                 } header: {
                     bar
                 }
@@ -67,7 +71,7 @@ private struct BookPageView: View {
         }
         // Pulling down shows the panel's colour, not a gap above it.
         .background(alignment: .top) { panel.frame(height: 300).ignoresSafeArea() }
-        .toolbarBackground(panel, for: .navigationBar)
+        .coversTop(with: panel)
         .toolbar { if session.isSignedIn, details.canRead { downloadButton } }
         .task(id: book.cover) { tint = await Tint.of(book) }
         .alert($problem)
@@ -169,7 +173,7 @@ private struct BookPageView: View {
                 if let rating = details.rating, details.ratings > 0 {
                     HStack(spacing: 6) {
                         Image(systemName: "star.fill").foregroundStyle(Color.accentColor)
-                        Text("\(rating.fa) (\(details.ratings.fa))")
+                        Text(verbatim: "\(rating.fa) (\(details.ratings.fa))")
                     }
                     .chipLook()
                     .accessibilityElement(children: .ignore)
@@ -218,7 +222,7 @@ private struct BookPageView: View {
             }
         }
         if let quote = details.quote {
-            Text("«\(quote)»").font(.title3).lineSpacing(6).padding(20)
+            Text(verbatim: "«\(quote)»").font(.title3).lineSpacing(6).padding(20)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Color.sky, in: .rect(cornerRadius: 10))
         }

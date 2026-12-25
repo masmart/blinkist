@@ -200,6 +200,13 @@ struct Problem: View {
 }
 
 extension View {
+    /// Keeps what scrolls away from showing under the navigation bar's buttons.
+    func coversTop(with color: Color) -> some View {
+        overlay(alignment: .top) {
+            Color.clear.frame(height: 0).background(color, ignoresSafeAreaEdges: .top).allowsHitTesting(false).accessibilityHidden(true)
+        }
+    }
+
     /// Shows an error in an alert and clears it when the alert closes.
     func alert(_ problem: Binding<String?>) -> some View {
         alert("انجام نشد", isPresented: Binding { problem.wrappedValue != nil } set: { if !$0 { problem.wrappedValue = nil } }) {

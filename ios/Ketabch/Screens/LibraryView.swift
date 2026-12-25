@@ -78,7 +78,7 @@ struct LibraryView: View {
                         Cover(item.book).frame(width: 64)
                         VStack(alignment: .leading, spacing: 6) {
                             Text(item.book.title).font(.headline).lineLimit(2)
-                            Text("\(item.book.author)، \(partName(item.progress.order))").font(.caption).foregroundStyle(.secondary)
+                            Text(verbatim: "\(item.book.author)، \(partName(item.progress.order))").font(.caption).foregroundStyle(.secondary)
                             ProgressView(value: Double(item.progress.percent), total: 100)
                         }
                     }

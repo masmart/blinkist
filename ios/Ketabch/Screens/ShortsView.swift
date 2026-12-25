@@ -30,6 +30,7 @@ struct ShortsView: View {
                 }
                 .scrollTargetBehavior(.viewAligned)
                 .scrollIndicators(.hidden)
+                .coversTop(with: .page)
             }
         }
         .background(Color.page)

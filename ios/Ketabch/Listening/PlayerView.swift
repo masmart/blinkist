@@ -106,7 +106,7 @@ struct PlayerView: View {
                 Cover(book).frame(width: cover)
                 VStack(spacing: 6) {
                     Text(player.idea?.title ?? "").font(.title3.bold()).multilineTextAlignment(.center)
-                    Text("\(book.title)، \(partName(player.order))").font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    Text(verbatim: "\(book.title)، \(partName(player.order))").font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
                         .accessibilityIdentifier("part")
                 }
                 if let problem = player.problem {
