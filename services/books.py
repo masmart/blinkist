@@ -36,6 +36,18 @@ class BookService:
             Audios.book_id == book_id, Audios.sample_file.isnot(None), Audios.sample_file != ''
         ).order_by(Audios.order).first()
 
+    def samples(self, books):
+        """The first public recording of each book, by book id."""
+        found = Audios.active().filter(
+            Audios.book_id.in_([book.id for book in books]), Audios.sample_file.isnot(None), Audios.sample_file != ''
+        ).order_by(Audios.order.desc())
+        return {audio.book_id: audio.sample_file for audio in found}
+
+    def totals(self):
+        """Figures shown on the landing page. Every one is counted, never typed in."""
+        count, minutes = Books.active().with_entities(func.count(Books.id), func.avg(Books.read_time)).one()
+        return {'books': count, 'minutes': round(minutes or 0)}
+
     def sync_counts(self, book):
         """Refresh the figures stored on the book after its parts change."""
         # Order 0 is the introduction, not a key idea.

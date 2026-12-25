@@ -86,18 +86,39 @@ def register_blueprints(app):
 def register_routes(app):
     from models.Category import Categories
     from models.Collection import Collections
+    from models.Topic import Topics
     from services.books import book_service
 
     @app.route('/')
     def main():
+        popular = book_service.popular(20)
+        shelf = popular[:12]
+        # Books are ordered by popularity, so their authors are too.
+        authors = list({book.primary_author.id: book.primary_author for book in popular if book.primary_author}.values())
         return render_template(
             'views/main/main.html',
             categories=Categories.active().order_by(Categories.name).all(),
+            topics=Topics.active().order_by(Topics.name).limit(10).all(),
             daily=book_service.daily(),
-            latest=book_service.newest(20),
-            popular=book_service.popular(20),
+            latest=book_service.newest(10),
+            popular=popular,
+            shelf=shelf,
+            samples=book_service.samples(shelf),
+            authors=authors,
             collections=Collections.active().order_by(Collections.created_at.desc()).limit(10).all(),
+            totals=book_service.totals(),
         )
+
+    @app.route('/shelf')
+    def shelf():
+        """The landing page's book carousel for one category, as a piece of HTML."""
+        slug = request.args.get('category')
+        if slug:
+            category = Categories.active().filter_by(slug=slug).first_or_404()
+            books = book_service.trending(category.id, 12)
+        else:
+            books = book_service.popular(12)
+        return render_template('components/home/shelf.html', shelf=books, samples=book_service.samples(books))
 
     @app.route('/favicon.ico')
     def favicon():
