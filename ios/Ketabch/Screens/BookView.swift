@@ -22,7 +22,8 @@ private struct BookPageView: View {
     @Environment(Session.self) private var session
     @Environment(Router.self) private var router
     @Environment(Shelf.self) private var shelf
-    @Environment(\.horizontalSizeClass) private var width
+    /// The sidebar can leave an iPad page as narrow as a phone's.
+    @State private var isWide = false
     @State private var saved: Bool?
     @State private var problem: String?
     @State private var isBusy = false
@@ -32,7 +33,7 @@ private struct BookPageView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 32) {
-                if width == .regular {
+                if isWide {
                     HStack(alignment: .top, spacing: 36) {
                         Cover(book).frame(width: 260)
                         VStack(alignment: .leading, spacing: 20) { heading; actions.frame(maxWidth: 460) }
@@ -52,6 +53,7 @@ private struct BookPageView: View {
             .frame(maxWidth: .infinity)
             BookRow(title: "کتاب‌های مشابه", books: details.similar).padding(.vertical)
         }
+        .onGeometryChange(for: Bool.self) { $0.size.width > 640 } action: { isWide = $0 }
         .toolbar {
             if let link = details.link { ShareLink(item: link, subject: Text(book.title)) }
             if session.isSignedIn, details.canRead { downloadButton }
@@ -63,8 +65,8 @@ private struct BookPageView: View {
     }
 
     private var heading: some View {
-        VStack(alignment: width == .regular ? .leading : .center, spacing: 10) {
-            Text(book.title).font(width == .regular ? .largeTitle.bold() : .title.bold()).accessibilityAddTraits(.isHeader)
+        VStack(alignment: isWide ? .leading : .center, spacing: 10) {
+            Text(book.title).font(isWide ? .largeTitle.bold() : .title.bold()).accessibilityAddTraits(.isHeader)
             Text(details.originalTitle).font(.subheadline).foregroundStyle(.secondary)
             if let writer = details.writer {
                 NavigationLink(book.author, value: Route.books(.writer(writer)))
@@ -83,8 +85,8 @@ private struct BookPageView: View {
             .font(.subheadline)
             .foregroundStyle(.secondary)
         }
-        .multilineTextAlignment(width == .regular ? .leading : .center)
-        .frame(maxWidth: .infinity, alignment: width == .regular ? .leading : .center)
+        .multilineTextAlignment(isWide ? .leading : .center)
+        .frame(maxWidth: .infinity, alignment: isWide ? .leading : .center)
     }
 
     @ViewBuilder private var actions: some View {

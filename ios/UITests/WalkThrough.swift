@@ -10,6 +10,10 @@ final class WalkThrough: XCTestCase {
         app.launchArguments = ["-reset"]
     }
 
+    override func tearDown() {
+        if testRun?.failureCount ?? 0 > 0 { shot("99-failed") }
+    }
+
     private func shot(_ name: String) {
         // Covers and animations need a moment.
         Thread.sleep(forTimeInterval: 1.2)
@@ -131,8 +135,7 @@ final class WalkThrough: XCTestCase {
     }
 
     func testDarkMode() {
-        XCUIDevice.shared.appearance = .dark
-        defer { XCUIDevice.shared.appearance = .light }
+        app.launchArguments = ["-reset", "-dark"]
         app.launch()
         find(app.buttons["daily"]).tap()
         find(app.buttons["read"])

@@ -63,6 +63,7 @@ jobs:
         if: always()
         run: |
           mkdir -p shots
+          xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/result.xcresult" | grep -A8 failureText || true
           xcrun xcresulttool export attachments --path "$RUNNER_TEMP/result.xcresult" --output-path shots || true
           python3 - <<'PY'
           import json, pathlib

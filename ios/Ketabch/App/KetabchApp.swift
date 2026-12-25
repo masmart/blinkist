@@ -46,7 +46,9 @@ struct KetabchApp: App {
                 .environment(router)
                 .environment(\.locale, persian)
                 .environment(\.layoutDirection, .rightToLeft)
-                .tint(.accentColor)
+                #if DEBUG
+                .preferredColorScheme(CommandLine.arguments.contains("-dark") ? .dark : nil)
+                #endif
                 .task(id: phase) {
                     guard phase == .active else { return }
                     await shelf.sendReports()
