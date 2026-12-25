@@ -1,0 +1,24 @@
+{# Expects ``shelf`` (books) and ``samples`` (recordings by book id). home.js moves the cards. #}
+{% for book in shelf %}
+<li class="shelf-card" data-card>
+    <a href="{{ url_for('book_bp.book_view', book_slug=book.slug) }}" class="shelf-cover" title="{{ book.title }}">
+        <img src="{{ book.cover_image|cover }}" alt="" class="shelf-glow" loading="lazy">
+        <img src="{{ book.cover_image|cover }}" alt="{{ book.title }}" class="shelf-image" loading="lazy">
+    </a>
+    <div class="shelf-bar">
+        {% if samples.get(book.id) %}
+        <button type="button" class="shelf-play" data-play aria-label="پخش بخشی از {{ book.title }}">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path class="when-paused" d="M8 5v14l11-7z" /><path class="when-playing" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" /></svg>
+        </button>
+        <span class="shelf-words"><b>{{ book.title }}</b><span class="shelf-track"><i data-progress></i></span></span>
+        <audio preload="none" src="{{ samples[book.id]|media }}"></audio>
+        {% else %}
+        <a href="{{ url_for('book_bp.book_view', book_slug=book.slug) }}" class="shelf-words">
+            <b>{{ book.title }}</b><span>{{ book.author_name }} · {{ book.read_time|fa }} دقیقه</span>
+        </a>
+        {% endif %}
+    </div>
+</li>
+{% else %}
+<li class="text-mid-grey">هنوز کتابی در این بخش نیست.</li>
+{% endfor %}

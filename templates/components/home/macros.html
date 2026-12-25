@@ -1,0 +1,53 @@
+{# Building blocks of the landing page. The phones are drawn in CSS and show real books. #}
+
+{% macro cta(extra='') %}
+<a href="{{ url_for('dashboard_bp.dashboard_view') if current_user.is_authenticated else url_for('user_bp.register_view') }}" class="home-cta {{ extra }}">{{ 'رفتن به کتابخانه' if current_user.is_authenticated else 'شروع رایگان' }}</a>
+{% endmacro %}
+
+{% macro cover(book, extra='') %}
+<img src="{{ book.cover_image|cover }}" alt="" class="{{ extra }}">
+{% endmacro %}
+
+{% macro player(book, extra='') %}
+<div class="phone phone-player {{ extra }}">
+    <div class="phone-notch"></div>
+    {{ cover(book, 'phone-cover') }}
+    <b class="phone-title">{{ book.title }}</b>
+    <span class="phone-author">{{ book.author_name }}</span>
+    <div class="phone-track"><i></i></div>
+    <div class="phone-controls" dir="ltr">
+        <svg viewBox="0 0 24 24"><path d="M6 5v14M19 6 9 12l10 6z" /></svg>
+        <span><svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12" /></svg></span>
+        <svg viewBox="0 0 24 24"><path d="M18 5v14M5 6l10 6-10 6z" /></svg>
+    </div>
+</div>
+{% endmacro %}
+
+{% macro page(book, extra='') %}
+<div class="phone phone-page {{ extra }}">
+    <div class="phone-notch"></div>
+    <span class="phone-chip">{{ book.read_time|fa }} دقیقه</span>
+    <b>{{ book.title }}</b>
+    <p><mark>{{ book.tagline }}</mark></p>
+    <p>{{ book.description|plain(260) }}</p>
+</div>
+{% endmacro %}
+
+{% macro arrow(extra='') %}
+<svg class="scribble {{ extra }}" viewBox="0 0 100 60" aria-hidden="true"><path d="M4 8c18 42 56 48 88 26M74 28l19 5-7 19" /></svg>
+{% endmacro %}
+
+{% macro chevron(extra='') %}
+<svg class="chevron {{ extra }}" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 4 8 8-8 8" /></svg>
+{% endmacro %}
+
+{% macro links(title, items) %}
+{% if items %}
+<div>
+    <h3 class="text-midnight font-bold mb-4">{{ title }}</h3>
+    <ul class="space-y-3">
+        {% for label, link in items %}<li><a href="{{ link }}" class="text-sm text-dark-grey hover:text-blue">{{ label }}</a></li>{% endfor %}
+    </ul>
+</div>
+{% endif %}
+{% endmacro %}
