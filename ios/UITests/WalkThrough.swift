@@ -127,6 +127,8 @@ final class WalkThrough: XCTestCase {
 
         open("کتابخانه")
         shot("12-library")
+        // On a phone the row of parts is wider than the screen.
+        if !app.buttons["هایلایت‌ها"].isHittable { app.buttons["تمام‌شده"].swipeRight() }
         app.buttons["هایلایت‌ها"].tap()
         shot("13-highlights")
         app.buttons["دانلودها"].tap()

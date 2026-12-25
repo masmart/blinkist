@@ -2,7 +2,7 @@ import SwiftUI
 
 struct LibraryView: View {
     enum Part: String, CaseIterable {
-        case reading = "در حال خواندن", saved = "ذخیره‌شده", finished = "تمام‌شده", copies = "دانلودها", highlights = "هایلایت‌ها"
+        case reading = "نیمه‌تمام", saved = "ذخیره‌شده", finished = "تمام‌شده", copies = "دانلودها", highlights = "هایلایت‌ها"
     }
 
     @Environment(Session.self) private var session
