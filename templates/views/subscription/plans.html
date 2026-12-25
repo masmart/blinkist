@@ -1,0 +1,42 @@
+{% extends 'base/dashboard/base.html' if current_user.is_authenticated else 'base/base.html' %}
+
+{% block title %}کتابچ - اشتراک{% endblock %}
+{% block description %}طرح‌ها و قیمت اشتراک کتابچ برای خواندن و شنیدن خلاصهٔ همهٔ کتاب‌ها.{% endblock %}
+
+{% block content %}
+<section class="w-full max-w-[60rem] mx-auto pt-6 m:pt-16 px-4 m:px-12 pb-16">
+    {% with heading='اشتراک کتابچ', subheading='خواندن و شنیدن همهٔ کتاب‌ها' %}{% include 'components/navigations/page_header.html' %}{% endwith %}
+    {% if until %}<p class="rounded bg-green-8 text-midnight p-4 mb-6">اشتراک شما تا {{ until|jalali }} فعال است. خرید تازه به آخر همین مدت اضافه می‌شود.</p>{% endif %}
+    {% if trial_days %}
+    <form method="post" action="{{ url_for('subscription_bp.trial_view') }}" class="flex flex-wrap items-center justify-between gap-4 rounded bg-background-yellow text-midnight p-6 mb-6">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div><h2 class="font-bold text-h4">{{ trial_days|fa }} روز رایگان امتحان کنید</h2><p class="text-dark-grey">بدون پرداخت، و خودبه‌خود به خرید تبدیل نمی‌شود.</p></div>
+        <button class="rounded bg-green text-midnight font-bold px-8 py-3 hover:bg-green-1">شروع دورهٔ آزمایشی</button>
+    </form>
+    {% endif %}
+    {% if not subscription_required %}
+    <p class="rounded bg-background-yellow text-midnight p-6">فعلاً همهٔ کتاب‌ها برای اعضا رایگان است و نیازی به خرید اشتراک نیست.</p>
+    {% else %}
+    <div class="grid m:grid-cols-3 gap-6 mb-8">
+        {% for plan in plans %}
+        <div class="flex flex-col rounded border-2 border-light-grey p-6 text-midnight">
+            <h2 class="font-bold text-h35">{{ plan.name }}</h2>
+            <p class="text-dark-grey mb-4">{{ plan.days|fa }} روز</p>
+            <p class="font-bold text-h3 mb-2">{{ plan.price|toman }}</p>
+            <p class="text-dark-grey mb-6">{{ plan.description }}</p>
+            {% if subscription_on_sale %}
+            {% if current_user.is_authenticated %}
+            <a class="mt-auto text-center rounded bg-green font-bold py-3 hover:bg-green-1" href="{{ url_for('subscription_bp.checkout_view', plan_id=plan.id) }}">{{ 'تمدید' if until else 'خرید' }}</a>
+            {% else %}
+            <a class="mt-auto text-center rounded bg-green font-bold py-3 hover:bg-green-1" href="{{ url_for('user_bp.login_view', next=request.path) }}">ورود و خرید</a>
+            {% endif %}
+            {% else %}
+            <p class="mt-auto rounded bg-pale-mint-grey text-center text-dark-grey py-3">خرید آنلاین به‌زودی</p>
+            {% endif %}
+        </div>
+        {% else %}<p class="text-dark-grey">هنوز طرحی برای فروش نیست.</p>{% endfor %}
+    </div>
+    <p class="text-sm text-dark-grey">پرداخت یک‌باره است و اشتراک خودکار تمدید نمی‌شود. کتاب رایگان هر روز بدون اشتراک هم باز است.</p>
+    {% endif %}
+</section>
+{% endblock %}

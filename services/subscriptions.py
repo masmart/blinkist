@@ -1,0 +1,255 @@
+"""Who may read what, and how access is bought, given and taken away."""
+from datetime import datetime, timedelta
+from secrets import token_urlsafe
+
+from flask import current_app
+from sqlalchemy import func, or_
+
+from config import db
+from models.Subscription import Coupons, Orders, Plans, Subscriptions
+from models.User import Users
+from services.auth import AuthService
+from services.books import book_service
+from services.mail import site_url, try_mail
+from services.payments import PaymentFailed, PaymentUnavailable, get_gateway
+from services.text import jalali_date
+from services.unit_of_work import transaction
+
+
+# An unfinished order holds its coupon for this long.
+RESERVED_FOR = timedelta(hours=1)
+# Gateways refuse smaller payments.
+SMALLEST_PAYMENT = 1000
+
+
+class SubscriptionService:
+    # Access -------------------------------------------------------------
+    @staticmethod
+    def required():
+        return current_app.config['SUBSCRIPTION_REQUIRED']
+
+    def on_sale(self):
+        """Never sell access while everything is free."""
+        return self.required() and get_gateway() is not None
+
+    @staticmethod
+    def _valid():
+        return Subscriptions.query.filter(
+            Subscriptions.revoked_at.is_(None), Subscriptions.ends_at > datetime.utcnow()
+        )
+
+    def is_subscriber(self, user_id):
+        return self._valid().filter(
+            Subscriptions.user_id == user_id, Subscriptions.starts_at <= datetime.utcnow()
+        ).first() is not None
+
+    def access_until(self, user_id):
+        """The end of the last paid period, counting ones queued behind it."""
+        return self._valid().filter(Subscriptions.user_id == user_id).with_entities(
+            func.max(Subscriptions.ends_at)
+        ).scalar()
+
+    def can_read(self, user, book_id):
+        """Apply the access rule to a visitor, signed in or not."""
+        if user.is_authenticated and not AuthService.needs_verification(user):
+            if not self.required() or user.is_admin or self.is_subscriber(user.id):
+                return True
+        daily = book_service.daily()
+        return daily is not None and daily.id == book_id
+
+    def offline_until(self, user):
+        """When a copy saved now must stop working."""
+        now = datetime.utcnow()
+        month = now + timedelta(days=30)
+        if not self.required() or user.is_admin:
+            return month
+        until = self.access_until(user.id) if self.is_subscriber(user.id) else None
+        # Without a subscription this can only be the free title of the day.
+        return min(month, until) if until else now + timedelta(days=1)
+
+    # Periods ------------------------------------------------------------
+    @staticmethod
+    def _add_period(session, user_id, days, **source):
+        # The lock keeps two payments at once from getting the same period.
+        session.query(Users.id).filter_by(id=user_id).with_for_update().one()
+        now = datetime.utcnow()
+        last = session.query(func.max(Subscriptions.ends_at)).filter(
+            Subscriptions.user_id == user_id, Subscriptions.revoked_at.is_(None)
+        ).scalar()
+        start = max(now, last) if last else now
+        session.add(Subscriptions(user_id=user_id, starts_at=start, ends_at=start + timedelta(days=days), **source))
+
+    def trial_offered(self, user):
+        """One trial, for confirmed members who never had access before."""
+        return (
+            self.required() and current_app.config['TRIAL_DAYS'] > 0
+            and not AuthService.needs_verification(user)
+            and Subscriptions.query.filter_by(user_id=user.id).first() is None
+        )
+
+    def start_trial(self, user):
+        with transaction() as session:
+            session.query(Users.id).filter_by(id=user.id).with_for_update().one()
+            if not self.trial_offered(user):
+                return False
+            self._add_period(session, user.id, current_app.config['TRIAL_DAYS'], is_trial=True)
+        return True
+
+    def grant(self, user_id, days, admin_id):
+        with transaction() as session:
+            self._add_period(session, user_id, days, granted_by=admin_id)
+
+    def revoke(self, subscription):
+        """End one period now and close the gap it leaves before later ones."""
+        with transaction() as session:
+            session.query(Users.id).filter_by(id=subscription.user_id).with_for_update().one()
+            session.refresh(subscription)
+            now = datetime.utcnow()
+            if subscription.revoked_at is not None or subscription.ends_at <= now:
+                return
+            unused = subscription.ends_at - max(now, subscription.starts_at)
+            for later in self._valid().filter(
+                Subscriptions.user_id == subscription.user_id, Subscriptions.starts_at >= subscription.ends_at
+            ):
+                later.starts_at -= unused
+                later.ends_at -= unused
+            subscription.revoked_at = now
+
+    # Buying -------------------------------------------------------------
+    def plans(self):
+        return Plans.active().filter_by(on_sale=True).order_by(Plans.days, Plans.price).all()
+
+    def find_coupon(self, code, user_id, lock=False):
+        """Return a coupon this member can use now, or None."""
+        query = Coupons.active().filter_by(code=(code or '').strip().upper())
+        coupon = (query.with_for_update() if lock else query).first()
+        now = datetime.utcnow()
+        if coupon is None or (coupon.expires_at and coupon.expires_at <= now):
+            return None
+        orders = Orders.query.filter_by(coupon_id=coupon.id)
+        if orders.filter_by(user_id=user_id, status=Orders.PAID).first():
+            return None
+        if coupon.max_uses is not None:
+            taken = orders.filter(or_(
+                Orders.status == Orders.PAID,
+                db.and_(
+                    Orders.status == Orders.PENDING, Orders.created_at > now - RESERVED_FOR, Orders.user_id != user_id
+                ),
+            )).count()
+            if taken >= coupon.max_uses:
+                return None
+        return coupon
+
+    @staticmethod
+    def price(plan, coupon):
+        """Return ``(amount, discount)`` in toman."""
+        if coupon is None:
+            return plan.price, 0
+        if coupon.percent == 100:
+            return 0, plan.price
+        amount = max(SMALLEST_PAYMENT, plan.price - plan.price * coupon.percent // 100)
+        return amount, plan.price - amount
+
+    def open_order(self, user_id, plan, code=''):
+        """Return a new order, or None when the coupon cannot be used."""
+        gateway = get_gateway()
+        order = Orders(
+            token=token_urlsafe(32), user_id=user_id, plan_id=plan.id, plan_name=plan.name,
+            days=plan.days, gateway=gateway.name, status=Orders.PENDING,
+        )
+        with transaction() as session:
+            coupon = self.find_coupon(code, user_id, lock=True) if code else None
+            if code and coupon is None:
+                return None
+            order.amount, order.discount = self.price(plan, coupon)
+            order.coupon_id = coupon.id if coupon else None
+            if order.amount == 0:
+                # Nothing to pay, so no gateway is involved.
+                order.gateway, order.status, order.paid_at = 'coupon', Orders.PAID, datetime.utcnow()
+            session.add(order)
+            session.flush()
+            if order.status == Orders.PAID:
+                self._add_period(session, user_id, order.days, order_id=order.id)
+        return order
+
+    def start_payment(self, order, callback_url):
+        """Return the address of the payment page."""
+        try:
+            started = get_gateway(order.gateway).start(order, callback_url)
+        except Exception:
+            with transaction():
+                order.status = Orders.FAILED
+            raise
+        with transaction():
+            order.authority = started.authority
+        return started.redirect_url
+
+    def settle(self, token, params):
+        """Check an order with its gateway. Safe to call any number of times:
+        only the first confirmed payment adds access."""
+        with transaction() as session:
+            order = Orders.query.filter_by(token=token).with_for_update(of=Orders).first()
+            if order is None or order.status == Orders.PAID or not order.authority:
+                return order
+            gateway = get_gateway(order.gateway)
+            if gateway is None:
+                return order
+            try:
+                receipt = gateway.verify(order, params)
+            except PaymentFailed:
+                order.status = Orders.FAILED
+            except PaymentUnavailable:
+                current_app.logger.warning('Order %s could not be verified yet', order.id)
+            else:
+                order.status, order.receipt, order.paid_at = Orders.PAID, receipt, datetime.utcnow()
+                self._add_period(session, order.user_id, order.days, order_id=order.id)
+        return order
+
+    def orders_of(self, user_id):
+        return Orders.query.filter_by(user_id=user_id).order_by(Orders.id.desc()).limit(20).all()
+
+    # Reminders ----------------------------------------------------------
+    def ending_soon(self, user_id):
+        """The end of access when it is at most three days away."""
+        until = self.access_until(user_id)
+        return until if until and until - datetime.utcnow() <= timedelta(days=3) else None
+
+    def send_reminders(self):
+        """Write once to each member whose last period is about to end."""
+        now, sent = datetime.utcnow(), 0
+        due = self._valid().filter(
+            Subscriptions.reminded_at.is_(None), Subscriptions.starts_at <= now,
+            Subscriptions.ends_at <= now + timedelta(days=3),
+        ).all()
+        for period in due:
+            length = period.ends_at - period.starts_at
+            if period.user.deleted_at or self.access_until(period.user_id) > period.ends_at:
+                continue
+            # A very short trial would otherwise get its reminder on day one.
+            if period.ends_at - now > length / 2:
+                continue
+            kind = 'دورهٔ آزمایشی' if period.is_trial else 'اشتراک'
+            if try_mail(
+                period.user.email, f'{kind} شما در کتابچ رو به پایان است',
+                f'{kind} شما {jalali_date(period.ends_at)} تمام می‌شود و خودکار تمدید نمی‌شود.\n\n'
+                f'برای ادامه، طرح دلخواهتان را اینجا انتخاب کنید:\n{site_url("subscription_bp.plans_view")}',
+            ):
+                with transaction():
+                    period.reminded_at = now
+                sent += 1
+        return sent
+
+    # Reports ------------------------------------------------------------
+    def active_count(self):
+        return self._valid().filter(Subscriptions.starts_at <= datetime.utcnow()).with_entities(
+            func.count(func.distinct(Subscriptions.user_id))
+        ).scalar()
+
+    @staticmethod
+    def income():
+        return db.session.query(func.coalesce(func.sum(Orders.amount), 0)).filter(
+            Orders.status == Orders.PAID, Orders.gateway != 'test'
+        ).scalar()
+
+
+subscription_service = SubscriptionService()

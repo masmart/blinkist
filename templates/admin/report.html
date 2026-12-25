@@ -1,0 +1,20 @@
+{% extends 'base/admin/base.html' %}
+
+{% block header %}<h1 class="mx-auto max-w-7xl py-4 px-4 lg:px-8 text-lg font-medium text-dark-grey">گزارش‌ها</h1>{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-2 m:grid-cols-3 l:grid-cols-5 gap-4 mb-8">
+    {% for label, count in totals %}<div class="rounded bg-pale-mint-grey p-4 text-midnight"><span class="block text-h2 font-bold">{{ count|fa }}</span>{{ label }}</div>{% endfor %}
+</div>
+<div class="grid m:grid-cols-3 gap-6">
+    {% for title, rows in tables %}
+    <section class="bg-white shadow rounded p-4">
+        <h2 class="font-bold text-midnight mb-3">{{ title }}</h2>
+        <ol class="text-sm divide-y divide-gray-200">
+            {% for book, count in rows %}<li class="flex justify-between gap-4 py-2"><a href="{{ url_for('admin_bp.book_edit_view', id=book.id) }}">{{ book.title }}</a><span>{{ count|fa }}</span></li>
+            {% else %}<li class="py-2 text-mid-grey">هنوز داده‌ای نیست.</li>{% endfor %}
+        </ol>
+    </section>
+    {% endfor %}
+</div>
+{% endblock %}

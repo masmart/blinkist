@@ -1,1 +1,26 @@
 {% extends 'base/admin/base.html' %}
+
+{% block content %}
+<div class="grid grid-cols-2 m:grid-cols-3 l:grid-cols-6 gap-4 mb-8">
+    {% for label, count, endpoint in stats %}
+    <a href="{{ url_for(endpoint) }}" class="rounded bg-pale-mint-grey p-4 text-midnight"><span class="block text-h2 font-bold">{{ count|fa }}</span>{{ label }}</a>
+    {% endfor %}
+</div>
+{% if messages %}<p class="rounded bg-background-yellow p-4 mb-6 text-sm"><a class="text-blue font-bold" href="{{ url_for('admin_bp.messages_view') }}">{{ messages|fa }} پیام بی‌پاسخ</a></p>{% endif %}
+<h2 class="font-bold text-midnight mb-2">صفحه‌های ثابت</h2>
+<p class="text-sm text-dark-grey mb-8">
+    {% for slug, title in (('terms', 'قوانین استفاده'), ('privacy', 'حریم خصوصی'), ('contact', 'تماس با ما')) %}
+    <a class="text-blue" href="{{ url_for('admin_bp.site_page_view', slug=slug) }}">{{ title }}</a>{% if slug in drafts|map('first')|list %} (منتشر نشده){% endif %}{% if not loop.last %} · {% endif %}
+    {% endfor %}
+</p>
+{% if empty_count %}
+<h2 class="font-bold text-midnight mb-1">{{ empty_count|fa }} کتاب هنوز متن ندارد</h2>
+<p class="text-sm text-dark-grey mb-4">این کتاب‌ها در سایت دیده می‌شوند ولی خواندنی نیستند. تازه‌ترین‌ها:</p>
+<ul class="divide-y divide-gray-200 bg-white shadow rounded">
+    {% for book in empty_books %}
+    <li class="flex justify-between px-4 py-3"><span>{{ book.title }}</span><a class="text-blue" href="{{ url_for('admin_bp.idea_edit_view', book_id=book.id) }}">افزودن ایده</a></li>
+    {% endfor %}
+</ul>
+<p class="mt-4 text-sm"><a class="text-blue" href="{{ url_for('admin_bp.import_view') }}">ورود گروهی متن از اکسل</a></p>
+{% endif %}
+{% endblock %}

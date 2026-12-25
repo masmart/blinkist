@@ -1,6 +1,7 @@
 <div class="rounded bg-pale-mint-grey">
-    <a href="/book/{{ item.slug }}" class="block flex flex-row p-4 gap-8">
-        <img src="{{ item.cover_image }}" alt="{{ item.title }}" loading="lazy" class="object-contain flex-shrink-0 rounded w-20 h-20 m:w-32 m:h-32">
+    {% set item = entry.book %}
+    <a href="{{ url_for('book_bp.reader_view', book_slug=item.slug, idea=entry.last_order) }}" class="block flex flex-row p-4 gap-8">
+        <img src="{{ item.cover_image|cover }}" alt="{{ item.title }}" loading="lazy" class="object-contain flex-shrink-0 rounded w-20 h-20 m:w-32 m:h-32">
 
         <div class="flex flex-col justify-between grow">
             <div>
@@ -9,16 +10,14 @@
                 </div>
 
                 <div class="text-mid-grey mb-4 font-medium text-sm">
-                    {% for author in item.authors %}
-                        {{ author.name }} 
-                    {% endfor %}
+                    {{ item.author_name }}
                 </div>
             </div>
 
             <div class="flex flex-row gap-6 items-center">
 
-                <div dir="ltr" class="grow bg-light-grey w-full h-1 rounded">
-                    <div class="h-1 bg-blue rounded-l" style="width: 9.090909%;"></div>
+                <div role="progressbar" aria-valuenow="{{ entry.percent }}" aria-valuemin="0" aria-valuemax="100" aria-label="پیشرفت مطالعه" class="grow bg-light-grey w-full h-1 rounded">
+                    <div class="h-1 bg-blue rounded" style="width: {{ entry.percent }}%;"></div>
                 </div>
 
                 <svg viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg" class="w-10 h-10">

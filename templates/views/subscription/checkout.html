@@ -1,0 +1,24 @@
+{% extends 'base/dashboard/base.html' %}
+
+{% block title %}کتابچ - خرید اشتراک{% endblock %}
+
+{% block content %}
+<section class="w-full max-w-[40rem] mx-auto pt-6 m:pt-16 px-4 m:px-12 pb-16 text-midnight">
+    <h1 class="font-bold text-h2 mb-6">{{ plan.name }}</h1>
+    <dl class="grid grid-cols-2 gap-3 rounded bg-pale-mint-grey p-4 mb-6">
+        <dt>مدت</dt><dd>{{ plan.days|fa }} روز</dd>
+        <dt>قیمت</dt><dd>{{ plan.price|toman }}</dd>
+        {% if coupon %}<dt>تخفیف {{ coupon.percent|fa }}٪</dt><dd>{{ discount|toman }}</dd>{% endif %}
+        <dt class="font-bold">مبلغ پرداخت</dt><dd class="font-bold">{{ amount|toman if amount else 'رایگان' }}</dd>
+    </dl>
+    <form method="get" class="flex gap-2 mb-8">
+        <input name="code" value="{{ code }}" maxlength="40" dir="ltr" autocomplete="off" aria-label="کد تخفیف" placeholder="کد تخفیف" class="w-full h-12 rounded border-2 border-light-grey px-3 focus:border-green focus:ring-0">
+        <button class="rounded border-2 border-midnight px-6 font-medium shrink-0">اعمال</button>
+    </form>
+    <form method="post" action="{{ url_for('subscription_bp.buy_view', plan_id=plan.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% if coupon %}<input type="hidden" name="code" value="{{ coupon.code }}">{% endif %}
+        <button class="w-full rounded bg-green text-midnight font-bold px-8 py-3 hover:bg-green-1">{{ 'پرداخت' if amount else 'فعال کردن' }}</button>
+    </form>
+</section>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends 'base/plain.html' %}
+
+{% block title %}کتاب‌های آفلاین - کتابچ{% endblock %}
+
+{% block body_attributes %} data-offline{% endblock %}
+
+{% block content %}
+<main class="max-w-xl mx-auto px-4 py-12 text-midnight">
+    <h1 class="font-bold text-h2 mb-2">کتاب‌های آفلاین</h1>
+    <p class="text-dark-grey mb-8 leading-7">این کتاب‌ها روی همین دستگاه هستند و بدون اینترنت باز می‌شوند.</p>
+    <ul data-offline-shelf class="offline-shelf mb-8"></ul>
+    <p data-offline-empty hidden class="rounded bg-pale-mint-grey p-6 mb-8 text-dark-grey">کتابی ذخیره نشده است. وقتی آنلاین هستید، در صفحهٔ کتاب «ذخیره برای آفلاین» را بزنید.</p>
+    <a class="text-blue font-bold" href="{{ url_for('dashboard_bp.dashboard_view') }}">رفتن به خانه</a>
+</main>
+{% endblock %}

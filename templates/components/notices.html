@@ -1,0 +1,7 @@
+{% if needs_verification() and request.endpoint != 'user_bp.verify_notice_view' %}
+<p class="mx-4 my-3 rounded bg-background-yellow text-midnight px-4 py-3 text-sm">ایمیل شما هنوز تأیید نشده است. <a class="font-bold text-blue" href="{{ url_for('user_bp.verify_notice_view') }}">تأیید ایمیل</a></p>
+{% endif %}
+{% set ending = ending_soon() %}
+{% if ending and request.endpoint != 'subscription_bp.plans_view' %}
+<p class="mx-4 my-3 rounded bg-background-yellow text-midnight px-4 py-3 text-sm">دسترسی شما {{ ending|jalali }} تمام می‌شود. <a class="font-bold text-blue" href="{{ url_for('subscription_bp.plans_view') }}">تمدید</a></p>
+{% endif %}

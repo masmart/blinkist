@@ -1,0 +1,110 @@
+name: ketabch
+
+x-app: &app
+  build: .
+  image: ketabch-web
+  restart: unless-stopped
+  env_file: .env
+  environment: &app-env
+    FLASK_ENV: production
+    DATABASE_URL: postgresql://ketabch:${DB_PASSWORD:?Set DB_PASSWORD in .env}@db:5432/ketabch
+    SITE_URL: https://${DOMAIN:?Set DOMAIN in .env}
+    TRUSTED_PROXIES: "1"
+    COOKIE_SECURE: "true"
+    MINIO_ENDPOINT: storage:8333
+    MINIO_SECURE: "false"
+    MINIO_PUBLIC_ENDPOINT: files.${DOMAIN}
+    MINIO_PUBLIC_SECURE: "true"
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on: [web, storage]
+
+  web:
+    <<: *app
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      storage: {condition: service_healthy}
+
+  migrate:
+    <<: *app
+    restart: "no"
+    command: ["flask", "db", "upgrade"]
+    healthcheck: {disable: true}
+    depends_on:
+      db: {condition: service_healthy}
+
+  daily:
+    <<: *app
+    # Root, because Docker creates ./backups on the server as root.
+    user: root
+    command: ["sh", "-c", "while true; do flask daily || echo 'Daily task FAILED' >&2; flask backup-media /backups/media || echo 'Media backup FAILED' >&2; sleep 86400; done"]
+    volumes: ["./backups:/backups"]
+    healthcheck: {disable: true}
+    depends_on:
+      storage: {condition: service_healthy}
+      migrate: {condition: service_completed_successfully}
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ketabch
+      POSTGRES_DB: ketabch
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes: ["db-data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ketabch"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Covers and recordings, over the S3 API. MinIO, which the settings are named
+  # after, is no longer maintained; any S3 server works here.
+  storage:
+    image: chrislusf/seaweedfs:4.56
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "/storage.sh"]
+    environment:
+      ACCESS_KEY: ${MINIO_ACCESS_KEY:?Set MINIO_ACCESS_KEY in .env}
+      SECRET_KEY: ${MINIO_SECRET_KEY:?Set MINIO_SECRET_KEY in .env}
+      SITE: https://${DOMAIN}
+    volumes:
+      - ./deploy/storage.sh:/storage.sh:ro
+      - media:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8333/status || exit 1"]
+      interval: 5s
+      timeout: 3s
+      start_period: 30s
+      retries: 20
+
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "/backup.sh"]
+    environment:
+      PGHOST: db
+      PGUSER: ketabch
+      PGDATABASE: ketabch
+      PGPASSWORD: ${DB_PASSWORD}
+      KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+    volumes:
+      - ./deploy/backup.sh:/backup.sh:ro
+      - ./deploy/restore.sh:/restore.sh:ro
+      - ./backups:/backups
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+
+volumes:
+  caddy-data:
+  db-data:
+  media:

@@ -1,6 +1,8 @@
-{% extends 'base/dashboard/base.html' %}
+{% extends 'base/dashboard/base.html' if current_user.is_authenticated else 'base/base.html' %}
 
-{% block title %}کتابج - {{ collection.name }}{% endblock %}
+{% block title %}کتابچ - {{ collection.name }}{% endblock %}
+{% block description %}{{ (collection.tagline ~ '. ' ~ collection.description)|plain }}{% endblock %}
+{% block image %}{{ collection.cover_image|media if collection.cover_image }}{% endblock %}
 
 {% block content %}
 <div>
@@ -20,7 +22,8 @@
                     <section class="flex-col items-center  flex w-full max-w-[80rem] mx-auto m:px-12 px-4">
 
                         <div class="text-blue text-caption mb-6 self-start">
-                            {% with referer=collection.categories[0].name, page_title=collection.name, root_dir='/category/' + collection.categories[0].slug %}
+                            {% set category = collection.categories|first %}
+                            {% with referer=category.name if category else 'خانه', page_title=collection.name, root_dir=url_for('category_bp.category_view', category_slug=category.slug) if category else url_for('main') %}
                             {% include 'components/navigations/breadcrumb.html' %}  
                             {% endwith %}
                         </div>
@@ -29,7 +32,7 @@
                             <h1 class="w-full text-right text-midnight mb-6 l:hidden font-bold text-h3 m:text-h2">
                                 {{ collection.name }}
                             </h1>
-                            <img src="{{ collection.cover_image }}" alt="Cover Image for the collection '{{ collection.name }}'" loading="eager" class="object-contain w-50 h-50 flex-shrink-0 l:w-[16.5rem] l:h-[16.5rem] l:mr-12">
+                            <img src="{{ collection.cover_image|cover }}" alt="Cover Image for the collection '{{ collection.name }}'" loading="eager" class="object-contain w-50 h-50 flex-shrink-0 l:w-[16.5rem] l:h-[16.5rem] l:mr-12">
                             <section class="flex-col w-full hidden l:block  flex w-full max-w-[80rem] mx-auto m:px-16 px-8">
                                 <h1 class="w-full text-right text-midnight mb-6 l:order-1 l:block l:text-left l:mb-4 hidden font-bold text-h3 m:text-h2">
                                     {{ collection.name }}
@@ -47,14 +50,14 @@
                                         {{ collection.curators.name }}
                                     </span>
                                 </div>
-                                <a data-test-id="hero-section-play-button" href="/book/{{ collection.books[0].slug }}" href-lang="en" class="mb-8 text-midnight !w-80 l:max-w-74 inline-block px-4 rounded border-none font-cera-pro font-medium text-base leading-5 text-right no-underline outline-none cursor-pointer disabled:cursor-not-allowed bg-green text-midnight hover:bg-green-2 hover:text-midnight py-2.5 w-max transition-opacity">
+                                {% if collection.active_books %}<a data-test-id="hero-section-play-button" href="/book/{{ collection.active_books[0].slug }}" href-lang="en" class="mb-8 text-midnight !w-80 l:max-w-74 inline-block px-4 rounded border-none font-cera-pro font-medium text-base leading-5 text-right no-underline outline-none cursor-pointer disabled:cursor-not-allowed bg-green text-midnight hover:bg-green-2 hover:text-midnight py-2.5 w-max transition-opacity">
                                     <div class="flex items-center justify-center text-right">
-                                        پخش اولین عنوان
+                                        شروع از اولین عنوان
                                         <svg viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 mr-2 flex-shrink-0">
                                             <path clip-rule="evenodd" d="M10 0C4.5 0 0 4.5 0 10s4.5 10 10 10 10-4.5 10-10S15.5 0 10 0zm4.3 10.2l-5.5 3.5c-.6.4-1.1.1-1.1-.6V6c0-.7.5-1 1.1-.6l5.5 3.5c.6.4.6 1 0 1.3z" fill="currentColor" fill-rule="evenodd"></path>
                                         </svg>
                                     </div>
-                                </a>
+                                </a>{% endif %}
                             </section>
                         </div>
                     </section>
@@ -78,14 +81,14 @@
                         {{ collection.curators.name }}
                     </span>
                 </div>
-                <a data-test-id="hero-section-play-button" href="/book/{{ collection.books[0].slug }}" href-lang="en" class="mb-8 text-midnight !w-full l:max-w-74 inline-block px-4 rounded border-none font-cera-pro font-medium text-base leading-5 text-right no-underline outline-none cursor-pointer disabled:cursor-not-allowed bg-green text-midnight hover:bg-green-2 hover:text-midnight py-2.5 w-max transition-opacity">
+                {% if collection.active_books %}<a data-test-id="hero-section-play-button" href="/book/{{ collection.active_books[0].slug }}" href-lang="en" class="mb-8 text-midnight !w-full l:max-w-74 inline-block px-4 rounded border-none font-cera-pro font-medium text-base leading-5 text-right no-underline outline-none cursor-pointer disabled:cursor-not-allowed bg-green text-midnight hover:bg-green-2 hover:text-midnight py-2.5 w-max transition-opacity">
                     <div class="flex items-center justify-center text-right">
                         <svg viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 mr-2 flex-shrink-0">
                             <path clip-rule="evenodd" d="M10 0C4.5 0 0 4.5 0 10s4.5 10 10 10 10-4.5 10-10S15.5 0 10 0zm4.3 10.2l-5.5 3.5c-.6.4-1.1.1-1.1-.6V6c0-.7.5-1 1.1-.6l5.5 3.5c.6.4.6 1 0 1.3z" fill="currentColor" fill-rule="evenodd"></path>
                         </svg>
-                        پخش اولین عنوان
+                        شروع از اولین عنوان
                     </div>
-                </a>
+                </a>{% endif %}
             </section>
         </div>
 
@@ -129,17 +132,17 @@
             <div class="w-full overflow-hidden">
                 <div class=" pb-8 -mb-8 overflow-x-auto overflow-y-hidden  grid lg:grid-cols-[repeat(4,auto)] lg:gap-12 lg:grid-flow-row lg:justify-start  ">
 
-                    {% for book in collection.books %}
+                    {% for book in collection.active_books %}
                     <div class=" py-6 first:pt-0 lg:py-0 border-b border-solid border-lightest-grey lg:border-none ">
                         <a href="/book/{{ book.slug }}" aria-label="{{ book.title }}" class="flex rounded font-cera-pro flex-row w-full px-2 lg:flex-col lg:w-44 lg:p-2 lg:box-content lg:hover:bg-pale-mint-grey hover:cursor-pointer">
-                            <img src="{{ book.cover_image }}" alt="{{ book.title }}" loading="lazy" class="object-contain flex-shrink-0 rounded w-20 h-20 lg:w-44 lg:h-44 ">
+                            <img src="{{ book.cover_image|cover }}" alt="{{ book.title }}" loading="lazy" class="object-contain flex-shrink-0 rounded w-20 h-20 lg:w-44 lg:h-44 ">
                             <div class="w-full flex flex-col relative ml-4 lg:ml-0 lg:mt-2">
                                 <!---->
                                 <div class="text-midnight line-clamp-2 font-bold text-h5" data-test-id="title" title="{{ book.title }}">
                                     {{ book.title }}
                                 </div>
-                                <div data-test-id="subtitle" title="{{ book.authors.name }}" class="text-mid-grey text-caption line-clamp-2 mt-1">
-                                    {{ book.authors[0].name }}
+                                <div data-test-id="subtitle" title="{{ book.author_name }}" class="text-mid-grey text-caption line-clamp-2 mt-1">
+                                    {{ book.author_name }}
                                 </div>
                                 <div data-test-id="description" title="{{ book.tagline }}" class="text-dark-grey text-caption line-clamp-3 mt-2">
                                     {{ book.tagline }}
@@ -157,6 +160,7 @@
 
     <!---->
 
+    {% if similar_collections %}
     <section data-test-id="recommended-collections-section" class="flex flex-col mb-12 lg:mb-16  flex w-full max-w-[80rem] mx-auto m:px-12  ">
         <h2 class="mb-2 text-midnight px-4 m:px-0 font-bold text-h35">
             <span>مجموعه‌های مشابه</span>
@@ -169,7 +173,7 @@
                 {% for collection in similar_collections %}
                 <div class="snap-start lg:snap-none first:ml-4 last:mr-4 m:first:ml-0 m:last:mr-0">
                     <a href="/collection/{{ collection.slug }}" aria-label="{{ collection.name }}" class="flex rounded font-cera-pro flex-col w-44 p-2 box-content lg:hover:bg-pale-mint-grey hover:cursor-pointer">
-                        <img src="{{ collection.cover_image }}" alt="{{ collection.name }}" loading="lazy" class="object-contain flex-shrink-0 rounded w-44 h-44">
+                        <img src="{{ collection.cover_image|cover }}" alt="{{ collection.name }}" loading="lazy" class="object-contain flex-shrink-0 rounded w-44 h-44">
                         <div class="w-full flex flex-col relative mt-2">
 
                             <div class="text-midnight line-clamp-2 font-bold text-h5" data-test-id="title" title="{{ collection.name }}">
@@ -186,7 +190,7 @@
                                             <path fill-rule="evenodd" clip-rule="evenodd" d="M6.367 0H24v17.633h-2.939v2.939h-2.939V24H0V5.878h3.429v-2.94h2.938V0zm1.47 2.939H21.06v13.224h1.47V1.47H7.837v1.47zM4.898 5.878h13.224v13.224h1.47V4.408H4.898v1.47zM1.469 7.347V22.53h15.184V7.347H1.469z"></path>
                                         </svg>
                                     </div>
-                                    {{ collection.books|length }} عنوان
+                                    {{ collection.active_books|length|fa }} عنوان
                                 </div>
                             </div>
                         </div>
@@ -196,6 +200,7 @@
             </div>
         </div>
     </section>
+    {% endif %}
 
     <!---->
 

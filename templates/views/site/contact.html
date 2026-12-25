@@ -1,0 +1,18 @@
+{% extends 'base/dashboard/base.html' if current_user.is_authenticated else 'base/base.html' %}
+
+{% block title %}تماس با ما - کتابچ{% endblock %}
+{% block description %}راه‌های تماس با کتابچ و فرم ارسال پیام.{% endblock %}
+
+{% block content %}
+<section class="w-full max-w-[40rem] mx-auto pt-6 m:pt-16 px-4 pb-16">
+    <h1 class="text-midnight font-bold text-h2 mb-6">تماس با ما</h1>
+    {% if page %}<div class="rich-text text-dark-grey leading-8 mb-8">{{ page.body|safe }}</div>{% endif %}
+    <form method="post" class="space-y-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="block"><span class="block mb-1 text-sm text-dark-grey">نام</span><input name="name" required maxlength="255" autocomplete="name" value="{{ form.name }}" class="w-full h-12 rounded border-2 border-light-grey px-3 focus:border-green focus:ring-0"></label>
+        <label class="block"><span class="block mb-1 text-sm text-dark-grey">ایمیل</span><input name="email" type="email" required maxlength="255" dir="ltr" autocomplete="email" value="{{ form.email }}" class="w-full h-12 rounded border-2 border-light-grey px-3 focus:border-green focus:ring-0"></label>
+        <label class="block"><span class="block mb-1 text-sm text-dark-grey">پیام</span><textarea name="message" required minlength="10" maxlength="5000" rows="7" class="w-full rounded border-2 border-light-grey p-3 focus:border-green focus:ring-0">{{ form.message }}</textarea></label>
+        <button class="rounded bg-green text-midnight font-bold px-8 py-3 hover:bg-green-1">فرستادن</button>
+    </form>
+</section>
+{% endblock %}

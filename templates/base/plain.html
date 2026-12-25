@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{% endblock %}</title>
+    <meta name="robots" content="noindex">
+    {% include 'components/head.html' %}
+    <meta name="turbo-visit-control" content="reload">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dist/output.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="{{ url_for('static', filename='js/offline.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</head>
+<body{% block body_attributes %}{% endblock %}>
+    {% block content %}{% endblock %}
+</body>
+</html>

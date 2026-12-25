@@ -3,355 +3,58 @@
 {% block header %}{% endblock %}
 
 {% block content %}
-<form class="space-y-6" action="#" method="POST" id="book" enctype="multipart/form-data">
-<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-	<div class="bg-white px-4 py-5 shadow sm:rounded-lg sm:p-6">
-		<div class="md:grid md:grid-cols-6 md:gap-6">
-
-			<div class="md:col-span-1">
-				<h3 class="text-lg font-medium leading-6 text-gray-900">مشخصات کتاب</h3>
-			</div>
-
-			<div class="mt-5 col-span-5">
-				<div class="">
-					<img name="book-cover" id="book-cover" class="col-span-2 h-40 w-40 mb-4" src="{{ book.cover_image }}" alt="{{ book.name }}" />
-					<input type="file" id="book-cover-file" name="book-cover-file" class="hidden" />
-					<label for="book-cover-file" class="rounded-md border border-gray-300 bg-white py-2 px-4 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue focus:ring-offset-2">آپلود کاور</label>
-				</div>
-
-				<div class="grid grid-cols-6 gap-6 mt-5">
-
-					<div class="col-span-6">
-						<label class="block text-sm font-medium text-gray-700">آدرس</label>
-						<div class="mt-1 flex rounded-md shadow-sm">
-							<input name="book-slug" dir="ltr" type="text" class="block w-full flex-1 rounded-none rounded-r-md border-gray-300 focus:border-blue focus:ring-blue sm:text-sm" value="{{ book.slug }}">
-							<span dir="ltr" class="inline-flex items-center rounded-l-md border border-r-0 border-gray-300 bg-gray-50 px-3 text-sm text-gray-500">https://blinkist.vicruite.com/book/</span>
-						</div>
-					</div>
-
-					<div class="col-span-6 sm:col-span-3">
-						<label class="block text-sm font-medium text-gray-700">عنوان</label>
-						<input name="book-title" type="text" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue focus:ring-blue sm:text-sm" value="{{ book.title }}">
-					</div>
-
-					<div class="col-span-6 sm:col-span-3">
-						<label class="block text-sm font-medium text-gray-700">عنوان اصلی</label>
-						<input name="book-original-title" type="text" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue focus:ring-blue sm:text-sm" value="{{ book.original_title }}">
-					</div>
-
-					<div class="col-span-6">
-						<label class="block text-sm font-medium text-gray-700">دسته‌بندی</label>
-						<div>
-							<fieldset class="mt-2">
-								<div class="grid grid-cols-3 gap-3 sm:grid-cols-6">
-									{% for category in categories %}
-									<label class="{% if category.name == book.categories[0].name %}ring-2 ring-green ring-offset-2{% endif %} border-transparent bg-pale-mint-grey text-midnight hover:ring-green hover:ring-2 hover:ring-offset-2 flex items-center text-center justify-center rounded-md border h-10 text-sm font-medium uppercase sm:flex-1 cursor-pointer focus:outline-none category-label">
-										<input type="radio" class="sr-only">
-										<span id="category-name" class="h-full w-full align-middle mt-5 category-name">{{ category.name }}</span>
-									</label>
-									{% endfor %}
-									<textarea name="book-category" style="display:none" id="hidden-category-name">{{ book.categories[0].name }}</textarea>
-								</div>
-							</fieldset>
-						</div>
-					</div>
-
-					<div class="col-span-6 sm:col-span-4">
-						<label class="block text-sm font-medium text-gray-700">زیرنویس</label>
-						<textarea name="tagline" row="3" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue focus:ring-blue sm:text-sm">{{ book.tagline }}</textarea>
-					</div>
-
-					<div class="col-span-6 sm:col-span-4">
-						<label class="block text-sm font-medium text-gray-700">نویسنده</label>
-						<div class="relative mt-1">
-							<input name="author" id="combobox" type="text" class="w-full rounded-md border border-gray-300 bg-white py-2 pr-3 pl-12 shadow-sm focus:border-blue focus:outline-none focus:ring-1 focus:ring-blue sm:text-sm author-combobox" role="combobox" aria-controls="options" aria-expanded="false" value="{{ book.authors[0].name }}">
-							<button type="button" class="absolute inset-y-0 left-0 flex items-center rounded-r-md px-2 focus:outline-none">
-								<svg class="h-5 w-5 text-gray-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-									<path fill-rule="evenodd" d="M10 3a.75.75 0 01.55.24l3.25 3.5a.75.75 0 11-1.1 1.02L10 4.852 7.3 7.76a.75.75 0 01-1.1-1.02l3.25-3.5A.75.75 0 0110 3zm-3.76 9.2a.75.75 0 011.06.04l2.7 2.908 2.7-2.908a.75.75 0 111.1 1.02l-3.25 3.5a.75.75 0 01-1.1 0l-3.25-3.5a.75.75 0 01.04-1.06z" clip-rule="evenodd" />
-								</svg>
-							</button>
-
-							<ul class="hidden absolute z-10 mt-1 max-h-60 w-full overflow-auto rounded-md bg-white py-1 text-base shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none sm:text-sm author-result" id="options" role="listbox">
-								<li class="relative cursor-default select-none py-2 pl-3 pr-9 text-gray-900 author-option" id="option-0" role="option" tabindex="-1">
-									<div class="flex">
-										<span class="truncate author-name"></span>
-										<span class="ml-2 truncate text-gray-500 author-original-name"></span>
-									</div>
-									<span class="absolute inset-y-0 right-0 flex items-center pr-4 text-midnight">
-										<svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-											<path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd" />
-										</svg>
-									</span>
-								</li>
-							</ul>
-						</div>
-					</div>
-
-					<div class="col-span-6 sm:col-span-3">
-						<label class="block text-sm font-medium text-gray-700">زمان مطالعه</label>
-						<input name="read-time" type="number" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue focus:ring-blue sm:text-sm" value="{{ book.read_time }}">
-					</div>
-
-					<div class="col-span-6 sm:col-span-3">
-						<label class="block text-sm font-medium text-gray-700">نوع</label>
-						<button dir="ltr" type="button" class="{% if ideas|length > 0 %}active bg-midnight{% else %}bg-gray-200{% endif %} mt-3 relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue focus:ring-offset-2 book-toggle-btn" role="switch" aria-checked="false">
-							<span aria-hidden="true" class="{% if ideas|length > 0 %}translate-x-5{% else %}translate-x-0{% endif %} pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out book-toggle-spn"></span>
-						</button>
-						کتاب
-						<button dir="ltr" type="button" class="{% if audios|length > 0 %}active bg-midnight{% else %}bg-gray-200{% endif %} mt-3 mr-8 relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue focus:ring-offset-2 audio-toggle-btn " role="switch" aria-checked="false">
-							<span aria-hidden="true" class="{% if audios|length > 0 %}translate-x-5{% else %}translate-x-0{% endif %} pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out audio-toggle-spn"></span>
-						</button>
-						صوت
-					</div>
-
-					<div class="col-span-6">
-						<label class="block text-sm font-medium text-gray-700">توضیحات</label>
-						<div dir="ltr" id="standalone-container" class="mt-2">
-							<div id="toolbar-container">
-								<span class="ql-formats">
-									<select class="ql-font"></select>
-									<select class="ql-size"></select>
-								</span>
-								<span class="ql-formats">
-									<button class="ql-bold"></button>
-									<button class="ql-italic"></button>
-									<button class="ql-underline"></button>
-									<button class="ql-strike"></button>
-								</span>
-								<span class="ql-formats">
-									<select class="ql-color"></select>
-									<select class="ql-background"></select>
-								</span>
-								<span class="ql-formats">
-									<button class="ql-header" value="1"></button>
-									<button class="ql-header" value="2"></button>
-									<button class="ql-blockquote"></button>
-								</span>
-								<span class="ql-formats">
-									<button class="ql-list" value="ordered"></button>
-									<button class="ql-list" value="bullet"></button>
-								</span>
-								<span class="ql-formats">
-									<button class="ql-direction" value="rtl"></button>
-									<select class="ql-align"></select>
-								</span>
-								<span class="ql-formats">
-									<button class="ql-clean"></button>
-								</span>
-							</div>
-							<div id="editor-container">
-								{{ book.description|safe }}
-							</div>
-						</div>
-						<textarea name="book-description" style="display:none" id="hidden-description"></textarea>
-					</div>
-
-					<div class="col-span-6 sm:col-span-6">
-						<label class="block text-sm font-medium text-gray-700">بهترین جمله این کتاب</label>
-						<input name="best-quote" type="text" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue focus:ring-blue sm:text-sm" value="{{ book.best_quote }}">
-					</div>
-
-					<div class="col-span-6 sm:col-span-4">
-						<label class="block text-sm font-medium text-gray-700">این کتاب مناسب چه‌کسانی است؟</label>
-						<input name="who-should-read-1" type="text" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue focus:ring-blue sm:text-sm" value="{{ book.who_should_read_1 }}">
-						<input name="who-should-read-2" type="text" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue focus:ring-blue sm:text-sm" value="{{ book.who_should_read_2 }}">
-						<input name="who-should-read-3" type="text" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue focus:ring-blue sm:text-sm" value="{{ book.who_should_read_3 }}">
-					</div>
-
-					<div class="col-span-6">
-						<label class="block text-sm font-medium text-gray-700">ایده‌های کلیدی ({{ ideas|length }})</label>
-						<a name="idea" href="{{ url_for('admin_bp.idea_add_view', book_id=book.id) }}" class="flex flex-row my-4 text-blue items-center gap-2 font-bold hover:text-blue-1">
-							<svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="h-6 w-6 [color]-$fill-color" style="stroke-width: var(--grid-item-icon-stroke-width); transform: scale(var(--grid-item-icon-scale));">
-								<path stroke-linecap="round" stroke-linejoin="round" d="M12 9v6m3-3H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-							</svg>
-							افزودن ایده جدید
-						</a>
-						{% for idea in ideas %}
-						<a href="{{ url_for('admin_bp.idea_edit_view', id=idea.id, book_id=book.id) }}" class="flex flex-row mb-2 text-blue items-center gap-2 hover:text-blue-1">{{ idea.title }}</a>
-						{% endfor %}
-					</div>
-
-					<div class="col-span-6">
-						<label class="block text-sm font-medium text-gray-700">صوت‌ها ({{ audios|length }})</label>
-						<a name="audio" href="{{ url_for('admin_bp.audio_add_view', book_id=book.id) }}" class="flex flex-row my-4 text-blue items-center gap-2 font-bold hover:text-blue-1">
-							<svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="h-6 w-6 [color]-$fill-color" style="stroke-width: var(--grid-item-icon-stroke-width); transform: scale(var(--grid-item-icon-scale));">
-								<path stroke-linecap="round" stroke-linejoin="round" d="M12 9v6m3-3H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-							</svg>
-							افزودن صوت جدید
-						</a>
-						{% for audio in audios %}
-						<a href="{{ url_for('admin_bp.audio_edit_view', id=audio.id, book_id=book.id) }}" class="flex flex-row mb-2 text-blue items-center gap-2 hover:text-blue-1">{{ audio.idea.title }}</a>
-						{% endfor %}
-					</div>
-				</div>
-			</div>
-
-		</div>
-	</div>
-
-	<div class="flex justify-end">
-		<button type="button" class="rounded-md border border-gray-300 bg-white py-2 px-4 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue focus:ring-offset-2" onclick="javascript:window.history.back();">لغو</button>
-		<button type="submit" class="mx-3 inline-flex justify-center rounded-md border border-transparent bg-midnight py-2 px-4 text-sm font-medium text-white shadow-sm focus:outline-none focus:ring-2 focus:ring-blue focus:ring-offset-2">ذخیره</button>
-	</div>
+<form method="post" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="bg-white p-6 shadow sm:rounded-lg space-y-6">
+        <h1 class="text-lg font-medium text-gray-900">{{ "ویرایش کتاب" if book.id else "کتاب تازه" }}</h1>
+        <div class="flex items-end gap-6"><img data-preview class="h-40 w-40 object-contain" src="{{ book.cover_image|cover }}" alt="کاور">
+        <label class="block text-sm font-medium text-gray-700">کاور<input type="file" name="book-cover-file" accept=".jpg,.jpeg,.png,.webp" class="mt-1 block"></label>
+        </div>
+        <div class="grid m:grid-cols-2 gap-6">
+        <label class="block text-sm font-medium text-gray-700">عنوان<input name="book-title" type="text" value="{{ book.title if book.title is not none and book.title is defined else '' }}" required maxlength="255" class="mt-1 block w-full rounded-md border-gray-300 text-sm focus:border-blue focus:ring-blue"></label>
+        <label class="block text-sm font-medium text-gray-700">عنوان اصلی<input name="book-original-title" type="text" value="{{ book.original_title if book.original_title is not none and book.original_title is defined else '' }}" required maxlength="255" class="mt-1 block w-full rounded-md border-gray-300 text-sm focus:border-blue focus:ring-blue"></label>
+        </div>
+        <label class="block text-sm font-medium text-gray-700">نشانی (خالی بگذارید تا از عنوان ساخته شود)<input name="book-slug" type="text" value="{{ book.slug if book.slug is not none and book.slug is defined else '' }}"  class="mt-1 block w-full rounded-md border-gray-300 text-sm focus:border-blue focus:ring-blue"></label>
+        <fieldset><legend class="text-sm font-medium text-gray-700 mb-2">دسته‌بندی</legend><div class="flex flex-wrap gap-3">
+            {% for item in categories %}<label class="cursor-pointer"><input type="radio" name="book-category" value="{{ item.name }}" class="peer sr-only" {% if book.primary_category and item.id == book.primary_category.id %}checked{% endif %}><span class="block rounded-md px-3 py-2 text-sm bg-pale-mint-grey text-midnight border-2 border-transparent peer-checked:border-green peer-focus-visible:border-blue">{{ item.name }}</span></label>{% endfor %}
+        </div></fieldset>
+        <label class="block text-sm font-medium text-gray-700">زیرنویس<textarea name="tagline" rows="2" maxlength="255" class="mt-1 block w-full rounded-md border-gray-300 text-sm focus:border-blue focus:ring-blue">{{ book.tagline or '' }}</textarea></label>
+        <div class="grid m:grid-cols-2 gap-6">
+        <label class="block text-sm font-medium text-gray-700">نویسنده<input name="author" list="author-options" data-authors autocomplete="off" required value="{{ (book.authors[0].name if book.authors else book.author_name) or '' }}" class="mt-1 block w-full rounded-md border-gray-300 text-sm focus:border-blue focus:ring-blue"><datalist id="author-options"></datalist></label>
+        <label class="block text-sm font-medium text-gray-700">زمان مطالعه (دقیقه)<input name="read-time" type="number" value="{{ book.read_time if book.read_time is not none and book.read_time is defined else '' }}" required min="1" class="mt-1 block w-full rounded-md border-gray-300 text-sm focus:border-blue focus:ring-blue"></label>
+        </div>
+        <div><span class="block text-sm font-medium text-gray-700 mb-1">توضیحات</span><textarea name="book-description" data-rich aria-label="توضیحات" rows="8" class="w-full">{{ book.description or '' }}</textarea></div>
+        <label class="block text-sm font-medium text-gray-700">بهترین جملهٔ کتاب<input name="best-quote" type="text" value="{{ book.best_quote if book.best_quote is not none and book.best_quote is defined else '' }}" maxlength="255" class="mt-1 block w-full rounded-md border-gray-300 text-sm focus:border-blue focus:ring-blue"></label>
+        <label class="block text-sm font-medium text-gray-700">مناسب چه کسی است؟ (۱)<input name="who-should-read-1" type="text" value="{{ book.who_should_read_1 if book.who_should_read_1 is not none and book.who_should_read_1 is defined else '' }}" maxlength="255" class="mt-1 block w-full rounded-md border-gray-300 text-sm focus:border-blue focus:ring-blue"></label>
+        <label class="block text-sm font-medium text-gray-700">مناسب چه کسی است؟ (۲)<input name="who-should-read-2" type="text" value="{{ book.who_should_read_2 if book.who_should_read_2 is not none and book.who_should_read_2 is defined else '' }}" maxlength="255" class="mt-1 block w-full rounded-md border-gray-300 text-sm focus:border-blue focus:ring-blue"></label>
+        <label class="block text-sm font-medium text-gray-700">مناسب چه کسی است؟ (۳)<input name="who-should-read-3" type="text" value="{{ book.who_should_read_3 if book.who_should_read_3 is not none and book.who_should_read_3 is defined else '' }}" maxlength="255" class="mt-1 block w-full rounded-md border-gray-300 text-sm focus:border-blue focus:ring-blue"></label>
+        <label class="block text-sm font-medium text-gray-700">لینک خرید<input name="purchase-url" type="url" value="{{ book.buy_link if book.buy_link is not none and book.buy_link is defined else '' }}" dir="ltr" maxlength="255" class="mt-1 block w-full rounded-md border-gray-300 text-sm focus:border-blue focus:ring-blue"></label>
+    </div>
+    <div class="flex gap-3 justify-end mt-6">
+        <button class="rounded-md bg-midnight py-2 px-6 text-sm font-medium text-white">ذخیره</button>
+    </div>
 </form>
-
-<script>
-	$(document).ready(function () {
-
-		quill.format('align', 'right');
-		quill.format('direction', 'rtl');
-
-		let book_toggle = $('.book-toggle-btn');
-		let book_span = $('.book-toggle-spn');
-		let audio_toggle = $('.audio-toggle-btn');
-		let audio_span = $('.audio-toggle-spn');
-
-		let debauced;
-
-		book_toggle.click(function () {
-
-			if (book_toggle.hasClass('active')) {
-				book_toggle.removeClass("bg-midnight").addClass("bg-gray-200").removeClass("active")
-				book_span.removeClass("translate-x-5").addClass("translate-x-0")
-				var delta = quill.getContents();
-				console.log(delta)
-			} else {
-				book_toggle.removeClass("bg-gray-200").addClass("bg-midnight").addClass("active")
-				book_span.removeClass("translate-x-0").addClass("translate-x-5")
-			}
-		});
-
-		audio_toggle.click(function () {
-
-			if (audio_toggle.hasClass('active')) {
-				audio_toggle.removeClass("bg-midnight").addClass("bg-gray-200").removeClass("active")
-				audio_span.removeClass("translate-x-5").addClass("translate-x-0")
-			} else {
-				audio_toggle.removeClass("bg-gray-200").addClass("bg-midnight").addClass("active")
-				audio_span.removeClass("translate-x-0").addClass("translate-x-5")
-			}
-		});
-
-		$('.author-combobox').on('keydown', function (e) {
-			clearTimeout(debauced)
-			debauced = setTimeout(author_search, 300)
-		});
-
-		$('.author-combobox').on('focus', function (e) {
-			clearTimeout(debauced)
-			debauced = setTimeout(author_search, 300)
-		});
-
-		function author_search() {
-
-			let search = $('.author-combobox').val()
-
-			if (search.length > 2) {
-				fetch('/api/search/author?q=' + search + '&book_title=' + '{{ book.title }}')
-					.then(response => response.json())
-					.then(data => {
-						if (data.length > 0) {
-							var name = data[0].name
-							var original_name = data[0].original_name
-							$('.author-result').removeClass("hidden");
-							$('.author-result').empty();
-							for (let i = 0; i < data.length; i++) {
-								if (data[i].is_book_author) {
-									$('.author-result').append(`
-									<li class="relative cursor-default select-none py-2 pl-3 pr-9 text-white bg-midnight author-option active" id="option-0" role="option" tabindex="${i}">
-										<span class="absolute inset-y-0 left-0 flex items-center pl-4 text-white">
-											<svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-												<path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd" />
-											</svg>
-										</span>
-										<div class="flex">
-											<span class="truncate font-semibold author-name">${data[i]['name']}</span>
-											<span class="mr-2 truncate text-indigo-200 author-original-name">${data[i]['original_name']}</span>
-										</div>
-									</li>
-									`);
-								} else {
-									$('.author-result').append(`
-									<li class="relative cursor-default select-none py-2 pl-3 pr-9 text-gray-900 author-option" id="option-0" role="option" tabindex="${i}">
-										<span class="absolute inset-y-0 right-0 flex items-center pr-4 text-midnight">
-										</span>
-										<div class="flex">
-											<span class="truncate author-name">${data[i]['name']}</span>
-											<span class="mr-2 truncate text-gray-500 author-original-name">${data[i]['original_name']}</span>
-										</div>
-									</li>
-									`);
-								}
-							}
-						} else {
-							$('.author-result').empty()
-							$('.author-result').addClass("hidden");
-						}
-					})
-			} else {
-				$('.author-result').empty()
-				$('.author-result').addClass("hidden");
-			}
-		}
-
-		$(document).on('click', '.author-option', function () {
-			$('.author-combobox').val($(this).find('.author-name').text())
-			$('.author-result').empty()
-			$('.author-result').addClass("hidden");
-		});
-
-		$(document).on('mouseenter', '.author-option', function () {
-			if (! $(this).hasClass("active")) { 
-				$(this).removeClass("text-gray-900").addClass("bg-midnight text-white")
-			}
-		});
-
-		$(document).on('mouseleave', '.author-option', function () {
-			if (! $(this).hasClass("active")) { 
-				$(this).removeClass("bg-midnight text-white").addClass("text-gray-900")
-			}
-		});
-
-		$('.author-combobox').on('blur', function (e) {
-			timeout = setTimeout(function () {
-				$('.author-result').empty()
-				$('.author-result').addClass("hidden");
-			}, 200);
-		});
-
-		quill.on('editor-change', function() { quill.enable(); });
-
-		$("#book-cover-file").change(function () {
-			const file = this.files[0];
-			if (file) {
-				let reader = new FileReader();
-				reader.onload = function (event) {
-					$("#book-cover")
-						.attr("src", event.target.result);
-				};
-				reader.readAsDataURL(file);
-			}
-		});
-
-		$(document).on('click', '.category-label', function() {
-
-			$('.category-label').not(this).removeClass('ring-2 ring-green ring-offset-2');
-			$(this).addClass('ring-2 ring-green ring-offset-2');
-		});
-		
-		$(document).on('click', '.category-name', function() {
-			var categoryName = $(this).text();
-			$('#hidden-category-name').val(categoryName);
-			console.log($(this).html());
-		});
-
-		$('#book').on("submit", function () {
-			var editorContent = $("#editor-container").html();
-			var textContent = $(editorContent).not("p").remove().end().html();
-			$('#hidden-description').val(textContent);
-		});
-	});
-
-</script>
-
+{% if book.id %}
+<div class="grid m:grid-cols-2 gap-6 mt-8">
+    <section class="bg-white p-6 shadow sm:rounded-lg">
+        <div class="flex justify-between mb-4"><h2 class="font-bold">ایده‌ها ({{ ideas|length|fa }})</h2><a class="text-blue" href="{{ url_for('admin_bp.idea_edit_view', book_id=book.id) }}">افزودن ایده</a></div>
+        <ul class="divide-y divide-gray-200">
+            {% for item in ideas %}
+            <li class="flex items-center justify-between gap-4 py-2"><a class="hover:text-blue" href="{{ url_for('admin_bp.idea_edit_view', id=item.id, book_id=book.id) }}">{{ item.order|fa if item.order else 'پیش‌گفتار:' }} {{ item.title }}</a>{% with kind='idea' %}{% include 'components/admin_delete.html' %}{% endwith %}</li>
+            {% endfor %}
+        </ul>
+    </section>
+    <section class="bg-white p-6 shadow sm:rounded-lg">
+        <div class="flex justify-between mb-4"><h2 class="font-bold">صوت‌ها ({{ audios|length|fa }})</h2>{% if ideas %}<a class="text-blue" href="{{ url_for('admin_bp.audio_edit_view', book_id=book.id) }}">افزودن صوت</a>{% endif %}</div>
+        <ul class="divide-y divide-gray-200">
+            {% for item in audios %}
+            <li class="flex items-center justify-between gap-4 py-2"><a class="hover:text-blue" href="{{ url_for('admin_bp.audio_edit_view', id=item.id, book_id=book.id) }}">{{ item.idea.title }}</a>{% with kind='audio' %}{% include 'components/admin_delete.html' %}{% endwith %}</li>
+            {% endfor %}
+        </ul>
+    </section>
+</div>
+{% endif %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/quill.snow.css') }}">
+<script src="{{ url_for('static', filename='js/quill.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/admin-editor.js') }}"></script>
 {% endblock %}

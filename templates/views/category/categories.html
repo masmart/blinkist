@@ -1,6 +1,7 @@
-{% extends 'base/dashboard/base.html' %}
+{% extends 'base/dashboard/base.html' if current_user.is_authenticated else 'base/base.html' %}
 
-{% block title %}Some{% endblock %}
+{% block title %}کتابچ - دسته‌بندی‌ها{% endblock %}
+{% block description %}خلاصهٔ کتاب‌های غیرداستانی در همهٔ دسته‌بندی‌ها؛ از روان‌شناسی و بهره‌وری تا کسب‌وکار.{% endblock %}
 
 {% block content %}
 <section class="flex-col text-midnight pb-12 m:pb-16 m:pt-8 l:pt-16  flex w-full max-w-[80rem] mx-auto m:px-12 px-4">
@@ -17,7 +18,7 @@
     دسته‌بندی‌ها
   </h1>
   <h2 class="mb-8">
-    در ۲۲ دسته‌بندی کاوش کنید
+    در {{ items|length|fa }} دسته‌بندی کاوش کنید
   </h2>
   <div data-test-id="category-list" class="grid grid-cols-1 gap-y-4 m:grid-cols-3 m:gap-y-6 m:gap-x-4 lg:gap-x-6 2xl:grid-cols-4">
     

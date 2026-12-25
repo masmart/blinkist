@@ -1,0 +1,19 @@
+{% extends 'base/plain.html' %}
+
+{% block title %}انتخاب رمز تازه{% endblock %}
+
+{% block content %}
+<main class="min-h-screen flex flex-col justify-center items-center px-4 py-12">
+    <a href="{{ url_for('main') }}"><img class="h-12 w-auto mb-6" src="{{ url_for('static', filename='images/logo.png') }}" alt="کتابچ"></a>
+    <h1 class="text-h2 font-bold text-midnight mb-2">انتخاب رمز تازه</h1>
+    
+    <div class="w-full max-w-md">
+        {% include 'components/flash.html' %}
+        <form method="post" class="space-y-4 mt-4">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label class="block"><span class="block mb-1 text-sm text-dark-grey">رمز تازه (حداقل ۸ نویسه)</span><input name="password" type="password" autocomplete="new-password" required dir="ltr" minlength="8" maxlength="128" class="w-full h-12 rounded border-2 border-light-grey px-3 focus:border-green focus:ring-0"></label>
+            <button class="w-full h-12 rounded bg-green text-midnight font-bold hover:bg-green-1">ذخیره</button>
+        </form>
+    </div>
+</main>
+{% endblock %}

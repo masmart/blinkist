@@ -1,7 +1,36 @@
 {% extends 'base/dashboard/base.html' %}
 
-{% block title %}کتابچ - های‌لایت‌ها{% endblock %}
+{% block title %}کتابچ - هایلایت‌ها{% endblock %}
 
 {% block content %}
-
+<section class="w-full max-w-[60rem] mx-auto pt-6 m:pt-16 px-4 m:px-12 pb-16">
+    {% with heading='هایلایت‌ها', subheading='جمله‌هایی که هنگام مطالعه نگه داشته‌اید' %}
+    {% include 'components/navigations/page_header.html' %}
+    {% endwith %}
+    {% for book, highlights in groups %}
+    <div class="mb-12">
+        <a href="{{ url_for('book_bp.book_view', book_slug=book.slug) }}" class="flex items-center gap-4 mb-4">
+            <img src="{{ book.cover_image|cover }}" alt="" class="w-16 h-16 rounded object-contain">
+            <span><span class="block font-bold text-midnight">{{ book.title }}</span><span class="text-mid-grey text-caption">{{ book.author_name }}</span></span>
+        </a>
+        <ul class="space-y-3">
+            {% for highlight in highlights %}
+            <li class="bg-background-yellow rounded p-4">
+                <p class="text-midnight leading-8" data-copy-source>{{ highlight.text }}</p>
+                <div class="flex flex-wrap items-center gap-4 mt-3 text-caption">
+                    <a class="text-blue" href="{{ url_for('book_bp.reader_view', book_slug=book.slug, idea=highlight.idea.order) }}">{{ highlight.idea.title }}</a>
+                    <button type="button" class="text-midnight" data-copy>کپی</button>
+                    <form data-turbo="true" method="post" action="{{ url_for('book_bp.highlight_remove', highlight_id=highlight.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="text-raspberry">حذف</button>
+                    </form>
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% else %}
+    <div class="rounded-2xl bg-pale-mint-grey p-8 text-center text-dark-grey">هنوز چیزی هایلایت نکرده‌اید. هنگام مطالعه، بخشی از متن را انتخاب کنید و دکمهٔ «هایلایت» را بزنید.</div>
+    {% endfor %}
+</section>
 {% endblock %}

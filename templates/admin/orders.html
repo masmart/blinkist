@@ -1,0 +1,16 @@
+{% extends 'base/admin/base.html' %}
+
+{% block header %}<h1 class="mx-auto max-w-7xl py-4 px-4 lg:px-8 text-lg font-medium text-dark-grey">سفارش‌ها ({{ items.total|fa }})</h1>{% endblock %}
+
+{% block content %}
+<ul class="divide-y divide-gray-200 bg-white shadow sm:rounded-md mb-6">
+    {% for order in items %}
+    <li class="flex flex-wrap items-center justify-between gap-4 px-4 py-4">
+        <div><span class="block font-medium text-midnight">{{ order.id|fa }} · {{ order.user.email }}</span><span class="block text-sm text-mid-grey">{{ order.plan_name }} · {{ order.amount|toman }} · {{ order.created_at|jalali }}{% if order.gateway == 'test' %} · آزمایشی{% endif %}{% if order.receipt %} · <bdi>{{ order.receipt }}</bdi>{% endif %}</span></div>
+        <div class="flex items-center gap-3 text-sm">{{ {'paid': 'پرداخت‌شده', 'pending': 'در انتظار', 'failed': 'ناموفق'}[order.status] }}
+        {% if order.status != 'paid' and order.authority %}<form method="post" action="{{ url_for('admin_bp.order_check_view', order_id=order.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="text-blue">بررسی دوباره</button></form>{% endif %}</div>
+    </li>
+    {% else %}<li class="p-6 text-dark-grey">هنوز سفارشی نیست.</li>{% endfor %}
+</ul>
+{% include 'components/navigations/pagination.html' %}
+{% endblock %}

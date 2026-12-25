@@ -1,0 +1,9 @@
+{# Layouts that share one Turbo session, so the player survives navigation. #}
+<meta name="turbo-cache-control" content="no-cache">
+<meta name="turbo-prefetch" content="false">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/player.css') }}">
+<script src="{{ url_for('static', filename='js/turbo.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/offline.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/player.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/reader.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/app.js') }}" defer></script>

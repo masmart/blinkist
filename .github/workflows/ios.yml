@@ -1,0 +1,72 @@
+name: ios
+
+on:
+  push:
+    branches: [main]
+    paths: ["ios/**", "controllers/AppController.py", "routes/app_bp.py", ".github/workflows/ios.yml"]
+  pull_request:
+    paths: ["ios/**", "controllers/AppController.py", "routes/app_bp.py", ".github/workflows/ios.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Start the demo server
+        run: |
+          nohup python ios/Tools/demo_server.py > "$RUNNER_TEMP/server.log" 2>&1 &
+          curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-all-errors --output /dev/null http://localhost:5055/api/v1/home
+      - name: Test on an iPhone and an iPad
+        working-directory: ios
+        run: |
+          set -euo pipefail
+          # Shared machines stall now and then, so a failed test gets another try.
+          # Without this the simulator types with a hardware keyboard only.
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          build=(-project Ketabch.xcodeproj -scheme Ketabch -derivedDataPath "$RUNNER_TEMP/build" -quiet)
+          xcodebuild "${build[@]}" -destination 'generic/platform=iOS Simulator' build-for-testing
+          failed=0
+          for device in iPhone iPad; do
+            id=$(python3 Tools/pick_simulator.py "$device")
+            xcrun simctl bootstatus "$id" -b
+            xcodebuild "${build[@]}" -destination "id=$id" -parallel-testing-enabled NO -retry-tests-on-failure -test-iterations 3 \
+              -resultBundlePath "$RUNNER_TEMP/$device.xcresult" test-without-building || failed=1
+            xcrun simctl shutdown "$id" || true
+          done
+          exit $failed
+      - name: Build for a real device
+        if: ${{ !cancelled() }}
+        working-directory: ios
+        run: |
+          xcodebuild -project Ketabch.xcodeproj -scheme Ketabch -configuration Release -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/release" CODE_SIGNING_ALLOWED=NO -quiet build
+          plutil -extract KetabchServer raw "$RUNNER_TEMP/release/Build/Products/Release-iphoneos/Ketabch.app/Info.plist" | grep '^https://[^/]*[.]'
+      - name: Collect screenshots
+        if: always()
+        run: |
+          for device in iPhone iPad; do
+            xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/$device.xcresult" | grep -A8 failureText || true
+            mkdir -p "shots/$device"
+            xcrun xcresulttool export attachments --path "$RUNNER_TEMP/$device.xcresult" --output-path "shots/$device" || true
+          done
+          python3 ios/Tools/name_screenshots.py shots/iPhone shots/iPad
+          cp "$RUNNER_TEMP/server.log" shots/ || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screens
+          path: shots
+          retention-days: 14

@@ -1,0 +1,3 @@
+{% for category, message in get_flashed_messages(with_categories=true) %}
+<div role="{{ 'alert' if category == 'error' else 'status' }}" class="mx-4 my-3 rounded px-4 py-3 text-sm {{ 'bg-red-50 text-red-800' if category == 'error' else 'bg-green-8 text-midnight' }}">{{ message }}</div>
+{% endfor %}

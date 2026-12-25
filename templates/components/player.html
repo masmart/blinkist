@@ -1,0 +1,19 @@
+<section class="player" id="player" aria-label="پخش صوت" hidden>
+    <a data-part="title" href="#"></a>
+    <button type="button" data-part="here">پخش همین ایده</button>
+    <button type="button" data-skip="-15" aria-label="۱۵ ثانیه عقب">−۱۵</button>
+    <button type="button" data-part="play" aria-label="پخش">▶</button>
+    <button type="button" data-skip="15" aria-label="۱۵ ثانیه جلو">+۱۵</button>
+    <span data-part="now">۰:۰۰</span>
+    <input type="range" data-part="seek" min="0" max="100" step="0.1" value="0" aria-label="جای پخش">
+    <span data-part="total">۰:۰۰</span>
+    <button type="button" data-part="speed" aria-label="سرعت پخش">۱×</button>
+    <select data-part="sleep" aria-label="تایمر خواب">
+        <option value="">تایمر خواب</option>
+        <option value="idea">پایان این ایده</option>
+        {% for minutes in (5, 10, 15, 30, 45, 60) %}<option value="{{ minutes }}">{{ minutes|fa }} دقیقه</option>{% endfor %}
+        <option value="off">خاموش</option>
+    </select>
+    <button type="button" data-part="close" aria-label="بستن پلیر">✕</button>
+</section>
+<p class="toast" id="toast" role="status" hidden></p>

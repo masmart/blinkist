@@ -13,7 +13,30 @@ branch_labels = None
 depends_on = None
 
 
+def _remove_duplicates():
+    """Existing data can break the unique indexes, so clean it up first."""
+    for table in ('books', 'categories', 'collections'):
+        op.execute(f"""
+            UPDATE {table} SET slug = left(slug, 240) || '-' || id
+            WHERE id IN (
+                SELECT id FROM (
+                    SELECT id, row_number() OVER (PARTITION BY slug ORDER BY id) AS place FROM {table}
+                ) AS ranked WHERE place > 1
+            )
+        """)
+    op.execute("""
+        UPDATE bookmarks SET deleted_at = now()
+        WHERE id IN (
+            SELECT id FROM (
+                SELECT id, row_number() OVER (PARTITION BY user_id, book_id ORDER BY id) AS place
+                FROM bookmarks WHERE deleted_at IS NULL
+            ) AS ranked WHERE place > 1
+        )
+    """)
+
+
 def upgrade():
+    _remove_duplicates()
     op.create_index('ix_books_slug', 'books', ['slug'], unique=True)
     op.create_index('ix_categories_slug', 'categories', ['slug'], unique=True)
     op.create_index('ix_collections_slug', 'collections', ['slug'], unique=True)

@@ -1,0 +1,51 @@
+{% extends 'base/dashboard/base.html' %}
+
+{% block title %}کتابچ - تنظیمات{% endblock %}
+
+{% block content %}
+<section class="w-full max-w-[40rem] mx-auto pt-6 m:pt-16 px-4 m:px-12 pb-16">
+    {% with heading='تنظیمات', subheading=current_user.email %}{% include 'components/navigations/page_header.html' %}{% endwith %}
+    {% if subscription_required or until or orders %}
+    <section class="mb-10 rounded bg-pale-mint-grey p-4">
+        <h2 class="font-bold text-midnight mb-2">اشتراک</h2>
+        <p class="text-dark-grey">{% if until %}تا {{ until|jalali }} فعال است.{% else %}اشتراک فعالی ندارید.{% endif %}</p>
+        {% if subscription_required %}<a class="inline-block mt-2 text-blue font-bold" href="{{ url_for('subscription_bp.plans_view') }}">{{ 'تمدید' if until else 'دیدن طرح‌ها' }}</a>{% endif %}
+        {% if orders %}
+        <details class="mt-4"><summary class="cursor-pointer text-midnight">پرداخت‌ها</summary>
+            <ul class="mt-2 divide-y divide-gray-200 text-sm">
+                {% for order in orders %}<li><a class="flex flex-wrap justify-between gap-2 py-2" href="{{ url_for('subscription_bp.result_view', token=order.token) }}"><span>{{ order.plan_name }} · {{ order.created_at|jalali }}</span><span>{{ order.amount|toman }} · {{ {'paid': 'پرداخت‌شده', 'pending': 'در انتظار', 'failed': 'ناموفق'}[order.status] }}</span></a></li>{% endfor %}
+            </ul>
+        </details>
+        {% endif %}
+    </section>
+    {% endif %}
+    <form method="post" class="space-y-4 mb-10">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="name">
+        <h2 class="font-bold text-midnight">نام</h2>
+        <input name="full_name" aria-label="نام" maxlength="255" value="{{ current_user.full_name or '' }}" class="w-full h-12 rounded border-2 border-light-grey px-3 focus:border-green focus:ring-0">
+        <button class="rounded bg-midnight text-white px-6 py-3 font-medium">ذخیرهٔ نام</button>
+    </form>
+    <form method="post" class="space-y-4 mb-10">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="password">
+        <h2 class="font-bold text-midnight">تغییر رمز عبور</h2>
+        <label class="block"><span class="block mb-1 text-sm text-dark-grey">رمز فعلی</span><input name="current_password" type="password" autocomplete="current-password" required dir="ltr"  class="w-full h-12 rounded border-2 border-light-grey px-3 focus:border-green focus:ring-0"></label>
+        <label class="block"><span class="block mb-1 text-sm text-dark-grey">رمز تازه (حداقل ۸ نویسه)</span><input name="new_password" type="password" autocomplete="new-password" required dir="ltr" minlength="8" maxlength="128" class="w-full h-12 rounded border-2 border-light-grey px-3 focus:border-green focus:ring-0"></label>
+        <button class="rounded bg-midnight text-white px-6 py-3 font-medium">تغییر رمز</button>
+    </form>
+    <section class="mb-10">
+        <h2 class="font-bold text-midnight mb-2">نصب روی گوشی</h2>
+        <p class="text-dark-grey mb-4 leading-7">در اندروید دکمهٔ نصب یا گزینهٔ «Install app» در منوی مرورگر را بزنید. در آیفون، سایت را در Safari باز کنید و از منوی اشتراک‌گذاری «Add to Home Screen» را انتخاب کنید.</p>
+        <button type="button" hidden data-install class="rounded bg-midnight text-white px-6 py-3 font-medium">نصب کتابچ</button>
+    </section>
+    <section class="mb-10">
+        <h2 class="font-bold text-midnight mb-2">کتاب‌های آفلاین</h2>
+        <p class="text-dark-grey"><a class="text-blue" href="{{ url_for('site_bp.offline_view') }}" data-turbo="false">کتاب‌های ذخیره‌شده روی این دستگاه</a></p>
+    </section>
+    <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="sessions">
+        <h2 class="font-bold text-midnight mb-2">دستگاه‌ها</h2>
+        <p class="text-dark-grey mb-4">از همهٔ دستگاه‌های دیگری که با این حساب وارد شده‌اند خارج می‌شوید.</p>
+        <button class="rounded border-2 border-midnight text-midnight px-6 py-2 font-medium">خروج از دستگاه‌های دیگر</button>
+    </form>
+</section>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends 'base/dashboard/base.html' if current_user.is_authenticated else 'base/base.html' %}
+
+{% block title %}کتابچ - {{ topic.name }}{% endblock %}
+{% block description %}خلاصهٔ کتاب‌هایی دربارهٔ {{ topic.name }}؛ خواندن و شنیدن ایده‌های اصلی در چند دقیقه.{% endblock %}
+
+{% block content %}
+<section class="w-full max-w-[80rem] mx-auto pt-6 m:pt-16 px-4 m:px-12 pb-16">
+    {% with heading=topic.name, subheading=topic.category.name %}{% include 'components/navigations/page_header.html' %}{% endwith %}
+    <form data-turbo="true" method="post" action="{{ url_for('topic_bp.toggle_follow', topic_id=topic.id) }}" class="mb-10">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="rounded px-6 py-2 font-medium {{ 'bg-pale-mint-grey text-midnight' if followed else 'bg-midnight text-white' }}">{{ 'لغو دنبال‌کردن' if followed else 'دنبال کردن' }}</button>
+    </form>
+    {% include 'components/book_grid.html' %}
+</section>
+{% endblock %}

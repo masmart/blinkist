@@ -1,16 +1,10 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   content: ["./templates/**/*.{html,js}",
-  "./templates/views/user/**/*.{html,js}",
   "./static/js/**/*.{html,js}",
 ],
   theme: {
     extend: {
-      fontSize: {
-        'r0': '0.8rem',
-        'r1': '1rem',
-        'r2': '1.25rem',
-      },
       screens: {
         'xs': '320px',
         's': '576px',
@@ -54,7 +48,12 @@ module.exports = {
           'purple': '#E8E3FD',
         },
         'light-pale-mint-grey': '#F8FAF9',
+        'lightest-grey': '#E3EAED',
+        'deep-black': '#0B1A26',
         'summer-yellow-6': '#F9DC92',
+      },
+      spacing: {
+        '18': '4.5rem',
       },
       fontSize: {
         sm: '0.8rem',
@@ -62,8 +61,14 @@ module.exports = {
         xl: '1.25rem',
         'caption': '0.8rem',
         'p0': '1.1rem',
-        'h2': '1.6rem',
-        'h5': '0.9rem',
+        'p1': '1rem',
+        'h1': '2.4rem',
+        'h2': '1.8rem',
+        'h3': '1.5rem',
+        'h35': '1.3rem',
+        'h4': '1.2rem',
+        'h6': '0.9rem',
+        'h5': '1rem',
       }
     },
   },

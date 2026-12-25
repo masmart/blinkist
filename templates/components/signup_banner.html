@@ -1,0 +1,6 @@
+{% if not current_user.is_authenticated %}
+    <div class="rounded bg-background-yellow p-8 text-center mb-16">
+        <h2 class="text-midnight font-bold text-h3 mb-4">ایده‌های اصلی کتاب‌ها را در چند دقیقه بخوانید</h2>
+        <a href="{{ url_for('user_bp.register_view') }}" class="inline-block rounded bg-green text-midnight font-bold px-8 py-3 hover:bg-green-1">ثبت‌نام رایگان</a>
+    </div>
+{% endif %}

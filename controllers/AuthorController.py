@@ -1,25 +1,19 @@
-
-from flask import render_template, redirect, url_for, request, abort
-from flask_sqlalchemy import SQLAlchemy
-
-import sys
+from flask import render_template, request
 
 from models.Author import Authors
+from models.Book import Books
 
-
-db = SQLAlchemy()
 
 def index():
-    return render_template('views/author/index.html')
+    page = request.args.get('page', 1, type=int)
+    authors = Authors.active().order_by(Authors.name, Authors.id).paginate(page=page, per_page=48, error_out=False)
+    return render_template('views/author/index.html', items=authors)
 
-def store():
-    return '<h1>some shit</h1>'
 
 def show(author_id):
-    pass
-
-def update(author_id):
-    pass
-
-def delete(author_id):
-    pass
+    author = Authors.active().filter_by(id=author_id).first_or_404()
+    page = request.args.get('page', 1, type=int)
+    books = Books.active().filter(Books.authors.any(Authors.id == author_id)).order_by(
+        Books.id.desc()
+    ).paginate(page=page, per_page=20, error_out=False)
+    return render_template('views/author/show.html', author=author, items=books)

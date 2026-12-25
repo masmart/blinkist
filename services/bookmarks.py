@@ -1,5 +1,4 @@
 from datetime import datetime
-from config import db
 from models.User import Bookmarks
 from services.unit_of_work import transaction
 
@@ -16,7 +15,7 @@ class BookmarkService:
             existing = self.find(user_id, book_id)
             if existing:
                 return existing
-            now = datetime.now()
+            now = datetime.utcnow()
             bookmark = Bookmarks(user_id=user_id, book_id=book_id, created_at=now, creator_ip=client_ip, updated_at=now, updater_ip=client_ip)
             session.add(bookmark)
         return bookmark
@@ -26,6 +25,6 @@ class BookmarkService:
             bookmark = self.find(user_id, book_id)
             if bookmark is None:
                 return False
-            bookmark.deleted_at = datetime.now()
+            bookmark.deleted_at = datetime.utcnow()
             bookmark.deletor_ip = client_ip
         return True

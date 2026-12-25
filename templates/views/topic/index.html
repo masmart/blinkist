@@ -1,0 +1,14 @@
+{% extends 'base/dashboard/base.html' if current_user.is_authenticated else 'base/base.html' %}
+
+{% block title %}کتابچ - موضوع‌ها{% endblock %}
+
+{% block content %}
+<section class="w-full max-w-[80rem] mx-auto pt-6 m:pt-16 px-4 m:px-12 pb-16">
+    {% with heading='موضوع‌ها', subheading='موضوعی را دنبال کنید تا کتاب‌هایش در پیشنهادها بیاید' %}{% include 'components/navigations/page_header.html' %}{% endwith %}
+    <div class="flex flex-wrap gap-3">
+        {% for topic in topics %}
+        <a href="{{ url_for('topic_bp.show', topic_id=topic.id) }}" class="rounded-3xl px-4 py-2 text-midnight {{ 'bg-green font-bold' if topic.id in followed else 'bg-pale-mint-grey hover:bg-green-8' }}">{{ topic.name }}</a>
+        {% else %}<p class="text-dark-grey">هنوز موضوعی ساخته نشده است.</p>{% endfor %}
+    </div>
+</section>
+{% endblock %}

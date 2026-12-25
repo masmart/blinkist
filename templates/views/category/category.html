@@ -1,6 +1,7 @@
 {% extends 'base/dashboard/base.html' %}
 
 {% block title %}کتابچ - {{ category.name }}{% endblock %}
+{% block description %}خلاصهٔ کتاب‌های {{ category.name }}. {{ category.description|plain }}{% endblock %}
 
 {% block content %}
 <div>
@@ -20,27 +21,21 @@
         <p class="text-dark-grey text-p1">{{ category.description }}</p>
     </section>
 
-    <section class="flex flex-col mb-12 m:mb-16  flex w-full max-w-[80rem] mx-auto m:px-12  ">
-        <h2 class="mb-4 m:mb-6 mx-4 m:mx-0 text-midnight font-bold text-h35">
-            موضوعات
-        </h2>
-
-        <div class="w-full overflow-hidden">
-            <div class=" pb-8 -mb-8 overflow-x-auto overflow-y-hidden flex gap-4 m:flex-wrap">
-                <button data-test-id="topic-chip-work-culture-en" disabled="disabled" class="font-cera-pro text-midnight flex w-max items-center py-3 border-2 border-solid rounded first:ml-4 last:mr-4 m:first:ml-0 m:last:mr-0 px-3 cursor-default m:hover:border-white border-white bg-pale-mint-grey">
-                    <!---->
-                    <span class="block whitespace-nowrap"> Work Culture </span>
-                </button>
-            </div>
+    {% if topics %}
+    <section class="mb-12 m:mb-16 w-full max-w-[80rem] mx-auto m:px-12 px-4">
+        <h2 class="mb-4 text-midnight font-bold text-h35">موضوعات</h2>
+        <div class="flex flex-wrap gap-3">
+            {% for topic in topics %}<a href="{{ url_for('topic_bp.show', topic_id=topic.id) }}" class="rounded px-4 py-3 bg-pale-mint-grey text-midnight hover:bg-green-8">{{ topic.name }}</a>{% endfor %}
         </div>
     </section>
+    {% endif %}
 
     <section apply-mobile-padding="true" class="flex flex-col mb-12 m:mb-16  flex w-full max-w-[80rem] mx-auto m:px-12  ">
         <h2 class="mb-2 text-midnight px-4 m:px-0 font-bold text-h35">
             <span>محبوب‌ها</span>
         </h2>
 
-        <div class="mb-6 m:mb-8 text-dark-grey px-4 m:px-0">آنچه در دسته‌بندی {{ category.name }} مجبوب است</div>
+        <div class="mb-6 m:mb-8 text-dark-grey px-4 m:px-0">آنچه در دسته‌بندی {{ category.name }} محبوب است</div>
 
         <div class="w-full overflow-hidden">
             <div class=" pb-8 -mb-8 overflow-x-auto overflow-y-hidden  grid lg:grid-cols-[repeat(4,auto)] lg:gap-12 lg:grid-flow-row lg:justify-start  grid-flow-col gap-x-12 auto-cols-auto justify-start snap-x snap-mandatory lg:snap-none scroll-pl-4  ">
@@ -56,6 +51,7 @@
 
     <!---->
 
+    {% if collections %}
     <section apply-mobile-padding="true" class="flex flex-col mb-12 m:mb-16  flex w-full max-w-[80rem] mx-auto m:px-12  ">
         <h2 class="mb-2 text-midnight px-4 m:px-0 font-bold text-h35">
             <span>مجموعه‌ها</span>
@@ -71,6 +67,7 @@
             </div>
         </div>
     </section>
+    {% endif %}
 
     <!---->
 
@@ -79,7 +76,7 @@
             <span>عناوین پایه در {{ category.name }}</span>
         </h2>
 
-        <div class="mb-6 m:mb-8 text-dark-grey px-4 m:px-0">عنواینی که باید در {{ category.name }} بدانید</div>
+        <div class="mb-6 m:mb-8 text-dark-grey px-4 m:px-0">عناوینی که باید در {{ category.name }} بدانید</div>
 
         <div class="w-full overflow-hidden">
             <div class=" pb-8 -mb-8 overflow-x-auto overflow-y-hidden  grid lg:grid-cols-[repeat(4,auto)] lg:gap-12 lg:grid-flow-row lg:justify-start  grid-flow-col gap-x-12 auto-cols-auto justify-start snap-x snap-mandatory lg:snap-none scroll-pl-4  ">
