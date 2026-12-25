@@ -30,6 +30,10 @@ struct KetabchApp: App {
     }
 
     static var site: URL {
+        #if DEBUG
+        // Set in Xcode's scheme, or by the UI tests, to use a local server.
+        if let local = ProcessInfo.processInfo.environment["KETABCH_SERVER"].flatMap(URL.init(string:)) { return local }
+        #endif
         let setting = Bundle.main.object(forInfoDictionaryKey: "KetabchServer") as? String ?? ""
         guard let site = URL(string: setting), site.host() != nil else {
             fatalError("Config/Server.xcconfig has no valid address")

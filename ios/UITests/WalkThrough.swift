@@ -8,6 +8,7 @@ final class WalkThrough: XCTestCase {
         continueAfterFailure = false
         app = XCUIApplication()
         app.launchArguments = ["-reset"]
+        app.launchEnvironment = ["KETABCH_SERVER": "http://localhost:5055"]
     }
 
     override func tearDown() {
