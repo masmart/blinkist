@@ -1,0 +1,84 @@
+name: ios
+
+on:
+  push:
+    branches: [main]
+    paths: ["ios/**", "controllers/AppController.py", "routes/app_bp.py", ".github/workflows/ios.yml"]
+  pull_request:
+    paths: ["ios/**", "controllers/AppController.py", "routes/app_bp.py", ".github/workflows/ios.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    runs-on: macos-26
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [iPhone, iPad]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Start the demo server
+        run: |
+          nohup python ios/Tools/demo_server.py > "$RUNNER_TEMP/server.log" 2>&1 &
+          curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-all-errors --output /dev/null http://localhost:5055/api/v1/home
+      - name: Test
+        working-directory: ios
+        run: |
+          set -euo pipefail
+          # The newest system, and a common model of each kind.
+          id=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          found = [(k, x) for k, v in json.load(sys.stdin)['devices'].items() if 'iOS' in k for x in v if x['name'].startswith('${{ matrix.device }}')]
+          newest = max(k for k, _ in found)
+          names = [x for k, x in found if k == newest]
+          names.sort(key=lambda x: ('Pro' in x['name'], '13-inch' in x['name'], 'Air' in x['name'], 'mini' in x['name'], 'e' == x['name'][-1]))
+          print(names[0]['udid'])
+          print(newest, names[0]['name'], file=sys.stderr)
+          ")
+          xcrun simctl boot "$id" || true
+          # Without this the simulator types with a hardware keyboard only.
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          xcodebuild -project Ketabch.xcodeproj -scheme Ketabch -destination "id=$id" -parallel-testing-enabled NO \
+            -derivedDataPath "$RUNNER_TEMP/build" -resultBundlePath "$RUNNER_TEMP/result.xcresult" -quiet test
+      - name: Build for a real device
+        if: matrix.device == 'iPhone'
+        working-directory: ios
+        run: |
+          xcodebuild -project Ketabch.xcodeproj -scheme Ketabch -configuration Release -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/release" CODE_SIGNING_ALLOWED=NO -quiet build
+          plutil -extract KetabchServer raw "$RUNNER_TEMP/release/Build/Products/Release-iphoneos/Ketabch.app/Info.plist" | grep '^https://'
+      - name: Collect screenshots
+        if: always()
+        run: |
+          mkdir -p shots
+          xcrun xcresulttool export attachments --path "$RUNNER_TEMP/result.xcresult" --output-path shots || true
+          python3 - <<'PY'
+          import json, pathlib
+          folder = pathlib.Path('shots')
+          listing = folder / 'manifest.json'
+          for test in json.loads(listing.read_text()) if listing.exists() else []:
+              for item in test['attachments']:
+                  name = item['suggestedHumanReadableName'].split('_')[0]
+                  file = folder / item['exportedFileName']
+                  if name[:2].isdigit() and file.exists():
+                      file.rename(folder / (name + '.png'))
+          PY
+          cp "$RUNNER_TEMP/server.log" shots/ || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screens-${{ matrix.device }}
+          path: shots
+          retention-days: 14

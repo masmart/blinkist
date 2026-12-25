@@ -1,0 +1,6 @@
+// نشانی سایت. پیش از انتشار، ketabch.example را با دامنهٔ خود عوض کنید.
+// The site's address. "//" starts a comment here, hence $(SLASH).
+SLASH = /
+SERVER_URL = https:$(SLASH)/ketabch.example
+// While developing, the app talks to a server on this Mac.
+SERVER_URL[config=Debug] = http:$(SLASH)/localhost:5055

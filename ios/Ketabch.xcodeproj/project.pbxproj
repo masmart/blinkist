@@ -1,0 +1,222 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+		C0A7AB0C0000000000000001 /* app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Ketabch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C0A7AB0C0000000000000002 /* KetabchTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = KetabchTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		C0A7AB0C0000000000000003 /* KetabchUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = KetabchUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		C0A7AB0C0000000000000004 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		C0A7AB0C0000000000000005 /* Server.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Server.xcconfig; sourceTree = "<group>"; };
+		C0A7AB0C0000000000000006 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
+		C0A7AB0C0000000000000007 /* dir Ketabch */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Ketabch; sourceTree = "<group>"; };
+		C0A7AB0C0000000000000008 /* dir Tests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Tests; sourceTree = "<group>"; };
+		C0A7AB0C0000000000000009 /* dir UITests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = UITests; sourceTree = "<group>"; };
+		C0A7AB0C000000000000000A /* Config */ = {isa = PBXGroup; children = (C0A7AB0C0000000000000004, C0A7AB0C0000000000000005,); path = Config; sourceTree = "<group>"; };
+		C0A7AB0C000000000000000B /* Products */ = {isa = PBXGroup; children = (C0A7AB0C0000000000000001, C0A7AB0C0000000000000002, C0A7AB0C0000000000000003,); name = Products; sourceTree = "<group>"; };
+		C0A7AB0C000000000000000C /* main */ = {isa = PBXGroup; children = (C0A7AB0C0000000000000006, C0A7AB0C000000000000000A, C0A7AB0C0000000000000007, C0A7AB0C0000000000000008, C0A7AB0C0000000000000009, C0A7AB0C000000000000000B,); sourceTree = "<group>"; };
+		C0A7AB0C000000000000000D /* project Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = C0A7AB0C0000000000000005;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		C0A7AB0C000000000000000E /* project Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = C0A7AB0C0000000000000005;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		C0A7AB0C000000000000000F /* project configs */ = {isa = XCConfigurationList; buildConfigurations = (C0A7AB0C000000000000000D, C0A7AB0C000000000000000E, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		C0A7AB0C0000000000000010 /* Ketabch Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ENABLE_PREVIEWS = YES;
+				INFOPLIST_FILE = Config/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "کتابچ";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.books";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = app.ketabch.ios;
+				PRODUCT_NAME = Ketabch;
+			};
+			name = Debug;
+		};
+		C0A7AB0C0000000000000011 /* Ketabch Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ENABLE_PREVIEWS = YES;
+				INFOPLIST_FILE = Config/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "کتابچ";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.books";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = app.ketabch.ios;
+				PRODUCT_NAME = Ketabch;
+			};
+			name = Release;
+		};
+		C0A7AB0C0000000000000012 /* Ketabch configs */ = {isa = XCConfigurationList; buildConfigurations = (C0A7AB0C0000000000000010, C0A7AB0C0000000000000011, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		C0A7AB0C0000000000000013 /* KetabchTests Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				PRODUCT_BUNDLE_IDENTIFIER = app.ketabch.ios.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Ketabch.app/Ketabch";
+			};
+			name = Debug;
+		};
+		C0A7AB0C0000000000000014 /* KetabchTests Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				PRODUCT_BUNDLE_IDENTIFIER = app.ketabch.ios.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Ketabch.app/Ketabch";
+			};
+			name = Release;
+		};
+		C0A7AB0C0000000000000015 /* KetabchTests configs */ = {isa = XCConfigurationList; buildConfigurations = (C0A7AB0C0000000000000013, C0A7AB0C0000000000000014, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		C0A7AB0C0000000000000016 /* KetabchUITests Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = app.ketabch.ios.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = Ketabch;
+			};
+			name = Debug;
+		};
+		C0A7AB0C0000000000000017 /* KetabchUITests Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = app.ketabch.ios.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = Ketabch;
+			};
+			name = Release;
+		};
+		C0A7AB0C0000000000000018 /* KetabchUITests configs */ = {isa = XCConfigurationList; buildConfigurations = (C0A7AB0C0000000000000016, C0A7AB0C0000000000000017, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		C0A7AB0C0000000000000019 /* Ketabch Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		C0A7AB0C000000000000001A /* Ketabch Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		C0A7AB0C000000000000001B /* Ketabch Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		C0A7AB0C000000000000001C /* target Ketabch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C0A7AB0C0000000000000012;
+			buildPhases = (C0A7AB0C0000000000000019, C0A7AB0C000000000000001A, C0A7AB0C000000000000001B,);
+			buildRules = ();
+			dependencies = ();
+			fileSystemSynchronizedGroups = (C0A7AB0C0000000000000007,);
+			name = Ketabch;
+			productName = Ketabch;
+			productReference = C0A7AB0C0000000000000001;
+			productType = "com.apple.product-type.application";
+		};
+		C0A7AB0C000000000000001D /* KetabchTests Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		C0A7AB0C000000000000001E /* KetabchTests Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		C0A7AB0C000000000000001F /* KetabchTests Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		C0A7AB0C0000000000000021 /* KetabchTests proxy */ = {isa = PBXContainerItemProxy; containerPortal = C0A7AB0C0000000000000020; proxyType = 1; remoteGlobalIDString = C0A7AB0C000000000000001C; remoteInfo = Ketabch; };
+		C0A7AB0C0000000000000022 /* KetabchTests dep */ = {isa = PBXTargetDependency; target = C0A7AB0C000000000000001C; targetProxy = C0A7AB0C0000000000000021; };
+		C0A7AB0C0000000000000023 /* target KetabchTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C0A7AB0C0000000000000015;
+			buildPhases = (C0A7AB0C000000000000001D, C0A7AB0C000000000000001E, C0A7AB0C000000000000001F,);
+			buildRules = ();
+			dependencies = (C0A7AB0C0000000000000022,);
+			fileSystemSynchronizedGroups = (C0A7AB0C0000000000000008,);
+			name = KetabchTests;
+			productName = KetabchTests;
+			productReference = C0A7AB0C0000000000000002;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		C0A7AB0C0000000000000024 /* KetabchUITests Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		C0A7AB0C0000000000000025 /* KetabchUITests Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		C0A7AB0C0000000000000026 /* KetabchUITests Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		C0A7AB0C0000000000000027 /* KetabchUITests proxy */ = {isa = PBXContainerItemProxy; containerPortal = C0A7AB0C0000000000000020; proxyType = 1; remoteGlobalIDString = C0A7AB0C000000000000001C; remoteInfo = Ketabch; };
+		C0A7AB0C0000000000000028 /* KetabchUITests dep */ = {isa = PBXTargetDependency; target = C0A7AB0C000000000000001C; targetProxy = C0A7AB0C0000000000000027; };
+		C0A7AB0C0000000000000029 /* target KetabchUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C0A7AB0C0000000000000018;
+			buildPhases = (C0A7AB0C0000000000000024, C0A7AB0C0000000000000025, C0A7AB0C0000000000000026,);
+			buildRules = ();
+			dependencies = (C0A7AB0C0000000000000028,);
+			fileSystemSynchronizedGroups = (C0A7AB0C0000000000000009,);
+			name = KetabchUITests;
+			productName = KetabchUITests;
+			productReference = C0A7AB0C0000000000000003;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		C0A7AB0C0000000000000020 /* root */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastUpgradeCheck = 2600;
+				TargetAttributes = {
+					C0A7AB0C0000000000000023 = {TestTargetID = C0A7AB0C000000000000001C; };
+					C0A7AB0C0000000000000029 = {TestTargetID = C0A7AB0C000000000000001C; };
+				};
+			};
+			buildConfigurationList = C0A7AB0C000000000000000F;
+			developmentRegion = fa;
+			hasScannedForEncodings = 0;
+			knownRegions = (fa, Base, );
+			mainGroup = C0A7AB0C000000000000000C;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = C0A7AB0C000000000000000B;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (C0A7AB0C000000000000001C, C0A7AB0C0000000000000023, C0A7AB0C0000000000000029, );
+		};
+	};
+	rootObject = C0A7AB0C0000000000000020;
+}

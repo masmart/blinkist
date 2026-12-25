@@ -1,0 +1,57 @@
+import SwiftUI
+
+@main
+struct KetabchApp: App {
+    @State private var session: Session
+    @State private var shelf: Shelf
+    @State private var player: Player
+    @State private var router = Router()
+    @Environment(\.scenePhase) private var phase
+
+    init() {
+        #if DEBUG
+        // UI tests start from an empty app.
+        if CommandLine.arguments.contains("-reset") {
+            Keychain.token = nil
+            UserDefaults.standard.removePersistentDomain(forName: Bundle.main.bundleIdentifier ?? "")
+            try? FileManager.default.removeItem(at: .applicationSupportDirectory.appending(path: "Shelf"))
+        }
+        #endif
+        let server = Server(site: Self.site)
+        let session = Session(server: server), shelf = Shelf(server: server)
+        let player = Player(shelf: shelf)
+        session.onSignOut = {
+            player.stop()
+            shelf.clear()
+        }
+        _session = State(initialValue: session)
+        _shelf = State(initialValue: shelf)
+        _player = State(initialValue: player)
+    }
+
+    static var site: URL {
+        let setting = Bundle.main.object(forInfoDictionaryKey: "KetabchServer") as? String ?? ""
+        guard let site = URL(string: setting), site.host() != nil else {
+            fatalError("Config/Server.xcconfig has no valid address")
+        }
+        return site
+    }
+
+    var body: some Scene {
+        WindowGroup {
+            RootView()
+                .environment(session)
+                .environment(shelf)
+                .environment(player)
+                .environment(router)
+                .environment(\.locale, persian)
+                .environment(\.layoutDirection, .rightToLeft)
+                .tint(.accentColor)
+                .task(id: phase) {
+                    guard phase == .active else { return }
+                    await shelf.sendReports()
+                    await session.refresh()
+                }
+        }
+    }
+}
