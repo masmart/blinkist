@@ -61,12 +61,17 @@ final class WalkThrough: XCTestCase {
         password.typeText("a-long-password")
         app.buttons["send"].tap()
 
-        // iOS offers to keep the password, over the app or inside it.
-        for place in [app!, XCUIApplication(bundleIdentifier: "com.apple.springboard")] {
-            let later = place.buttons["Not Now"].firstMatch
-            if later.waitForExistence(timeout: 4) { later.tap(); break }
+        // iOS offers to keep the password, at a moment of its own choosing.
+        let habit = find(app.buttons["عادت"]), system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        for _ in 1...6 where !habit.isSelected {
+            for place in [app!, system] {
+                let later = place.buttons["Not Now"].firstMatch
+                if later.waitForExistence(timeout: 2) { later.tap() }
+            }
+            if habit.isHittable { habit.tap() }
+            Thread.sleep(forTimeInterval: 1)
         }
-        find(app.buttons["عادت"]).tap()
+        XCTAssertTrue(habit.isSelected)
         shot("03-interests")
         app.buttons["ذخیره"].tap()
 
@@ -117,6 +122,8 @@ final class WalkThrough: XCTestCase {
 
         find(app.buttons["mini-player"])
         shot("11-mini-player")
+        // Otherwise the voice would finish the short demo book meanwhile.
+        app.buttons["play"].firstMatch.tap()
 
         open("کتابخانه")
         shot("12-library")

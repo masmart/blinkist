@@ -47,6 +47,7 @@ jobs:
           done
           exit $failed
       - name: Build for a real device
+        if: ${{ !cancelled() }}
         working-directory: ios
         run: |
           xcodebuild -project Ketabch.xcodeproj -scheme Ketabch -configuration Release -destination 'generic/platform=iOS' \
