@@ -2,6 +2,8 @@ from flask import Flask, render_template, request, send_from_directory
 from flask_login import current_user
 from flask_migrate import Migrate
 from flask_wtf.csrf import CSRFError, CSRFProtect
+from werkzeug.middleware.proxy_fix import ProxyFix
+
 from config import db, get_config, login_manager
 
 import os
@@ -20,6 +22,10 @@ def create_app(config_name=None, config_overrides=None):
     from services.payments import check_configuration
     check_configuration(app)
 
+    if app.config['TRUSTED_PROXIES']:
+        hops = app.config['TRUSTED_PROXIES']
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=hops, x_proto=hops, x_host=hops)
+
     db.init_app(app)
     login_manager.init_app(app)
     csrf.init_app(app)
@@ -31,6 +37,7 @@ def create_app(config_name=None, config_overrides=None):
     register_routes(app)
     register_template_helpers(app)
     register_error_pages(app)
+    register_headers(app)
 
     from cli import register_commands
     register_commands(app)
@@ -48,6 +55,7 @@ def register_blueprints(app):
     from routes.dashboard_bp import dashboard_bp
     from routes.api_bp import api_bp
     from routes.upload_bp import upload_bp
+    from routes.site_bp import site_bp
     from routes.subscription_bp import subscription_bp
     from controllers.SubscriptionController import callback_view
 
@@ -63,6 +71,7 @@ def register_blueprints(app):
         (api_bp, '/api'),
         (upload_bp, '/upload'),
         (subscription_bp, '/subscription'),
+        (site_bp, None),
     )
     for blueprint, prefix in blueprints:
         app.register_blueprint(blueprint, url_prefix=prefix)
@@ -100,6 +109,10 @@ def register_template_helpers(app):
     from services.books import book_service
     from services.storage import cover_url, media_url
     from services.text import fa_digits, format_rating, format_toman, jalali_date
+    from services.auth import AuthService
+    from services.mail import site_url
+    from services.pages import published_slugs
+    from services.seo import plain
     from services.subscriptions import subscription_service
 
     app.add_template_filter(fa_digits, 'fa')
@@ -107,6 +120,7 @@ def register_template_helpers(app):
     app.add_template_filter(format_toman, 'toman')
     app.add_template_filter(jalali_date, 'jalali')
     app.add_template_filter(media_url, 'media')
+    app.add_template_filter(plain, 'plain')
     app.add_template_filter(cover_url, 'cover')
 
     @app.context_processor
@@ -116,8 +130,23 @@ def register_template_helpers(app):
             'nav_categories': lambda: Categories.active().order_by(Categories.name).all(),
             'subscription_required': subscription_service.required(),
             'subscription_on_sale': subscription_service.on_sale(),
+            'site_root': lambda: site_url('main').rstrip('/'),
+            'site_pages': published_slugs,
+            'needs_verification': lambda: current_user.is_authenticated and AuthService.needs_verification(current_user),
+            'ending_soon': lambda: current_user.is_authenticated and subscription_service.required()
+            and subscription_service.ending_soon(current_user.id),
             'nav_top_links': lambda: book_service.newest(6),
         }
+
+
+def register_headers(app):
+    @app.after_request
+    def protect(response):
+        response.headers.setdefault('X-Content-Type-Options', 'nosniff')
+        response.headers.setdefault('X-Frame-Options', 'SAMEORIGIN')
+        # Reset and payment links carry secrets that other sites must not see.
+        response.headers.setdefault('Referrer-Policy', 'same-origin')
+        return response
 
 
 def register_error_pages(app):

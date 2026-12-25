@@ -32,6 +32,15 @@
         <label class="block"><span class="block mb-1 text-sm text-dark-grey">رمز تازه (حداقل ۸ نویسه)</span><input name="new_password" type="password" autocomplete="new-password" required dir="ltr" minlength="8" maxlength="128" class="w-full h-12 rounded border-2 border-light-grey px-3 focus:border-green focus:ring-0"></label>
         <button class="rounded bg-midnight text-white px-6 py-3 font-medium">تغییر رمز</button>
     </form>
+    <section class="mb-10">
+        <h2 class="font-bold text-midnight mb-2">نصب روی گوشی</h2>
+        <p class="text-dark-grey mb-4 leading-7">در اندروید دکمهٔ نصب یا گزینهٔ «Install app» در منوی مرورگر را بزنید. در آیفون، سایت را در Safari باز کنید و از منوی اشتراک‌گذاری «Add to Home Screen» را انتخاب کنید.</p>
+        <button type="button" hidden data-install class="rounded bg-midnight text-white px-6 py-3 font-medium">نصب کتابچ</button>
+    </section>
+    <section class="mb-10">
+        <h2 class="font-bold text-midnight mb-2">کتاب‌های آفلاین</h2>
+        <p class="text-dark-grey"><a class="text-blue" href="{{ url_for('site_bp.offline_view') }}" data-turbo="false">کتاب‌های ذخیره‌شده روی این دستگاه</a></p>
+    </section>
     <form method="post">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="sessions">
         <h2 class="font-bold text-midnight mb-2">دستگاه‌ها</h2>

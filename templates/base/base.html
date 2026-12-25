@@ -10,8 +10,15 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/dist/output.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 
-    <meta name="csrf-token" content="{{ csrf_token() }}">
+    {% include 'components/head.html' %}
+    <meta name="turbo-visit-control" content="reload">
+    {% set page_title %}{{ self.title() }}{% endset %}
+    {% set description %}{% block description %}خلاصهٔ کتاب‌های غیرداستانی به فارسی؛ ایده‌های اصلی هر کتاب را در چند دقیقه بخوانید یا گوش کنید.{% endblock %}{% endset %}
+    {% set image %}{% block image %}{% endblock %}{% endset %}
+    {% include 'components/meta.html' %}
+    {% block structured %}{% endblock %}
     <script src="{{ url_for('static', filename='js/jquery-3.6.3.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/offline.js') }}" defer></script>
     <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
 
 </head>
@@ -193,6 +200,11 @@
                     <h3 class="text-sm font-semibold text-dark-grey mb-4">کتابچ</h3>
                     <ul class="space-y-3">
                         <li><a href="{{ url_for('user_bp.register_view') }}" class="text-sm text-mid-grey hover:text-blue-1">ثبت‌نام رایگان</a></li><li><a href="{{ url_for('user_bp.login_view') }}" class="text-sm text-mid-grey hover:text-blue-1">ورود</a></li>
+                        {% set ready = site_pages() %}
+                        {% for slug, label in (('terms', 'قوانین استفاده'), ('privacy', 'حریم خصوصی')) if slug in ready %}
+                        <li><a href="{{ url_for('site_bp.' ~ slug) }}" class="text-sm text-mid-grey hover:text-blue-1">{{ label }}</a></li>
+                        {% endfor %}
+                        <li><a href="{{ url_for('site_bp.contact_view') }}" class="text-sm text-mid-grey hover:text-blue-1">تماس با ما</a></li>
                     </ul>
                 </div>
                 <div>

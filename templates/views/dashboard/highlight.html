@@ -20,7 +20,7 @@
                 <div class="flex flex-wrap items-center gap-4 mt-3 text-caption">
                     <a class="text-blue" href="{{ url_for('book_bp.reader_view', book_slug=book.slug, idea=highlight.idea.order) }}">{{ highlight.idea.title }}</a>
                     <button type="button" class="text-midnight" data-copy>کپی</button>
-                    <form method="post" action="{{ url_for('book_bp.highlight_remove', highlight_id=highlight.id) }}">
+                    <form data-turbo="true" method="post" action="{{ url_for('book_bp.highlight_remove', highlight_id=highlight.id) }}">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <button type="submit" class="text-raspberry">حذف</button>
                     </form>

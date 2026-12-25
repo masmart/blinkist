@@ -1,0 +1,31 @@
+{% extends 'base/admin/base.html' %}
+
+{% block header %}<h1 class="mx-auto max-w-7xl py-4 px-4 lg:px-8 text-lg font-medium text-dark-grey">ورود گروهی از اکسل</h1>{% endblock %}
+
+{% block content %}
+<ol class="list-decimal pr-6 space-y-2 text-sm text-dark-grey mb-6">
+    <li>قالب را بگیرید: <a class="text-blue" href="{{ url_for('admin_bp.import_template_view') }}">قالب خالی</a> یا <a class="text-blue" href="{{ url_for('admin_bp.import_template_view', books=1) }}">قالب همراه کتاب‌های بدون متن</a>. راهنمای پر کردن در برگهٔ اول است.</li>
+    <li>برگهٔ «ایده‌ها» را پر کنید و ردیف‌هایی را که پر نکرده‌اید پاک کنید.</li>
+    <li>اول «بررسی» را بزنید. اگر حتی یک ردیف ایراد داشته باشد، چیزی ذخیره نمی‌شود.</li>
+</ol>
+<form method="post" enctype="multipart/form-data" class="bg-white p-6 shadow sm:rounded-lg space-y-4 mb-6">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="file" name="file" accept=".xlsx" required aria-label="فایل اکسل">
+    <div class="flex gap-3">
+        <button name="action" value="check" class="rounded-md border border-midnight px-4 py-2 text-sm font-medium">بررسی</button>
+        <button name="action" value="save" class="rounded-md bg-midnight px-4 py-2 text-sm font-medium text-white hover:text-white">ورود</button>
+    </div>
+</form>
+{% if report %}
+<section class="bg-white p-6 shadow sm:rounded-lg" role="status">
+    {% if report.errors %}
+    <h2 class="font-bold text-red-800 mb-3">{{ report.errors|length|fa }} ایراد؛ چیزی ذخیره نشد</h2>
+    <ul class="list-disc pr-6 space-y-1 text-sm">{% for error in report.errors[:limit] %}<li>{{ error }}</li>{% endfor %}</ul>
+    {% if report.errors|length > limit %}<p class="text-sm mt-3">و {{ (report.errors|length - limit)|fa }} مورد دیگر.</p>{% endif %}
+    {% else %}
+    <h2 class="font-bold text-midnight mb-2">{{ 'وارد شد' if report.saved else 'فایل ایرادی ندارد' }}</h2>
+    <p class="text-sm">{{ report.new_books|fa }} کتاب تازه، {{ report.updated_books|fa }} کتاب به‌روزشده و {{ report.ideas|fa }} ایده.{% if not report.saved %} هنوز ذخیره نشده؛ همان فایل را دوباره انتخاب کنید و «ورود» را بزنید.{% endif %}</p>
+    {% endif %}
+</section>
+{% endif %}
+{% endblock %}

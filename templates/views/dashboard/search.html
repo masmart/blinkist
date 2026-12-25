@@ -5,7 +5,7 @@
 {% block content %}
 <section class="w-full max-w-[80rem] mx-auto pt-6 m:pt-16 px-4 m:px-12 pb-16">
     {% with heading='نتایج جست‌وجو', subheading='' %}{% include 'components/navigations/page_header.html' %}{% endwith %}
-    <form method="get" class="flex gap-2 mb-6">
+    <form data-turbo="true" method="get" class="flex gap-2 mb-6">
         <input type="search" name="q" value="{{ keyword }}" minlength="2" aria-label="جست‌وجو" placeholder="نام کتاب یا نویسنده" class="flex-1 max-w-lg rounded border-light-grey">
         <input type="hidden" name="kind" value="{{ kind }}">
         <button class="rounded bg-midnight text-white px-6">جست‌وجو</button>

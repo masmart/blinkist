@@ -1,9 +1,10 @@
 """Content management. Every view here sits behind ``require_admin``."""
-from datetime import datetime
+from datetime import datetime, timedelta
+import re
 from types import SimpleNamespace
 from urllib.parse import urlsplit
 
-from flask import abort, current_app, flash, redirect, render_template, request, url_for
+from flask import abort, current_app, flash, redirect, render_template, request, send_file, url_for
 from flask_login import current_user
 from sqlalchemy import func
 
@@ -13,9 +14,11 @@ from models.Author import Authors
 from models.Book import Audios, Books, Ideas
 from models.Category import Categories
 from models.Collection import Collections, Curators
-from models.Subscription import Orders, Plans, Subscriptions
+from models.Site import ContactMessages, SitePages
+from models.Subscription import Coupons, Orders, Plans, Subscriptions
 from models.Topic import Topics
 from models.User import Bookmarks, Users
+from services import importer, pages
 from services.auth import AuthService
 from services.books import book_service
 from services.payments import get_gateway
@@ -104,6 +107,8 @@ def dashboard_view():
     without_text = Books.active().filter(~Books.id.in_(Ideas.active().with_entities(Ideas.book_id)))
     return render_template(
         'admin/dashboard.html', stats=stats, empty_count=without_text.count(),
+        drafts=[(slug, title) for slug, title in pages.TITLES.items() if slug not in pages.published_slugs()],
+        messages=ContactMessages.query.filter_by(answered_at=None).count(),
         empty_books=without_text.order_by(Books.id.desc()).limit(10).all(),
     )
 
@@ -406,6 +411,11 @@ def subscriptions_view():
     return render_template(
         'admin/subscriptions.html', plans=Plans.active().order_by(Plans.days, Plans.price).all(),
         items=_page(Subscriptions.query.order_by(Subscriptions.id.desc())),
+        coupons=[
+            (coupon, Orders.query.filter_by(coupon_id=coupon.id, status=Orders.PAID).count())
+            for coupon in Coupons.active().order_by(Coupons.id.desc())
+        ],
+        trial_days=current_app.config['TRIAL_DAYS'],
         gateway=gateway.name if gateway else '', active=subscription_service.active_count(), now=datetime.utcnow(),
     )
 
@@ -449,6 +459,28 @@ def plan_edit_view():
     return redirect(url_for('admin_bp.subscriptions_view'))
 
 
+def coupon_add_view():
+    code = _text('code').upper()
+    percent, max_uses = request.form.get('percent', type=int), request.form.get('max-uses', type=int)
+    days = request.form.get('days', type=int)
+    if not re.fullmatch(r'[A-Z0-9_-]{4,40}', code):
+        flash('کد باید ۴ تا ۴۰ حرف انگلیسی، عدد یا خط تیره باشد.', 'error')
+    elif percent not in range(1, 101):
+        flash('درصد باید بین ۱ تا ۱۰۰ باشد.', 'error')
+    elif (max_uses is not None and max_uses < 1) or (days is not None and days not in range(1, MAX_DAYS + 1)):
+        flash('سقف استفاده و مهلت باید عدد مثبت باشند.', 'error')
+    elif Coupons.query.filter_by(code=code).first():
+        flash('این کد قبلاً ساخته شده است.', 'error')
+    else:
+        with transaction() as session:
+            session.add(Coupons(
+                code=code, percent=percent, max_uses=max_uses,
+                expires_at=datetime.utcnow() + timedelta(days=days) if days else None,
+            ))
+        flash('کد تخفیف ساخته شد.', 'success')
+    return redirect(url_for('admin_bp.subscriptions_view'))
+
+
 def subscription_grant_view():
     user = AuthService().find_by_email(_text('email'))
     days = request.form.get('days', type=int)
@@ -468,6 +500,68 @@ def subscription_revoke_view(subscription_id):
     return redirect(url_for('admin_bp.subscriptions_view'))
 
 
+# Bulk import --------------------------------------------------------------
+def import_view():
+    report = None
+    if request.method == 'POST':
+        uploaded = request.files.get('file')
+        if not uploaded or not uploaded.filename.lower().endswith('.xlsx'):
+            flash('یک فایل اکسل با پسوند xlsx انتخاب کنید.', 'error')
+        else:
+            report = importer.run(uploaded.stream, save=request.form.get('action') == 'save')
+    status = 400 if report and report['errors'] else 200
+    return render_template('admin/import.html', report=report, limit=importer.MAX_ERRORS), status
+
+
+def import_template_view():
+    books = ()
+    if request.args.get('books'):
+        books = Books.active().filter(
+            ~Books.id.in_(Ideas.active().with_entities(Ideas.book_id))
+        ).order_by(Books.total_rating.desc().nullslast(), Books.id)
+    return send_file(importer.template(books), as_attachment=True, download_name='ketabch-books.xlsx')
+
+
+# Site pages and messages --------------------------------------------------
+def site_page_view(slug):
+    if slug not in pages.TITLES:
+        abort(404)
+    page = pages.stored(slug)
+    body, published = (page.body, page.published) if page else (pages.DRAFTS[slug], False)
+    if request.method == 'POST':
+        body, wanted = _text('body'), request.form.get('action') == 'publish'
+        if not body:
+            flash('متن خالی است.', 'error')
+        else:
+            blocked = wanted and pages.has_blanks(body)
+            with transaction() as session:
+                if page is None:
+                    page = SitePages(slug=slug)
+                page.body, page.published = body, wanted and not blocked
+                session.add(page)
+            if blocked:
+                flash('ذخیره شد ولی منتشر نشد: هنوز جای خالی [[ ]] در متن هست.', 'error')
+            else:
+                flash('منتشر شد.' if wanted else 'پیش‌نویس ذخیره شد و در سایت دیده نمی‌شود.', 'success')
+            return redirect(url_for('admin_bp.site_page_view', slug=slug))
+    return render_template(
+        'admin/site_page.html', slug=slug, titles=pages.TITLES, body=body, published=published
+    )
+
+
+def messages_view():
+    return render_template('admin/messages.html', items=_page(
+        ContactMessages.query.order_by(ContactMessages.answered_at.isnot(None), ContactMessages.id.desc())
+    ))
+
+
+def message_done_view(message_id):
+    message = ContactMessages.query.filter_by(id=message_id).first_or_404()
+    with transaction():
+        message.answered_at = None if message.answered_at else datetime.utcnow()
+    return redirect(url_for('admin_bp.messages_view'))
+
+
 # Removal ------------------------------------------------------------------
 DELETABLE = {
     'book': (Books, 'admin_bp.books_view'),
@@ -475,6 +569,7 @@ DELETABLE = {
     'category': (Categories, 'admin_bp.categories_view'),
     'collection': (Collections, 'admin_bp.collections_view'),
     'topic': (Topics, 'admin_bp.topics_view'),
+    'coupon': (Coupons, 'admin_bp.subscriptions_view'),
     'plan': (Plans, 'admin_bp.subscriptions_view'),
     'idea': (Ideas, None),
     'audio': (Audios, None),

@@ -1,0 +1,11 @@
+{# Expects ``description``, ``image`` (may be empty) and ``page_title``. #}
+<meta name="description" content="{{ description }}">
+<link rel="canonical" href="{{ site_root() }}{{ request.path|urlencode }}{% if request.args.get('page', '1') != '1' %}?page={{ request.args.get('page')|urlencode }}{% endif %}">
+<meta property="og:site_name" content="کتابچ">
+<meta property="og:locale" content="fa_IR">
+<meta property="og:title" content="{{ page_title }}">
+<meta property="og:description" content="{{ description }}">
+<meta property="og:url" content="{{ site_root() }}{{ request.path|urlencode }}">
+{% set picture = image or url_for('static', filename='images/icon-512.png') %}
+<meta property="og:image" content="{{ picture if picture.startswith('http') else site_root() ~ picture }}">
+<meta name="twitter:card" content="summary">

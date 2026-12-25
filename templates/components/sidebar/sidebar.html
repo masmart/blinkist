@@ -107,7 +107,7 @@
             </div>
 
             <div class="w-full mb-4">
-                <form method="post" action="{{ url_for('user_bp.logout_view') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="text-right group cursor-pointer hover:text-blue flex items-center w-full h-10 pl-4 text-h5 m:text-caption font-medium text-midnight">
+                <form data-sign-out method="post" action="{{ url_for('user_bp.logout_view') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="text-right group cursor-pointer hover:text-blue flex items-center w-full h-10 pl-4 text-h5 m:text-caption font-medium text-midnight">
                     <span class="group-hover:bg-green h-full w-1 ml-5 rounded-sm flex-shrink-0 bg-transparent"></span>
                     <div class="w-full flex items-center">
                         <svg viewBox="0 0 22 17" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 ml-4 shrink-0">

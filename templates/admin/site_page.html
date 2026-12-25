@@ -1,0 +1,19 @@
+{% extends 'base/admin/base.html' %}
+
+{% block header %}<h1 class="mx-auto max-w-7xl py-4 px-4 lg:px-8 text-lg font-medium text-dark-grey">{{ titles[slug] }}</h1>{% endblock %}
+
+{% block content %}
+<p class="mb-4 text-sm">{% for key, title in titles.items() %}<a class="{{ 'font-bold' if key == slug else 'text-blue' }}" href="{{ url_for('admin_bp.site_page_view', slug=key) }}">{{ title }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>
+<p class="rounded p-4 mb-6 text-sm {{ 'bg-green-8' if published else 'bg-background-yellow' }}">{% if published %}این متن در سایت منتشر شده است.{% else %}این متن پیش‌نویس است و کاربران آن را نمی‌بینند. جاهای خالی داخل [[ ]] را پر کنید، متن را با یک حقوق‌دان بررسی کنید و بعد منتشر کنید.{% endif %}</p>
+<form method="post" class="bg-white p-6 shadow sm:rounded-lg">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <textarea name="body" data-rich aria-label="متن صفحه" rows="20" class="w-full">{{ body }}</textarea>
+    <div class="flex gap-3 mt-6">
+        <button name="action" value="publish" class="rounded-md bg-midnight px-4 py-2 text-sm font-medium text-white hover:text-white">تأیید و انتشار</button>
+        <button name="action" value="draft" class="rounded-md border border-midnight px-4 py-2 text-sm font-medium">{{ 'برداشتن از سایت و ذخیرهٔ پیش‌نویس' if published else 'ذخیرهٔ پیش‌نویس' }}</button>
+    </div>
+</form>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/quill.snow.css') }}">
+<script src="{{ url_for('static', filename='js/quill.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/admin-editor.js') }}"></script>
+{% endblock %}

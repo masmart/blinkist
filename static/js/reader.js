@@ -1,13 +1,15 @@
-(function () {
+// Everything a reader page needs. It runs once for each such page, and the
+// signal removes its document-wide listeners when Turbo leaves the page.
+function openReader(signal) {
     'use strict';
 
     const body = document.body;
+    const { Player } = window;
     const read = (root, id) => JSON.parse(root.getElementById(id).textContent);
     // These describe the idea on screen and change when a page is turned.
     let state = read(document, 'state');
     let text = document.getElementById('text');
     const token = document.querySelector('meta[name="csrf-token"]').content;
-    const fa = (value) => String(value).replace(/\d/g, (digit) => '۰۱۲۳۴۵۶۷۸۹'[digit]);
 
     // Settings live in this browser only; private windows may refuse storage.
     function load(key, fallback) {
@@ -43,16 +45,9 @@
     toggle.addEventListener('click', () => showList(list.hidden));
     document.addEventListener('click', (event) => {
         if (!list.contains(event.target) && event.target !== toggle) showList(false);
-    });
+    }, { signal });
 
-    const toast = document.getElementById('toast');
-    let toastTimer;
-    function say(message) {
-        toast.textContent = message;
-        toast.hidden = false;
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => { toast.hidden = true; }, 2500);
-    }
+    const { say } = Player;
 
     // Highlights ---------------------------------------------------------
     // A saved highlight is plain text, so find it again by comparing letters
@@ -113,7 +108,7 @@
             const box = selection.getRangeAt(0).getBoundingClientRect();
             button.style.top = (window.scrollY + box.bottom + 12) + 'px';
             button.style.left = Math.min(window.innerWidth - 60, Math.max(60, box.left + box.width / 2)) + 'px';
-        });
+        }, { signal });
         // Keep the selection alive while the button is pressed.
         button.addEventListener('pointerdown', (event) => event.preventDefault());
         button.addEventListener('click', async () => {
@@ -142,90 +137,14 @@
             } catch (error) {
                 say('حذف نشد. دوباره تلاش کنید.');
             }
-        });
-    }
-
-    // Audio --------------------------------------------------------------
-    // One <audio> element plays the whole book. Phones let a playing element
-    // move on to the next file by itself, but block a new page from starting.
-    const audio = document.getElementById('audio');
-    const player = document.getElementById('player');
-    const session = audio && navigator.mediaSession;
-    let loaded = null; // the order of the idea whose audio is in the player
-    let startAt = 0;
-    let savedAt = 0;
-
-    function savePosition() {
-        if (!audio || loaded !== state.order || !audio.duration || startAt) return;
-        savedAt = audio.currentTime;
-        fetch(body.dataset.positionUrl, {
-            method: 'POST',
-            keepalive: true,
-            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': token },
-            body: JSON.stringify({ order: loaded, second: Math.floor(audio.currentTime) }),
-        }).catch(() => { /* the next report will do */ });
-    }
-
-    function start() {
-        // A dropped connection leaves the element broken until it reloads.
-        if (audio.error) {
-            startAt = audio.currentTime || startAt;
-            audio.load();
-        }
-        return audio.play().catch(() => { /* the browser wants a tap first */ });
-    }
-
-    function loadAudio(source, order, second) {
-        if (!audio) return;
-        loaded = order;
-        startAt = second || 0;
-        savedAt = startAt;
-        player.hidden = !source;
-        if (source) {
-            audio.src = source;
-        } else {
-            audio.pause();
-            audio.removeAttribute('src');
-            audio.load();
-        }
-    }
-
-    function describe() {
-        if (!session || typeof MediaMetadata === 'undefined') return;
-        const info = read(document, 'media-info');
-        session.metadata = new MediaMetadata({
-            title: state.title, artist: info.author, album: info.book,
-            artwork: [{ src: new URL(info.cover, window.location.href).href }],
-        });
-        control('previoustrack', () => {
-            if (audio.currentTime > 5 || !state.previous) audio.currentTime = 0;
-            else follow(state.previous);
-        });
-        control('nexttrack', state.following && (() => follow(state.following)));
-    }
-    function control(action, handler) {
-        try { session.setActionHandler(action, handler); } catch (error) { /* not offered by this browser */ }
+        }, { signal });
     }
 
     // Turning pages ------------------------------------------------------
-    let turns = 0;
-    // Until some time has passed, or sooner if the connection comes back.
-    const wait = (time) => new Promise((resolve) => {
-        setTimeout(resolve, time);
-        window.addEventListener('online', resolve, { once: true });
-    });
-
-    async function fetchPage(url) {
-        const response = await fetch(url, { cache: 'no-store' });
-        const page = new DOMParser().parseFromString(await response.text(), 'text/html');
-        // Signed out, or the subscription ended: this is some other page.
-        return response.ok && page.getElementById('state') ? page : null;
-    }
-
-    function show(page) {
+    function show(page, url, quiet) {
         state = read(page, 'state');
         document.title = page.title;
-        ['.page', '.bar-progress', '.idea-list ol'].forEach((selector) => {
+        ['.page', '.bar-progress', '.idea-list ol', '#state'].forEach((selector) => {
             document.querySelector(selector).replaceWith(document.adoptNode(page.querySelector(selector)));
         });
         text = document.getElementById('text');
@@ -233,142 +152,77 @@
         showList(false);
         state.highlights.forEach(paint);
         window.scrollTo(0, 0);
+        window.Turbo.navigator.history.push(new URL(url, window.location.href));
+        if (!quiet) document.querySelector('.page h1').focus({ preventScroll: true });
+        Player.render();
     }
 
-    // ``known`` is a neighbour whose audio address we already have, so its
-    // sound starts at once, even on a locked phone, while the text follows.
-    async function go(url, { push = true, known = null, play = false } = {}) {
+    let turns = 0;
+    async function go(item) {
+        // Sound that belongs to this page moves along with the text.
+        if (Player.attached()) { Player.advance(item); return; }
         turns += 1;
         const turn = turns;
-        const playing = Boolean(audio) && (play || !audio.paused);
-        savePosition();
-        if (playing) {
-            if (known && known.audio) {
-                loadAudio(known.audio, known.order, 0);
-                start();
-            } else {
-                audio.pause();
-            }
-        }
         let page;
-        for (let attempt = 0; page === undefined; attempt += 1) {
-            try {
-                page = await fetchPage(url);
-            } catch (error) {
-                if (turn !== turns) return;
-                // With sound already moving on, keep it and try the text again.
-                if (!playing || !known || !known.audio) {
-                    say('صفحه باز نشد. اتصال اینترنت را بررسی کنید.');
-                    return;
-                }
-                if (attempt === 0) say('اتصال قطع است؛ متن بعدی کمی دیرتر می‌آید.');
-                await wait(Math.min(15000, 3000 * (attempt + 1)));
-            }
-            if (turn !== turns) return;
+        try {
+            page = await Player.fetchPage(item.url);
+        } catch (error) {
+            if (turn === turns) say('صفحه باز نشد. اتصال اینترنت را بررسی کنید.');
+            return;
         }
-        if (page === null) { window.location.href = url; return; }
-        show(page);
-        if (push) window.history.pushState(null, '', url);
-        if (!playing) document.querySelector('.page h1').focus({ preventScroll: true });
-        if (!audio) return;
-        if (loaded !== state.order) {
-            loadAudio(state.audio, state.order, state.second);
-            if (playing && state.audio) start();
-        } else if (playing && audio.error) {
-            start();
-        }
-        describe();
+        if (turn !== turns || signal.aborted) return;
+        if (page) show(page, item.url);
+        else window.location.href = item.url;
     }
-    const follow = (item, play) => go(item.url, { known: item, play });
 
     document.addEventListener('click', (event) => {
         const link = event.target.closest('a[rel="next"], a[rel="prev"], .idea-list a');
         if (!link || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
         const known = { next: state.following, prev: state.previous }[link.rel];
-        if (known) follow(known);
-        else if (!link.hasAttribute('aria-current')) go(link.href);
-        else showList(false);
-    });
-    window.addEventListener('popstate', () => go(window.location.href, { push: false }));
-
-    if (audio) {
-        const play = document.getElementById('play');
-        const seek = document.getElementById('seek');
-        const speed = document.getElementById('speed');
-        const speeds = [1, 1.25, 1.5, 1.75, 2, 0.75];
-        const clock = (seconds) => {
-            const whole = Math.floor(seconds || 0);
-            return fa(Math.floor(whole / 60) + ':' + String(whole % 60).padStart(2, '0'));
-        };
-        const setSpeed = (value) => {
-            audio.defaultPlaybackRate = value;
-            audio.playbackRate = value;
-            speed.textContent = fa(value).replace('.', '٫') + '×';
-            save('speed', value);
-        };
-        const jump = (seconds) => { audio.currentTime = Math.max(0, Math.min(audio.duration || 0, seconds)); };
-        const refresh = () => {
-            play.textContent = audio.paused ? '▶' : '❚❚';
-            play.setAttribute('aria-label', audio.paused ? 'پخش' : 'توقف');
-            document.getElementById('now').textContent = clock(audio.currentTime);
-            document.getElementById('total').textContent = clock(audio.duration);
-            seek.value = audio.duration ? audio.currentTime * 100 / audio.duration : 0;
-        };
-        // The lock screen moves its own bar between these reports.
-        const report = () => {
-            if (!session) return;
-            session.playbackState = audio.paused ? 'paused' : 'playing';
-            if (session.setPositionState && Number.isFinite(audio.duration)) {
-                session.setPositionState({
-                    duration: audio.duration, position: Math.min(audio.currentTime, audio.duration), playbackRate: audio.playbackRate,
-                });
-            }
-        };
-        setSpeed(speeds.includes(Number(load('speed', '1'))) ? Number(load('speed', '1')) : 1);
-        speed.addEventListener('click', () => setSpeed(speeds[(speeds.indexOf(audio.playbackRate) + 1) % speeds.length]));
-
-        play.addEventListener('click', () => (audio.paused ? start() : audio.pause()));
-        seek.addEventListener('input', () => jump(seek.value * (audio.duration || 0) / 100));
-        document.querySelectorAll('[data-skip]').forEach((button) => button.addEventListener('click', () => {
-            jump(audio.currentTime + Number(button.dataset.skip));
-        }));
-
-        audio.addEventListener('loadedmetadata', () => {
-            // Someone who stopped at the very end hears the idea again.
-            if (startAt && startAt < audio.duration - 5) audio.currentTime = startAt;
-            startAt = 0;
-            refresh();
-            report();
-        });
-        ['play', 'pause', 'emptied', 'timeupdate'].forEach((name) => audio.addEventListener(name, refresh));
-        ['play', 'pause', 'seeked', 'ratechange'].forEach((name) => audio.addEventListener(name, report));
-        ['pause', 'seeked'].forEach((name) => audio.addEventListener(name, savePosition));
-        audio.addEventListener('timeupdate', () => { if (audio.currentTime - savedAt >= 10) savePosition(); });
-        audio.addEventListener('error', () => say('صوت بارگذاری نشد.'));
-        audio.addEventListener('ended', () => {
-            // While the text is still on its way, the neighbours are not known.
-            if (loaded === state.order && state.following) follow(state.following, true);
-        });
-        window.addEventListener('pagehide', savePosition);
-        document.addEventListener('visibilitychange', () => { if (document.hidden) savePosition(); });
-
-        if (session) {
-            control('play', start);
-            control('pause', () => audio.pause());
-            control('seekto', (details) => jump(details.seekTime));
-        }
-        loadAudio(state.audio, state.order, state.second);
-        describe();
-        if (state.audio && new URLSearchParams(window.location.search).has('play')) start();
-    }
+        if (link.hasAttribute('aria-current')) showList(false);
+        else go(known || { url: link.href });
+    }, { signal, capture: true });
 
     document.addEventListener('keydown', (event) => {
-        if (event.ctrlKey || event.metaKey || event.altKey || event.target.closest('input, button, a')) return;
+        if (event.ctrlKey || event.metaKey || event.altKey || event.target.closest('input, button, a, select')) return;
         // Persian pages turn from right to left.
-        if (event.key === 'ArrowLeft' && state.following) follow(state.following);
-        if (event.key === 'ArrowRight' && state.previous) follow(state.previous);
-        if (event.key === ' ' && audio && !player.hidden) { event.preventDefault(); document.getElementById('play').click(); }
+        if (event.key === 'ArrowLeft' && state.following) go(state.following);
+        if (event.key === 'ArrowRight' && state.previous) go(state.previous);
+        if (event.key === ' ' && Player.track() && Player.track().audio) {
+            event.preventDefault();
+            if (Player.audio.paused) Player.start();
+            else Player.audio.pause();
+        }
         if (event.key === 'Escape') showList(false);
+    }, { signal });
+
+    // Sound --------------------------------------------------------------
+    Player.setViewer({ state: () => state, show });
+    const play = new URLSearchParams(window.location.search).has('play');
+    const track = Player.track();
+    const elsewhere = track && track.url !== state.url && !Player.audio.paused;
+    // Another idea that is playing keeps playing until this one is asked for.
+    if (body.dataset.member === '1' && !(track && track.url === state.url) && (play || !elsewhere)) {
+        Player.load(state, state.second);
+    }
+    if (play && state.audio && Player.audio.paused) Player.start();
+}
+
+(function () {
+    'use strict';
+    let leave = null;
+    document.addEventListener('turbo:load', () => {
+        if (leave) leave.abort();
+        leave = null;
+        window.Player.setViewer(null);
+        window.Player.bind(document.getElementById('player'));
+        if (document.body.classList.contains('reader')) {
+            leave = new AbortController();
+            openReader(leave.signal);
+        } else if (document.getElementById('player')) {
+            window.Player.restore();
+        }
+        window.Player.render();
     });
 }());

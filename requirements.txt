@@ -17,3 +17,5 @@ pytest==8.3.5
 SQLAlchemy==1.4.46
 Werkzeug==2.2.2
 WTForms==3.0.1
+gunicorn==27.0.1
+openpyxl==3.1.5

@@ -1,7 +1,10 @@
-from flask import abort, flash, redirect, render_template, request, url_for
+from flask import abort, current_app, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
 from models.Subscription import Orders, Plans
+from services.auth import AuthService
+from services.limits import allow
+from services.mail import site_url
 from services.payments import PaymentUnavailable, TestGateway, get_gateway
 from services.subscriptions import subscription_service
 
@@ -11,18 +14,62 @@ def plans_view():
     return render_template(
         'views/subscription/plans.html', plans=subscription_service.plans(),
         until=subscription_service.access_until(current_user.id) if member else None,
+        trial_days=current_app.config['TRIAL_DAYS'] if member and subscription_service.trial_offered(current_user) else 0,
+    )
+
+
+def _plan_on_sale(plan_id):
+    if not subscription_service.on_sale():
+        abort(404)
+    return Plans.active().filter_by(id=plan_id, on_sale=True).first_or_404()
+
+
+@login_required
+def trial_view():
+    if AuthService.needs_verification(current_user):
+        return redirect(url_for('user_bp.verify_notice_view'))
+    if subscription_service.start_trial(current_user._get_current_object()):
+        flash('دورهٔ آزمایشی شما شروع شد.', 'success')
+        return redirect(url_for('dashboard_bp.dashboard_view'))
+    flash('دورهٔ آزمایشی برای این حساب در دسترس نیست.', 'error')
+    return redirect(url_for('subscription_bp.plans_view'))
+
+
+@login_required
+def checkout_view(plan_id):
+    """Show the final price, with a discount code if one is given."""
+    plan = _plan_on_sale(plan_id)
+    if AuthService.needs_verification(current_user):
+        return redirect(url_for('user_bp.verify_notice_view'))
+    code = request.args.get('code', '').strip().upper()
+    coupon = None
+    if code:
+        # Codes are short, so guessing them is limited like passwords are.
+        if allow(('coupon-user', current_user.id)):
+            coupon = subscription_service.find_coupon(code, current_user.id)
+        if coupon is None:
+            flash('این کد معتبر نیست، تمام شده یا قبلاً از آن استفاده کرده‌اید.', 'error')
+    amount, discount = subscription_service.price(plan, coupon)
+    return render_template(
+        'views/subscription/checkout.html', plan=plan, code=code, coupon=coupon, amount=amount, discount=discount
     )
 
 
 @login_required
 def buy_view(plan_id):
-    if not subscription_service.on_sale():
-        abort(404)
-    plan = Plans.active().filter_by(id=plan_id, on_sale=True).first_or_404()
-    order = subscription_service.open_order(current_user.id, plan)
+    plan = _plan_on_sale(plan_id)
+    if AuthService.needs_verification(current_user):
+        return redirect(url_for('user_bp.verify_notice_view'))
+    code = request.form.get('code', '')
+    order = subscription_service.open_order(current_user.id, plan, code)
+    if order is None:
+        flash('این کد تخفیف دیگر قابل استفاده نیست.', 'error')
+        return redirect(url_for('subscription_bp.checkout_view', plan_id=plan_id))
+    if order.status == Orders.PAID:
+        return redirect(url_for('subscription_bp.result_view', token=order.token))
     try:
         target = subscription_service.start_payment(
-            order, url_for('subscription_bp.callback_view', token=order.token, _external=True)
+            order, site_url('subscription_bp.callback_view', token=order.token)
         )
     except PaymentUnavailable:
         flash('الان نمی‌توانیم به درگاه پرداخت وصل شویم. پولی کم نشده است؛ کمی بعد دوباره تلاش کنید.', 'error')

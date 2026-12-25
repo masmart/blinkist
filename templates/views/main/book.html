@@ -1,6 +1,15 @@
 {% extends 'base/base.html' %}
 
 {% block title %}خلاصهٔ کتاب {{ book.title }} - کتابچ{% endblock %}
+{% block description %}{{ (book.tagline ~ '. ' ~ (book.description|plain(400)))|plain }}{% endblock %}
+{% block image %}{{ book.cover_image|media if book.cover_image }}{% endblock %}
+{% block structured %}
+<script type="application/ld+json">{{ {
+    '@context': 'https://schema.org', '@type': 'Book', 'name': book.title, 'alternateName': book.original_title,
+    'author': {'@type': 'Person', 'name': book.author_name}, 'inLanguage': 'fa',
+    'description': book.description|plain(300), 'url': site_root() ~ request.path|urlencode,
+}|tojson }}</script>
+{% endblock %}
 
 {% block content %}
 <div id="content">

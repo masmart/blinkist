@@ -13,6 +13,7 @@
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <label class="block"><span class="block mb-1 text-sm text-dark-grey">ایمیل</span><input name="email" type="email" autocomplete="email" required dir="ltr" value="{{ form.email.data or '' }}" class="w-full h-12 rounded border-2 border-light-grey px-3 focus:border-green focus:ring-0"></label>
             <label class="block"><span class="block mb-1 text-sm text-dark-grey">رمز عبور (حداقل ۸ نویسه)</span><input name="password" type="password" autocomplete="new-password" required dir="ltr" minlength="8" maxlength="128" class="w-full h-12 rounded border-2 border-light-grey px-3 focus:border-green focus:ring-0"></label>
+            {% if terms %}<p class="text-sm text-dark-grey">با ساختن حساب، <a class="text-blue" href="{{ url_for('site_bp.terms') }}">قوانین استفاده</a> را می‌پذیرید.</p>{% endif %}
             <button class="w-full h-12 rounded bg-green text-midnight font-bold hover:bg-green-1">ساختن حساب</button>
         </form>
     </div>

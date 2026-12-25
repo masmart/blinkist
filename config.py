@@ -32,19 +32,33 @@ class BaseConfig:
     SESSION_COOKIE_SECURE = _as_bool('COOKIE_SECURE')
     REMEMBER_COOKIE_SECURE = _as_bool('COOKIE_SECURE')
 
+    # The public address, such as https://example.com. Used in emails and by
+    # search engines; without it the Host header of each request is used.
+    SITE_URL = environ.get('SITE_URL', '')
+    # How many proxies in front of the app may set X-Forwarded-* headers.
+    TRUSTED_PROXIES = int(environ.get('TRUSTED_PROXIES', '0'))
+
     MAIL_SERVER = environ.get('MAIL_SERVER', '')
     MAIL_PORT = int(environ.get('MAIL_PORT', '587'))
     MAIL_USE_TLS = _as_bool('MAIL_USE_TLS', True)
     MAIL_USERNAME = environ.get('MAIL_USERNAME', '')
     MAIL_PASSWORD = environ.get('MAIL_PASSWORD', '')
+    # Contact form messages are also sent here.
+    CONTACT_EMAIL = environ.get('CONTACT_EMAIL', '')
     MAIL_FROM = environ.get('MAIL_FROM', 'no-reply@localhost')
 
     # While false, every member reads everything and nothing is sold.
     SUBSCRIPTION_REQUIRED = _as_bool('SUBSCRIPTION_REQUIRED')
+    # Free days a new member can start once. Zero turns the trial off.
+    TRIAL_DAYS = int(environ.get('TRIAL_DAYS', '0'))
     PAYMENT_GATEWAY = environ.get('PAYMENT_GATEWAY', '')
     ALLOW_TEST_GATEWAY = False
 
     MINIO_ENDPOINT = environ.get('MINIO_ENDPOINT', '127.0.0.1:9000')
+    # Where browsers reach the storage, when that differs from the server's route.
+    MINIO_PUBLIC_ENDPOINT = environ.get('MINIO_PUBLIC_ENDPOINT', '')
+    MINIO_PUBLIC_SECURE = _as_bool('MINIO_PUBLIC_SECURE', True)
+    MINIO_REGION = environ.get('MINIO_REGION', 'us-east-1')
     MINIO_ACCESS_KEY = environ.get('MINIO_ACCESS_KEY', '')
     MINIO_SECRET_KEY = environ.get('MINIO_SECRET_KEY', '')
     MINIO_AUDIO_BUCKET = environ.get('MINIO_AUDIO_BUCKET', 'audio')

@@ -2,7 +2,9 @@
 import click
 
 from models.User import Users  # noqa: F401  (registers the model)
+from services import limits
 from services.auth import MIN_PASSWORD_LENGTH, AuthService
+from services.subscriptions import subscription_service
 from services.unit_of_work import transaction
 
 
@@ -34,3 +36,11 @@ def register_commands(app):
         with transaction():
             user.is_admin = False
         click.echo(f'{email} is no longer an admin.')
+
+    @app.cli.command('daily')
+    def daily():
+        """Send reminders and clear old counters. Run once a day."""
+        click.echo(f'{limits.forget_old()} old attempts cleared.')
+        if app.config['MAIL_SERVER'] and not app.config['SITE_URL']:
+            raise click.ClickException('Set SITE_URL so that reminders can link to the site.')
+        click.echo(f'{subscription_service.send_reminders()} reminders sent.')

@@ -3,13 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
+    {% include 'components/head.html' %}
+    <meta name="robots" content="noindex">
     <title>{{ idea.title }} - {{ book.title }}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/reader.css') }}">
-    <script src="{{ url_for('static', filename='js/reader.js') }}" defer></script>
+    <link rel="stylesheet" data-turbo-track="dynamic" href="{{ url_for('static', filename='css/reader.css') }}">
+    {% include 'components/live.html' %}
 </head>
-<body class="reader" data-member="{{ 1 if current_user.is_authenticated else 0 }}" data-position-url="{{ url_for('book_bp.position_view', book_slug=book.slug) }}" data-highlight-url="{{ url_for('book_bp.highlight_add', book_slug=book.slug) }}">
+<body class="reader" data-member="{{ 1 if current_user.is_authenticated else 0 }}" data-highlight-url="{{ url_for('book_bp.highlight_add', book_slug=book.slug) }}">
     <header class="bar">
         <a href="{{ url_for('book_bp.book_view', book_slug=book.slug) }}" aria-label="برگشت به صفحهٔ کتاب">→</a>
         <strong class="bar-title">{{ book.title }}</strong>
@@ -38,7 +39,7 @@
             {% if following %}
             <a rel="next" class="primary" href="{{ url_for('book_bp.reader_view', book_slug=book.slug, idea=following.order) }}">ایدهٔ بعدی</a>
             {% elif current_user.is_authenticated %}
-            <form method="post" id="finish" action="{{ url_for('book_bp.finish_view', book_slug=book.slug) }}">
+            <form method="post" id="finish" data-turbo="true" action="{{ url_for('book_bp.finish_view', book_slug=book.slug) }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button class="primary">تمام شد</button>
             </form>
@@ -49,21 +50,7 @@
     </main>
 
     <button type="button" class="mark-button" id="mark" hidden>هایلایت</button>
-    <p class="toast" id="toast" role="status" hidden></p>
-
-    {% if current_user.is_authenticated and book.has_audio %}
-    <section class="player" id="player" aria-label="پخش صوت" {% if not state.audio %}hidden{% endif %}>
-        <audio id="audio" preload="metadata"></audio>
-        <button type="button" data-skip="-15" aria-label="۱۵ ثانیه عقب">−۱۵</button>
-        <button type="button" id="play" class="play" aria-label="پخش">▶</button>
-        <button type="button" data-skip="15" aria-label="۱۵ ثانیه جلو">+۱۵</button>
-        <span id="now">۰:۰۰</span>
-        <input type="range" id="seek" min="0" max="100" step="0.1" value="0" aria-label="جای پخش">
-        <span id="total">۰:۰۰</span>
-        <button type="button" id="speed" aria-label="سرعت پخش">۱×</button>
-    </section>
-    {% endif %}
+    {% include 'components/player.html' %}
     <script type="application/json" id="state">{{ state|tojson }}</script>
-    <script type="application/json" id="media-info">{{ media_info|tojson }}</script>
 </body>
 </html>

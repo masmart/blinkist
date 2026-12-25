@@ -41,7 +41,7 @@
             </div>
         </div>
     </a>
-    <form method="post" action="{{ url_for('book_bp.bookmark_view' if view == 'bookmark' else 'book_bp.forget_view', book_slug=item.slug) }}" class="px-2 mt-2">
+    <form data-turbo="true" method="post" action="{{ url_for('book_bp.bookmark_view' if view == 'bookmark' else 'book_bp.forget_view', book_slug=item.slug) }}" class="px-2 mt-2">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="next" value="{{ request.path }}">
         <button type="submit" class="text-raspberry text-caption hover:underline">حذف از کتابخانه</button>

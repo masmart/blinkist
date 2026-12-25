@@ -16,7 +16,8 @@
     {% endif %}
     <dl class="grid grid-cols-2 gap-3 rounded bg-pale-mint-grey p-4 mb-6">
         <dt>طرح</dt><dd>{{ order.plan_name }}</dd>
-        <dt>مبلغ</dt><dd>{{ order.amount|toman }}</dd>
+        <dt>مبلغ</dt><dd>{{ order.amount|toman if order.amount else 'رایگان' }}</dd>
+        {% if order.discount %}<dt>تخفیف</dt><dd>{{ order.discount|toman }}</dd>{% endif %}
         <dt>شمارهٔ سفارش</dt><dd>{{ order.id|fa }}</dd>
         {% if order.receipt %}<dt>کد پیگیری</dt><dd dir="ltr" class="text-right">{{ order.receipt }}</dd>{% endif %}
     </dl>

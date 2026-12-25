@@ -1,0 +1,76 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: test
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+      - name: Build the database from nothing, step back once, and compare it with the models
+        env:
+          DATABASE_URL: postgresql://postgres:test@127.0.0.1:5432/postgres
+          SECRET_KEY: test
+        run: |
+          flask --app app db upgrade
+          flask --app app db downgrade
+          flask --app app db upgrade
+          flask --app app db check
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare settings
+        run: |
+          {
+            echo DOMAIN=localhost
+            echo SECRET_KEY=test
+            echo DB_PASSWORD=test
+            echo MINIO_ACCESS_KEY=tester
+            echo MINIO_SECRET_KEY=tester-secret
+          } > .env
+      - run: docker compose build
+      - run: docker compose up --detach --wait --wait-timeout 180 web daily minio backup caddy
+      - name: The site answers over HTTPS
+        run: |
+          curl --insecure --fail --silent --show-error --retry 10 --retry-delay 2 --retry-all-errors https://localhost/healthz
+          curl --insecure --fail --silent --show-error --output /dev/null https://localhost/
+          curl --insecure --fail --silent --show-error https://localhost/sitemap.xml | grep --quiet '<loc>https://localhost/</loc>'
+      - name: An uploaded file comes back through its signed link
+        run: docker compose exec -T web python deploy/check_storage.py > link.txt && curl --insecure --fail --silent --show-error --resolve files.localhost:443:127.0.0.1 "$(cat link.txt)" | grep --quiet works
+      - name: A backup can be restored
+        run: |
+          docker compose exec -T backup /bin/sh /backup.sh now
+          docker compose exec -T db psql -U ketabch -c "INSERT INTO rate_hits (bucket, created_at) VALUES ('after-backup', now())"
+          docker compose stop web daily
+          docker compose exec -T backup sh -c '/bin/sh /restore.sh "$(ls -t /backups/db/*.dump | head -n 1)"'
+          test "$(docker compose exec -T db psql -U ketabch -tAc "SELECT count(*) FROM rate_hits WHERE bucket = 'after-backup'")" = 0
+          test "$(docker compose exec -T db psql -U ketabch -tAc 'SELECT count(*) FROM alembic_version')" = 1
+      - if: failure()
+        run: docker compose logs --tail 80

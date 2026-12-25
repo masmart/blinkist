@@ -7,12 +7,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}{% endblock %}</title>
 
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/dist/output.css') }}">
+    <link rel="stylesheet" data-turbo-track="dynamic" href="{{ url_for('static', filename='css/dist/output.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 
-    <meta name="csrf-token" content="{{ csrf_token() }}">
+    {% include 'components/head.html' %}
+    {% set page_title %}{{ self.title() }}{% endset %}
+    {% set description %}{% block description %}خلاصهٔ کتاب‌های غیرداستانی به فارسی؛ ایده‌های اصلی هر کتاب را در چند دقیقه بخوانید یا گوش کنید.{% endblock %}{% endset %}
+    {% set image %}{% block image %}{% endblock %}{% endset %}
+    {% include 'components/meta.html' %}
+    {% block structured %}{% endblock %}
     <script src="{{ url_for('static', filename='js/jquery-3.6.3.min.js') }}"></script>
-    <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+    {% include 'components/live.html' %}
 
 
     <style>
@@ -43,7 +48,7 @@
 
 <body class="h-full">
 
-    <div class="flex w-full h-screen overflow-y-hidden">
+    <div data-shell class="flex w-full h-screen overflow-y-hidden">
 
         {% include 'components/sidebar/sidebar.html' %}
 
@@ -118,6 +123,7 @@
 
                 <div class="min-h-screen">
                     {% include 'components/flash.html' %}
+                    {% include 'components/notices.html' %}
                     {% block content %}
                     {% endblock %}
                 </div>
@@ -143,8 +149,12 @@
                                 </li>
                                 <li>
                                     <a href="{{ url_for('dashboard_bp.highlight_view') }}" class="hover:text-blue-2"> هایلایت‌ها </a>
-                                    <!---->
                                 </li>
+                                {% set ready = site_pages() %}
+                                {% for slug, label in (('terms', 'قوانین'), ('privacy', 'حریم خصوصی')) if slug in ready %}
+                                <li><span class="inline-block mx-2">|</span><a href="{{ url_for('site_bp.' ~ slug) }}" class="hover:text-blue-2"> {{ label }} </a></li>
+                                {% endfor %}
+                                <li><span class="inline-block mx-2">|</span><a href="{{ url_for('site_bp.contact_view') }}" class="hover:text-blue-2"> تماس با ما </a></li>
                             </ul>
                         </footer>
                     </section>
@@ -152,9 +162,9 @@
             </div>
         </div>
 
-        <!---->
-
     </div>
+
+    {% if current_user.is_authenticated %}{% include 'components/player.html' %}{% endif %}
 
     <script>
         $(document).ready(function () {

@@ -5,6 +5,8 @@
     <meta charset="UTF-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {% include 'components/head.html' %}
+    <meta name="turbo-visit-control" content="reload">
     <title>مدیریت کتابچ</title>
 
     <link rel="stylesheet" href="{{ url_for('static', filename='css/dist/output.css') }}">
@@ -22,6 +24,7 @@
     </style>
     
     <script src="{{ url_for('static', filename='js/jquery-3.6.3.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/offline.js') }}" defer></script>
     <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
 </head>
 
@@ -35,6 +38,7 @@
                     ('admin_bp.authors_view', 'نویسنده‌ها', 'author'), ('admin_bp.categories_view', 'دسته‌بندی‌ها', 'categor'),
                     ('admin_bp.collections_view', 'مجموعه‌ها', 'collection'), ('admin_bp.topics_view', 'موضوع‌ها', 'topic'),
                     ('admin_bp.subscriptions_view', 'اشتراک‌ها', 'subscription'), ('admin_bp.orders_view', 'سفارش‌ها', 'order'),
+                    ('admin_bp.import_view', 'ورود گروهی', 'import'), ('admin_bp.messages_view', 'پیام‌ها', 'message'),
                     ('admin_bp.report_view', 'گزارش‌ها', 'report')) %}
                 <a href="{{ url_for(endpoint) }}" class="py-4 border-b-4 {{ 'border-green text-blue' if key in (request.endpoint or '') else 'border-transparent hover:text-blue' }}">{{ label }}</a>
                 {% endfor %}

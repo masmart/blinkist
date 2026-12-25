@@ -1,0 +1,16 @@
+{% extends 'base/admin/base.html' %}
+
+{% block header %}<h1 class="mx-auto max-w-7xl py-4 px-4 lg:px-8 text-lg font-medium text-dark-grey">پیام‌ها ({{ items.total|fa }})</h1>{% endblock %}
+
+{% block content %}
+<ul class="divide-y divide-gray-200 bg-white shadow sm:rounded-md mb-6">
+    {% for item in items %}
+    <li class="p-4 {% if item.answered_at %}opacity-60{% endif %}">
+        <div class="flex flex-wrap justify-between gap-2 mb-2 text-sm"><span class="font-medium">{{ item.name }} · <a class="text-blue" href="mailto:{{ item.email }}"><bdi>{{ item.email }}</bdi></a></span><span class="text-mid-grey">{{ item.created_at|jalali }}</span></div>
+        <p class="whitespace-pre-line leading-7">{{ item.message }}</p>
+        <form method="post" action="{{ url_for('admin_bp.message_done_view', message_id=item.id) }}" class="mt-2"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="text-sm text-blue">{{ 'برگرداندن به بی‌پاسخ' if item.answered_at else 'پاسخ داده شد' }}</button></form>
+    </li>
+    {% else %}<li class="p-6 text-dark-grey">پیامی نیست.</li>{% endfor %}
+</ul>
+{% include 'components/navigations/pagination.html' %}
+{% endblock %}

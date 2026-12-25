@@ -1,6 +1,8 @@
 {% extends 'base/dashboard/base.html' if current_user.is_authenticated else 'base/base.html' %}
 
 {% block title %}کتابچ - {{ collection.name }}{% endblock %}
+{% block description %}{{ (collection.tagline ~ '. ' ~ collection.description)|plain }}{% endblock %}
+{% block image %}{{ collection.cover_image|media if collection.cover_image }}{% endblock %}
 
 {% block content %}
 <div>

@@ -1,0 +1,12 @@
+{% extends 'base/dashboard/base.html' if current_user.is_authenticated else 'base/base.html' %}
+
+{% block title %}{{ title }} - کتابچ{% endblock %}
+{% block description %}{{ page.body|plain }}{% endblock %}
+
+{% block content %}
+<section class="w-full max-w-[48rem] mx-auto pt-6 m:pt-16 px-4 pb-16">
+    <h1 class="text-midnight font-bold text-h2 mb-2">{{ title }}</h1>
+    <p class="text-mid-grey text-sm mb-8">آخرین تغییر: {{ page.updated_at|jalali }}</p>
+    <div class="rich-text text-dark-grey leading-8">{{ page.body|safe }}</div>
+</section>
+{% endblock %}

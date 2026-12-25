@@ -1,6 +1,7 @@
 {% extends 'base/base.html' %}
 
 {% block title %}کتابچ - {{ category.name }}{% endblock %}
+{% block description %}خلاصهٔ کتاب‌های {{ category.name }}. {{ category.description|plain }}{% endblock %}
 
 {% block content %}
 <div>

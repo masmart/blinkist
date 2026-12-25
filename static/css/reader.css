@@ -31,12 +31,5 @@
 .turn .primary { background: #2ecf78; border-color: #2ecf78; color: #0b2436; font-weight: 700; }
 
 .mark-button { position: absolute; z-index: 4; padding: 10px 16px; border: 0; border-radius: 8px; background: #113149; color: #fff; cursor: pointer; transform: translateX(-50%); }
-.toast { position: fixed; z-index: 5; bottom: 96px; left: 50%; transform: translateX(-50%); margin: 0; padding: 10px 18px; border-radius: 8px; background: #113149; color: #fff; }
 
-.player { position: fixed; z-index: 3; inset: auto 0 0; display: flex; align-items: center; gap: 8px; padding: 12px 16px; background: #113149; color: #fff; }
-.player button { min-width: 44px; min-height: 44px; border: 0; border-radius: 22px; background: none; color: inherit; cursor: pointer; }
-.player button:hover { background: rgba(255, 255, 255, .12); }
-.player .play { background: #2ecf78; color: #0b2436; }
-.player input { flex: 1; min-width: 40px; accent-color: #2ecf78; }
-@media (max-width: 480px) { .player { flex-wrap: wrap; justify-content: center; } .player input { order: 5; flex-basis: 100%; } }
 .page h1:focus { outline: none; }

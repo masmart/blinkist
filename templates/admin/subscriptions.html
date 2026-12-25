@@ -5,6 +5,7 @@
 {% block content %}
 <p class="rounded bg-background-yellow text-midnight p-4 mb-6 text-sm">
     {% if subscription_required %}خواندن کتاب‌ها به اشتراک نیاز دارد.{% else %}قفل اشتراک خاموش است و همهٔ اعضا همه‌چیز را می‌خوانند. برای روشن کردن، <span dir="ltr">SUBSCRIPTION_REQUIRED=true</span> بگذارید.{% endif %}
+    {% if trial_days %}دورهٔ آزمایشی: {{ trial_days|fa }} روز.{% else %}دورهٔ آزمایشی خاموش است (<span dir="ltr">TRIAL_DAYS</span>).{% endif %}
     {% if gateway == 'test' %}درگاه آزمایشی فعال است.{% elif gateway %}درگاه پرداخت: {{ gateway }}.{% else %}درگاه پرداخت هنوز وصل نیست؛ فعلاً می‌توانید اشتراک را دستی بدهید.{% endif %}
 </p>
 <div class="grid m:grid-cols-2 gap-6 mb-8">
@@ -24,10 +25,27 @@
         <button class="rounded-md bg-midnight px-4 py-2 text-sm font-medium text-white hover:text-white">فعال کردن</button>
     </form>
 </div>
+<section class="bg-white p-6 shadow sm:rounded-lg mb-8">
+    <h2 class="font-bold mb-1">کدهای تخفیف</h2>
+    <p class="text-sm text-mid-grey mb-4">هر کاربر از هر کد یک بار می‌تواند استفاده کند.</p>
+    <form method="post" action="{{ url_for('admin_bp.coupon_add_view') }}" class="grid grid-cols-2 l:grid-cols-5 gap-3 items-end mb-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="block text-sm">کد<input name="code" required minlength="4" maxlength="40" pattern="[A-Za-z0-9_\-]+" dir="ltr" class="mt-1 block w-full rounded-md border-gray-300 text-sm focus:border-blue focus:ring-blue"></label>
+        <label class="block text-sm">درصد<input name="percent" type="number" required min="1" max="100" class="mt-1 block w-full rounded-md border-gray-300 text-sm focus:border-blue focus:ring-blue"></label>
+        <label class="block text-sm">سقف استفاده<input name="max-uses" type="number" min="1" placeholder="نامحدود" class="mt-1 block w-full rounded-md border-gray-300 text-sm focus:border-blue focus:ring-blue"></label>
+        <label class="block text-sm">مهلت (روز)<input name="days" type="number" min="1" max="3660" placeholder="بی‌مهلت" class="mt-1 block w-full rounded-md border-gray-300 text-sm focus:border-blue focus:ring-blue"></label>
+        <button class="rounded-md bg-midnight px-4 py-2 text-sm font-medium text-white hover:text-white">ساختن کد</button>
+    </form>
+    <ul class="divide-y divide-gray-200">
+        {% for item, uses in coupons %}
+        <li class="flex items-center justify-between gap-4 py-3"><span><bdi class="font-medium">{{ item.code }}</bdi><span class="block text-sm text-mid-grey">{{ item.percent|fa }}٪ · {{ uses|fa }}{% if item.max_uses %} از {{ item.max_uses|fa }}{% endif %} استفاده{% if item.expires_at %} · {{ 'تمام‌شده' if item.expires_at <= now else 'تا ' ~ item.expires_at|jalali }}{% endif %}</span></span>{% with kind='coupon' %}{% include 'components/admin_delete.html' %}{% endwith %}</li>
+        {% endfor %}
+    </ul>
+</section>
 <ul class="divide-y divide-gray-200 bg-white shadow sm:rounded-md mb-6">
     {% for item in items %}
     <li class="flex items-center justify-between gap-4 px-4 py-4">
-        <div class="min-w-0"><span class="block truncate font-medium text-midnight">{{ item.user.email }}</span><span class="block text-sm text-mid-grey">{{ item.starts_at|jalali }} تا {{ item.ends_at|jalali }} · {{ 'خرید' if item.order_id else 'دستی' }}</span></div>
+        <div class="min-w-0"><span class="block truncate font-medium text-midnight">{{ item.user.email }}</span><span class="block text-sm text-mid-grey">{{ item.starts_at|jalali }} تا {{ item.ends_at|jalali }} · {{ 'خرید' if item.order_id else ('آزمایشی' if item.is_trial else 'دستی') }}</span></div>
         {% if item.revoked_at %}<span class="text-sm text-mid-grey">لغوشده</span>
         {% elif item.ends_at <= now %}<span class="text-sm text-mid-grey">تمام‌شده</span>
         {% else %}<form method="post" action="{{ url_for('admin_bp.subscription_revoke_view', subscription_id=item.id) }}" data-confirm="اشتراک {{ item.user.email }} لغو شود؟"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="rounded bg-raspberry px-3 py-1.5 text-xs font-medium text-white">لغو</button></form>{% endif %}

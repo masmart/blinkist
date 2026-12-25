@@ -2,6 +2,7 @@ from flask import abort, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
 from config import login_manager
+from services.auth import AuthService
 from services.bookmarks import BookmarkService
 from services.books import book_service
 from services.library import library_service
@@ -45,6 +46,7 @@ def book_view(book_slug):
         progress=progress,
         score=rating.score if rating else 0,
         start_order=start,
+        unverified=AuthService.needs_verification(current_user),
         can_read=subscription_service.can_read(current_user, book.id),
         **context,
     )
@@ -55,7 +57,11 @@ def reader_view(book_slug, idea):
     book = _book_or_404(book_slug)
     guest = not current_user.is_authenticated
     if not subscription_service.can_read(current_user, book.id):
-        return login_manager.unauthorized() if guest else redirect(url_for('subscription_bp.plans_view'))
+        if guest:
+            return login_manager.unauthorized()
+        if AuthService.needs_verification(current_user):
+            return redirect(url_for('user_bp.verify_notice_view'))
+        return redirect(url_for('subscription_bp.plans_view'))
     ideas = book_service.ideas(book.id)
     position = next((index for index, item in enumerate(ideas) if item.order == idea), None)
     if position is None:
@@ -64,10 +70,12 @@ def reader_view(book_slug, idea):
     highlights, second = [], 0
     if not guest:
         # The last page counts as read only when the reader finishes the book.
-        entry = library_service.record(
-            current_user.id, book.id, current.order, round(position * 100 / len(ideas))
-        )
-        second = entry.audio_second
+        if 'X-Offline-Copy' not in request.headers:
+            # Saving a book for later is not reading it.
+            entry = library_service.record(
+                current_user.id, book.id, current.order, round(position * 100 / len(ideas))
+            )
+            second = entry.audio_second
         highlights = library_service.idea_highlights(current_user.id, current.id)
     previous = ideas[position - 1] if position else None
     following = ideas[position + 1] if position + 1 < len(ideas) else None
@@ -91,13 +99,35 @@ def reader_view(book_slug, idea):
         previous=previous,
         following=following,
         state={
+            'url': url_for('book_bp.reader_view', book_slug=book.slug, idea=current.order),
+            'book': {
+                'title': book.title, 'author': book.author_name, 'cover': cover_url(book.cover_image),
+                'position': url_for('book_bp.position_view', book_slug=book.slug),
+            },
             'idea': current.id, 'order': current.order, 'title': current.title,
             'audio': sound(current), 'second': second,
             'previous': neighbour(previous), 'following': neighbour(following),
             'highlights': [{'id': item.id, 'text': item.text} for item in highlights],
         },
-        media_info={'book': book.title, 'author': book.author_name, 'cover': cover_url(book.cover_image)},
     )
+
+
+@login_required
+def offline_view(book_slug):
+    """List what a browser must keep to open this book without a connection."""
+    book = _book_or_404(book_slug)
+    if not subscription_service.can_read(current_user, book.id):
+        abort(403)
+    ideas = book_service.ideas(book.id)
+    if not ideas:
+        abort(404)
+    audios = [book_service.audio_for(idea.id) for idea in ideas]
+    return jsonify({
+        'title': book.title, 'author': book.author_name,
+        'expires': subscription_service.offline_until(current_user).isoformat() + 'Z',
+        'pages': [url_for('book_bp.reader_view', book_slug=book.slug, idea=idea.order) for idea in ideas],
+        'media': list(dict.fromkeys(media_url(audio.file) for audio in audios if audio)),
+    })
 
 
 @login_required

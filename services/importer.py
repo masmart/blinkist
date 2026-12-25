@@ -1,0 +1,266 @@
+"""Bring books and their key ideas in from an Excel file.
+
+The file has a sheet of books and a sheet of ideas. A row with a known slug
+updates that book, and an empty cell leaves the stored value alone. The whole
+file is checked first; one wrong row means that nothing is saved.
+"""
+from datetime import datetime
+from io import BytesIO
+import re
+from zipfile import BadZipFile
+
+from markupsafe import escape
+from openpyxl import Workbook, load_workbook
+from openpyxl.styles import Font
+from openpyxl.utils.exceptions import InvalidFileException
+
+from models.Author import Authors
+from models.Book import Books, Ideas
+from models.Category import Categories
+from services.books import book_service
+from services.text import slugify
+from services.unit_of_work import transaction
+
+MAX_ROWS = 20000
+MAX_ERRORS = 50
+
+BOOK_SHEET, IDEA_SHEET = 'کتاب‌ها', 'ایده‌ها'
+BOOK_COLUMNS = {
+    'نشانی': 'slug', 'عنوان': 'title', 'عنوان اصلی': 'original_title', 'نویسنده': 'author',
+    'دسته‌بندی': 'category', 'زیرنویس': 'tagline', 'توضیحات': 'description', 'زمان مطالعه': 'read_time',
+    'بهترین جمله': 'best_quote', 'لینک خرید': 'purchase_url',
+}
+IDEA_COLUMNS = {
+    'نشانی کتاب': 'slug', 'شماره': 'order', 'عنوان ایده': 'title', 'متن': 'text', 'متن نمونه': 'sample_text',
+}
+SHORT = ('title', 'original_title', 'tagline', 'best_quote', 'purchase_url', 'author')
+REQUIRED = {
+    'title': 'عنوان', 'original_title': 'عنوان اصلی', 'author': 'نویسنده', 'category': 'دسته‌بندی',
+    'tagline': 'زیرنویس', 'description': 'توضیحات', 'read_time': 'زمان مطالعه',
+}
+GUIDE = (
+    'هر کتاب یک ردیف در برگهٔ «کتاب‌ها» و هر ایده یک ردیف در برگهٔ «ایده‌ها» است.',
+    '«نشانی» کتاب را از ایده‌ها به کتاب وصل می‌کند. فقط حرف، عدد و خط تیره.',
+    'اگر نشانی از قبل در سایت باشد، همان کتاب به‌روز می‌شود. خانهٔ خالی چیزی را عوض نمی‌کند.',
+    'برای کتاب تازه، همهٔ ستون‌ها جز «بهترین جمله» و «لینک خرید» لازم است.',
+    'شمارهٔ ۰ پیش‌گفتار است و ایده‌ها از ۱ شروع می‌شوند.',
+    'در متن، یک خط خالی پاراگراف تازه می‌سازد و خطی که با - شروع شود یک مورد فهرست است.',
+    'دسته‌بندی باید از قبل ساخته شده باشد. نویسنده اگر نباشد ساخته می‌شود.',
+    'کاور و صوت را بعد از ورود، از صفحهٔ هر کتاب اضافه کنید.',
+)
+
+
+def to_html(text):
+    """Turn plain text from a cell into safe paragraphs and lists."""
+    parts = []
+    for block in re.split(r'\n\s*\n', str(text).replace('\r\n', '\n').strip()):
+        paragraph, items = [], []
+
+        def close():
+            if paragraph:
+                parts.append('<p>' + '<br>'.join(paragraph) + '</p>')
+            if items:
+                parts.append('<ul>' + ''.join(f'<li>{item}</li>' for item in items) + '</ul>')
+            paragraph.clear()
+            items.clear()
+
+        for line in filter(None, (line.strip() for line in block.split('\n'))):
+            bullet = re.match(r'[-•*]\s+(.*)', line)
+            if (bullet and paragraph) or (not bullet and items):
+                close()
+            (items if bullet else paragraph).append(str(escape(bullet.group(1) if bullet else line)))
+        close()
+    return ''.join(parts)
+
+
+def _number(value):
+    """Read a whole number from a cell, in Latin or Persian digits."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, float):
+        return int(value) if value.is_integer() else None
+    try:
+        return int(str(value).strip())
+    except ValueError:
+        return None
+
+
+def _rows(workbook, name, columns, errors):
+    """Yield ``(row number, {field: value})`` without empty cells."""
+    if name not in workbook.sheetnames:
+        return
+    rows = workbook[name].iter_rows(values_only=True)
+    header = [str(cell or '').strip() for cell in next(rows, ())]
+    if next(iter(columns)) not in header:
+        errors.append(f'برگهٔ «{name}»: ستون «{next(iter(columns))}» پیدا نشد. از فایل قالب استفاده کنید.')
+        return
+    fields = [columns.get(title) for title in header]
+    for number, cells in enumerate(rows, start=2):
+        if number > MAX_ROWS:
+            errors.append(f'برگهٔ «{name}» بیش از {MAX_ROWS} ردیف دارد. فایل را چند بخش کنید.')
+            return
+        values = {
+            field: cell.strip() if isinstance(cell, str) else cell
+            for field, cell in zip(fields, cells) if field and cell is not None and str(cell).strip()
+        }
+        if values:
+            yield number, values
+
+
+def _read(stream):
+    errors = []
+    try:
+        workbook = load_workbook(stream, read_only=True, data_only=True)
+    except (BadZipFile, InvalidFileException, KeyError, ValueError, OSError):
+        return [], [], ['این فایل باز نشد. باید یک فایل اکسل با پسوند xlsx باشد.']
+    books = list(_rows(workbook, BOOK_SHEET, BOOK_COLUMNS, errors))
+    ideas = list(_rows(workbook, IDEA_SHEET, IDEA_COLUMNS, errors))
+    if not books and not ideas and not errors:
+        errors.append('هیچ ردیفی پیدا نشد. از فایل قالب استفاده کنید.')
+    return books, ideas, errors
+
+
+def run(stream, save):
+    """Check the file and, when ``save`` is true and it is clean, store it."""
+    book_rows, idea_rows, errors = _read(stream)
+    known = {book.slug: book for book in Books.query.all()}
+    categories = {category.name: category for category in Categories.active()}
+    report = {'new_books': 0, 'updated_books': 0, 'ideas': 0, 'saved': False, 'errors': errors}
+    seen = set()
+
+    for number, row in book_rows:
+        where = f'«{BOOK_SHEET}» ردیف {number}: '
+        slug = slugify(str(row.get('slug', '')))
+        row['slug'] = slug
+        if not slug:
+            errors.append(where + 'نشانی خالی یا نامعتبر است.')
+            continue
+        if slug in seen:
+            errors.append(where + f'نشانی «{slug}» تکراری است.')
+        seen.add(slug)
+        book = known.get(slug)
+        if book is not None and book.deleted_at is not None:
+            errors.append(where + f'کتاب «{slug}» قبلاً حذف شده است. نشانی دیگری بگذارید.')
+        if book is None:
+            missing = [label for field, label in REQUIRED.items() if field not in row]
+            if missing:
+                errors.append(where + 'برای کتاب تازه لازم است: ' + '، '.join(missing))
+        for field in SHORT:
+            if field in row:
+                row[field] = str(row[field])
+                if len(row[field]) > 255:
+                    errors.append(where + f'«{field}» بیش از ۲۵۵ نویسه است.')
+        if len(slug) > 255:
+            errors.append(where + 'نشانی بیش از ۲۵۵ نویسه است.')
+        if 'read_time' in row:
+            row['read_time'] = _number(row['read_time'])
+            if row['read_time'] is None or not 0 < row['read_time'] < 10000:
+                errors.append(where + 'زمان مطالعه باید عددی بزرگ‌تر از صفر باشد.')
+        if 'category' in row and str(row['category']) not in categories:
+            errors.append(where + f'دسته‌بندی «{row["category"]}» وجود ندارد.')
+        if 'purchase_url' in row and not row['purchase_url'].startswith(('http://', 'https://')):
+            errors.append(where + 'لینک خرید باید با http یا https شروع شود.')
+        report['updated_books' if book else 'new_books'] += 1
+
+    taken = {(idea.book_id, idea.order) for idea in Ideas.active()}
+    places = set()
+    for number, row in idea_rows:
+        where = f'«{IDEA_SHEET}» ردیف {number}: '
+        slug = row['slug'] = slugify(str(row.get('slug', '')))
+        row['order'] = order = _number(row.get('order'))
+        book = known.get(slug)
+        if slug not in seen and (book is None or book.deleted_at is not None):
+            errors.append(where + f'کتابی با نشانی «{slug}» پیدا نشد.')
+        if order is None or not 0 <= order < 1000:
+            errors.append(where + 'شماره باید عدد صفر یا بزرگ‌تر باشد.')
+        elif (slug, order) in places:
+            errors.append(where + f'شمارهٔ {order} برای «{slug}» تکراری است.')
+        places.add((slug, order))
+        if 'title' in row and len(str(row['title'])) > 255:
+            errors.append(where + 'عنوان بیش از ۲۵۵ نویسه است.')
+        if (book is None or (book.id, order) not in taken) and not ('title' in row and 'text' in row):
+            errors.append(where + 'برای ایدهٔ تازه، عنوان و متن لازم است.')
+        report['ideas'] += 1
+
+    if errors or not save:
+        return report
+    with transaction() as session, session.no_autoflush:
+        _store(session, book_rows, idea_rows, known, categories)
+    report['saved'] = True
+    return report
+
+
+def _store(session, book_rows, idea_rows, known, categories):
+    authors = {}
+    for author in Authors.active().order_by(Authors.id.desc()):
+        authors[author.name] = author
+    touched = set()
+    for _, row in book_rows:
+        book = known.get(row['slug'])
+        if book is None:
+            book = known[row['slug']] = Books(
+                slug=row['slug'], type='book', ideas=0, has_audio=False, published_at=datetime.utcnow()
+            )
+        for field in ('title', 'original_title', 'tagline', 'read_time', 'best_quote', 'purchase_url'):
+            if field in row:
+                setattr(book, field, row[field])
+        if 'tagline' in row:
+            book.tagline_html = row['tagline']
+        if 'description' in row:
+            book.description = to_html(row['description'])
+        if 'author' in row:
+            name = row['author']
+            if name not in authors:
+                authors[name] = Authors(name=name, original_name=name, bio='')
+            book.authors = [authors[name]]
+        if 'category' in row:
+            category = categories[str(row['category'])]
+            book.categories = [category] + [item for item in book.categories[1:] if item is not category]
+        session.add(book)
+        touched.add(book.slug)
+    session.flush()
+    ideas = {(idea.book_id, idea.order): idea for idea in Ideas.active()}
+    for _, row in idea_rows:
+        book = known[row['slug']]
+        idea = ideas.get((book.id, row['order'])) or Ideas(book_id=book.id, order=row['order'])
+        if 'title' in row:
+            idea.title = str(row['title'])
+        for field in ('text', 'sample_text'):
+            if field in row:
+                setattr(idea, field, to_html(row[field]))
+        session.add(idea)
+        touched.add(book.slug)
+    session.flush()
+    for slug in touched:
+        book_service.sync_counts(known[slug])
+
+
+def template(books=()):
+    """Build the Excel template, listing ``books`` that still need text."""
+    workbook = Workbook()
+    guide = workbook.active
+    guide.title = 'راهنما'
+    for line in GUIDE:
+        guide.append([line])
+    guide.column_dimensions['A'].width = 110
+    for name, columns in ((BOOK_SHEET, BOOK_COLUMNS), (IDEA_SHEET, IDEA_COLUMNS)):
+        sheet = workbook.create_sheet(name)
+        sheet.append(list(columns))
+        sheet.freeze_panes = 'A2'
+        for cell in sheet[1]:
+            cell.font = Font(bold=True)
+            sheet.column_dimensions[cell.column_letter].width = 26
+    for book in books:
+        workbook[BOOK_SHEET].append([book.slug, book.title])
+        workbook[IDEA_SHEET].append([book.slug, 0])
+    for sheet in workbook:
+        sheet.sheet_view.rightToLeft = True
+        # A title that begins with "=" must stay text, not become a formula.
+        for row in sheet.iter_rows(min_row=2):
+            for cell in row:
+                if cell.data_type == 'f':
+                    cell.data_type = 's'
+    output = BytesIO()
+    workbook.save(output)
+    output.seek(0)
+    return output

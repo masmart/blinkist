@@ -108,7 +108,18 @@ class StorageService:
         return Objects.active().filter_by(object_name=object_name).first()
 
     def signed_url(self, stored):
-        return self.client.presigned_get_object(stored.bucket, stored.object_name, expires=URL_LIFETIME)
+        client = self.client
+        if current_app.config['MINIO_PUBLIC_ENDPOINT'] and isinstance(client, Minio):
+            # The signature covers the host name, so sign for the public one.
+            # Naming the region keeps this from calling the server.
+            client = Minio(
+                current_app.config['MINIO_PUBLIC_ENDPOINT'],
+                access_key=current_app.config['MINIO_ACCESS_KEY'],
+                secret_key=current_app.config['MINIO_SECRET_KEY'],
+                secure=current_app.config['MINIO_PUBLIC_SECURE'],
+                region=current_app.config['MINIO_REGION'],
+            )
+        return client.presigned_get_object(stored.bucket, stored.object_name, expires=URL_LIFETIME)
 
     @staticmethod
     def audio_book_id(object_name):
