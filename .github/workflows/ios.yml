@@ -40,6 +40,7 @@ jobs:
           failed=0
           for device in iPhone iPad; do
             id=$(python3 Tools/pick_simulator.py "$device")
+            xcrun simctl bootstatus "$id" -b
             xcodebuild "${build[@]}" -destination "id=$id" -parallel-testing-enabled NO \
               -resultBundlePath "$RUNNER_TEMP/$device.xcresult" test-without-building || failed=1
             xcrun simctl shutdown "$id" || true
@@ -69,6 +70,7 @@ jobs:
             echo "@@@ $(basename "$(dirname "$f")")-$(basename "${f%.png}")"; base64 -b 4000 -i "${f%.png}.jpg"; rm "${f%.png}.jpg"
           done
           echo "@@@ end"
+          grep -vE '" (200|201|204|206|302) ' shots/server.log | tail -40; tail -15 shots/server.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:

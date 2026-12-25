@@ -1,4 +1,7 @@
 import Foundation
+import OSLog
+
+private let log = Logger(subsystem: "app.ketabch.ios", category: "server")
 
 struct ServerError: LocalizedError, Decodable {
     var code: String
@@ -82,7 +85,8 @@ final class Server {
             (data, response) = try await connection.data(for: request)
         } catch let error as URLError where error.code == .cancelled {
             throw CancellationError()
-        } catch is URLError {
+        } catch let error as URLError {
+            log.error("\(method) \(path): \(error.localizedDescription)")
             throw ServerError.offline
         }
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
