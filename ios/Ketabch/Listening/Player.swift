@@ -69,7 +69,7 @@ final class Player {
 
     // Controls ----------------------------------------------------------------
 
-    func play(_ content: Content, order: Int, from second: Double = 0) {
+    func play(_ content: BookContent, order: Int, from second: Double = 0) {
         if isPlaying { report() }
         if book?.slug != content.book.slug {
             artwork = nil

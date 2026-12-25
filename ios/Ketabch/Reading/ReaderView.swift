@@ -54,7 +54,7 @@ struct ReaderView: View {
 }
 
 private struct ReaderPages: View {
-    let content: Content
+    let content: BookContent
     let request: ReadingRequest
 
     @Environment(Session.self) private var session

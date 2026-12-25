@@ -137,7 +137,7 @@ struct BookHighlights: Codable, Identifiable {
 }
 
 /// The full text of a book, as the server sends it and as it is kept offline.
-struct Content: Codable {
+struct BookContent: Codable {
     var book: Book
     var expires: Date?
     var ideas: [Idea]

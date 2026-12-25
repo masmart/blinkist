@@ -13,7 +13,7 @@ final class Shelf {
         var date: Date
     }
 
-    private(set) var copies: [String: Content] = [:]
+    private(set) var copies: [String: BookContent] = [:]
     /// The part of each running download that is done, from 0 to 1.
     private(set) var downloads: [String: Double] = [:]
 
@@ -29,7 +29,7 @@ final class Shelf {
         prepareFolder()
         reports = read("reports.json") ?? [:]
         for name in (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [] {
-            guard let content: Content = read("\(name)/content.json") else { continue }
+            guard let content: BookContent = read("\(name)/content.json") else { continue }
             if Self.isValid(content) { copies[content.book.slug] = content } else { delete(content.book.slug) }
         }
     }
@@ -37,10 +37,10 @@ final class Shelf {
     // Reading -----------------------------------------------------------------
 
     /// The newest text the server has, or the copy on this device.
-    func content(_ slug: String) async throws -> Content {
+    func content(_ slug: String) async throws -> BookContent {
         let copy = copy(slug)
         do {
-            var fresh: Content = try await server.get("books/\(slug)/content", timeout: copy == nil ? 20 : 5)
+            var fresh: BookContent = try await server.get("books/\(slug)/content", timeout: copy == nil ? 20 : 5)
             if copies[slug] != nil, fresh.expires != nil {
                 copies[slug] = fresh
                 write(fresh, to: "\(slug)/content.json")
@@ -58,7 +58,7 @@ final class Shelf {
         }
     }
 
-    func copy(_ slug: String) -> Content? {
+    func copy(_ slug: String) -> BookContent? {
         guard let content = copies[slug] else { return nil }
         guard Self.isValid(content) else { remove(slug); return nil }
         return content
@@ -93,7 +93,7 @@ final class Shelf {
     }
 
     private func fetch(_ slug: String) async throws {
-        let content: Content = try await server.get("books/\(slug)/content")
+        let content: BookContent = try await server.get("books/\(slug)/content")
         guard content.expires != nil else { throw ServerError(code: "signed_out", message: "برای ذخیرهٔ کتاب وارد حساب خود شوید.") }
         try FileManager.default.createDirectory(at: folder.appending(path: slug), withIntermediateDirectories: true)
         if let cover = content.book.cover { _ = await ImageStore.shared.image(cover) }
@@ -190,7 +190,7 @@ final class Shelf {
 
     // Files -------------------------------------------------------------------
 
-    static func isValid(_ content: Content) -> Bool {
+    static func isValid(_ content: BookContent) -> Bool {
         content.expires.map { $0 > .now } ?? false
     }
 
