@@ -1,0 +1,4 @@
+// نشانی سایت. اگر دامنه عوض شد، فقط همین خط آخر را تغییر دهید.
+// The site's address. "//" starts a comment here, hence $(SLASH).
+SLASH = /
+SERVER_URL = https:$(SLASH)/45-140-229-243.nip.io

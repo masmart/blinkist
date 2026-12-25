@@ -54,6 +54,7 @@ def register_blueprints(app):
     from routes.user_bp import user_bp
     from routes.dashboard_bp import dashboard_bp
     from routes.api_bp import api_bp
+    from routes.app_bp import app_bp
     from routes.upload_bp import upload_bp
     from routes.site_bp import site_bp
     from routes.subscription_bp import subscription_bp
@@ -69,6 +70,7 @@ def register_blueprints(app):
         (user_bp, '/user'),
         (dashboard_bp, '/dashboard'),
         (api_bp, '/api'),
+        (app_bp, '/api/v1'),
         (upload_bp, '/upload'),
         (subscription_bp, '/subscription'),
         (site_bp, None),
@@ -77,6 +79,8 @@ def register_blueprints(app):
         app.register_blueprint(blueprint, url_prefix=prefix)
     # Payment gateways post back without our CSRF token.
     csrf.exempt(callback_view)
+    # The app signs in with a token and its views ignore cookies.
+    csrf.exempt(app_bp)
 
 
 def register_routes(app):
@@ -161,7 +165,7 @@ def register_error_pages(app):
         def handler(_error):
             title, text = messages[code]
             if request.path.startswith('/api/') or request.is_json:
-                return {'status': 'error', 'message': title}, code
+                return {'status': 'error', 'code': 'not_found' if code == 404 else 'failed', 'message': title}, code
             home = 'dashboard_bp.dashboard_view' if code != 500 and current_user.is_authenticated else 'main'
             return render_template('views/error.html', title=title, text=text, home=home), code
         return handler
