@@ -58,7 +58,6 @@ final class WalkThrough: XCTestCase {
         email.typeText("reader\(Int.random(in: 0...999_999))@example.com")
         let password = app.secureTextFields["password"]
         password.tap()
-        if app.buttons["Not Now"].exists { app.buttons["Not Now"].tap() }
         password.typeText("a-long-password")
         app.buttons["send"].tap()
 
@@ -68,7 +67,7 @@ final class WalkThrough: XCTestCase {
 
         // The trial opens every book.
         find(app.buttons["شروع ۷ روز رایگان"]).tap()
-        find(app.staticTexts["فعال تا"])
+        find(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'فعال تا'")).firstMatch)
         shot("04-account")
 
         open("جستجو")
@@ -76,7 +75,7 @@ final class WalkThrough: XCTestCase {
         let search = find(app.searchFields.firstMatch)
         search.tap()
         search.typeText("قدم")
-        let result = find(app.buttons.containing(NSPredicate(format: "label CONTAINS 'قدم‌های کوچک'")).firstMatch)
+        let result = find(app.buttons.matching(NSPredicate(format: "label CONTAINS 'قدم‌های کوچک'")).firstMatch)
         shot("06-results")
         result.tap()
         find(app.buttons["read"])

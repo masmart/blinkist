@@ -15,6 +15,14 @@ struct SignInView: View {
 
     private enum Field { case email, password }
 
+    private var kind: UITextContentType? {
+        #if DEBUG
+        // The suggestion of a strong password hides the field from UI tests.
+        if CommandLine.arguments.contains("-reset") { return nil }
+        #endif
+        return isNew ? .newPassword : .password
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -36,7 +44,7 @@ struct SignInView: View {
                         .modifier(FieldLook())
                         .accessibilityIdentifier("email")
                     SecureField(isNew ? "رمز عبور، حداقل ۸ نویسه" : "رمز عبور", text: $password)
-                        .textContentType(isNew ? .newPassword : .password)
+                        .textContentType(kind)
                         .focused($focus, equals: .password)
                         .submitLabel(.go)
                         .onSubmit(send)
