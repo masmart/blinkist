@@ -4,6 +4,7 @@ struct AccountView: View {
     @Environment(Session.self) private var session
     @Environment(Router.self) private var router
     @Environment(Shelf.self) private var shelf
+    @Environment(Reminder.self) private var reminder
     @State private var name = ""
     @State private var problem: String?
     @State private var asksToSignOut = false
@@ -12,6 +13,15 @@ struct AccountView: View {
     var body: some View {
         Form {
             if let user = session.user { member(user) } else { guest }
+            Section {
+                Toggle(isOn: Binding { reminder.isOn } set: { on in
+                    if on {
+                        Task { if !(await reminder.turnOn()) { problem = Reminder.refused } }
+                    } else {
+                        reminder.turnOff()
+                    }
+                }) { Label("یادآوری کتاب رایگان، هر روز ساعت ۹", systemImage: "bell") }
+            }
             Section("کتابچ") {
                 Link(destination: session.server.site.appending(path: "terms")) { Label("قوانین استفاده", systemImage: "doc.text") }
                 Link(destination: session.server.site.appending(path: "privacy")) { Label("حریم خصوصی", systemImage: "hand.raised") }

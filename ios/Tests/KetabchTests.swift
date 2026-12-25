@@ -159,3 +159,65 @@ final class ShelfTests: XCTestCase {
         XCTAssertTrue(ended)
     }
 }
+
+@MainActor
+final class TastesTests: XCTestCase {
+    private func category(_ id: Int, _ key: String) -> Ketabch.Category {
+        Ketabch.Category(id: id, name: key, slug: key, key: key)
+    }
+
+    private func storage() -> UserDefaults { UserDefaults(suiteName: UUID().uuidString)! }
+
+    func testEveryCategoryOfTheSiteHasAnArea() {
+        let names = [
+            "Economics", "Nature & the Environment", "Creativity", "Management & Leadership", "Marketing & Sales", "Productivity",
+            "Motivation & Inspiration", "Personal Development", "Biography & Memoir", "Sex & Relationships", "Corporate Culture",
+            "Education", "Health & Nutrition", "Science", "Career & Success", "Religion & Spirituality", "Communication Skills",
+            "Mindfulness & Happiness", "Entrepreneurship", "Money & Investments", "Parenting", "Philosophy",
+        ]
+        for name in names {
+            XCTAssertTrue(Area.allCases.contains { $0.holds(category(1, name)) }, name)
+        }
+    }
+
+    func testAnswersSurviveARestartAndNarrowTheCategories() {
+        let storage = storage(), all = [category(1, "Science"), category(2, "Money & Investments")]
+        let tastes = Tastes(storage: storage)
+        XCTAssertEqual(tastes.suited(all).count, 2)
+        tastes.goals = [.world]
+        tastes.suggestAreas()
+        XCTAssertEqual(tastes.suited(all).map(\.id), [1])
+        tastes.categories = [1]
+        tastes.liked = ["a"]
+        let again = Tastes(storage: storage)
+        XCTAssertEqual(again.areas, [.science, .culture])
+        XCTAssertEqual(again.categories, [1])
+        XCTAssertEqual(again.liked, ["a"])
+    }
+
+    func testAnswersMoveToTheAccount() async throws {
+        let storage = storage(), server = FakeSite.server()
+        storage.set(true, forKey: "installed")
+        let session = Session(server: server, storage: storage), tastes = Tastes(storage: storage)
+        tastes.categories = [1]
+        tastes.liked = ["a", "gone"]
+        await tastes.send(to: session)
+        XCTAssertTrue(FakeSite.requests.isEmpty, "A guest has nowhere to send them")
+
+        FakeSite.answer = { request in
+            switch request.url!.lastPathComponent {
+            case "login":
+                (200, #"{"token":"t","user":{"email":"a@b.c","name":"","needs_verification":false,"subscription_required":false,"access_until":null,"trial_days":0,"can_read_all":true}}"#)
+            case "interests": (200, #"{"categories":[],"topics":[]}"#)
+            case "library": (200, #"{"reading":[],"saved":[],"finished":[]}"#)
+            default: request.url!.path().contains("gone") ? (404, #"{"code":"not_found","message":"x"}"#) : (204, "")
+            }
+        }
+        try await session.signIn(email: "a@b.c", password: "x")
+        await tastes.send(to: session)
+        XCTAssertTrue(tastes.isEmpty)
+        XCTAssertTrue(FakeSite.requests.contains("PUT /api/v1/me/interests"))
+        XCTAssertTrue(FakeSite.requests.contains("PUT /api/v1/books/a/saved"))
+        session.signOut()
+    }
+}

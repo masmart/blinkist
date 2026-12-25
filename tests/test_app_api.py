@@ -118,7 +118,10 @@ def test_paywall(app, guest, phone):
     assert phone('GET', f'/books/{paid}/content').json['code'] == 'subscription'
     assert phone('PUT', f'/books/{paid}/progress', {'order': 0, 'second': 0}).status_code == 403
     assert not phone('GET', f'/books/{paid}').json['can_read']
+    assert guest('GET', '/home').json['trial_days'] == 0
     app.config['TRIAL_DAYS'] = 3
+    assert guest('GET', '/home').json['trial_days'] == 3
+    assert phone('GET', '/home').json['trial_days'] == 0
     assert phone('GET', '/me').json['trial_days'] == 3
     assert phone('POST', '/me/trial').json['can_read_all']
     assert phone('GET', f'/books/{paid}/content').status_code == 200

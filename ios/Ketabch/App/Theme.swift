@@ -10,6 +10,23 @@ extension Color {
     })
 }
 
+extension Color {
+    private static func pair(_ light: UInt32, _ dark: UInt32) -> Color {
+        Color(UIColor {
+            let value = $0.userInterfaceStyle == .dark ? dark : light
+            return UIColor(red: CGFloat(value >> 16 & 0xFF) / 255, green: CGFloat(value >> 8 & 0xFF) / 255, blue: CGFloat(value & 0xFF) / 255, alpha: 1)
+        })
+    }
+
+    /// Titles and the text of quiet buttons.
+    static let ink = pair(0x113149, 0xEAF1F5)
+    /// A button that cannot be pressed yet.
+    static let resting = pair(0xBAC8CE, 0x33424D)
+    static let mint = pair(0xDFF7E7, 0x1D3B2C)
+    static let sky = pair(0xD8E8FD, 0x1B3350)
+    static let sand = pair(0xFCF1DA, 0x3A3222)
+}
+
 /// The one main action on a screen.
 struct MainButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
@@ -17,11 +34,11 @@ struct MainButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.headline)
-            .foregroundStyle(Color.navy)
+            .foregroundStyle(isEnabled ? Color.navy : Color.ink.opacity(0.7))
             .padding(.horizontal, 20)
-            .frame(maxWidth: .infinity, minHeight: 50)
-            .background(Color.leaf, in: .rect(cornerRadius: 14))
-            .opacity(isEnabled ? (configuration.isPressed ? 0.7 : 1) : 0.45)
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .background(isEnabled ? Color.leaf : Color.resting, in: .rect(cornerRadius: 6))
+            .opacity(configuration.isPressed ? 0.7 : 1)
             .hoverEffect()
     }
 }
@@ -32,12 +49,50 @@ struct SecondButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.headline)
-            .foregroundStyle(Color.accentColor)
+            .foregroundStyle(Color.ink)
             .padding(.horizontal, 20)
-            .frame(maxWidth: .infinity, minHeight: 50)
-            .background(Color.card, in: .rect(cornerRadius: 14))
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .background(Color.card, in: .rect(cornerRadius: 6))
             .opacity(isEnabled ? (configuration.isPressed ? 0.7 : 1) : 0.45)
             .hoverEffect()
+    }
+}
+
+/// A soft colour that goes with a cover.
+@MainActor
+enum Tint {
+    /// Before the picture is here, or when there is none: from the title.
+    static func start(_ title: String) -> Color {
+        soft(UIColor(hue: Cover.hue(title), saturation: 0.55, brightness: 0.75, alpha: 1))
+    }
+
+    static func of(_ book: Book) async -> Color {
+        guard let address = book.cover, let average = await ImageStore.shared.average(address) else { return start(book.title) }
+        return soft(average)
+    }
+
+    private static func soft(_ color: UIColor) -> Color {
+        Color(UIColor {
+            var (red, green, blue, alpha): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
+            color.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+            // Towards white by day and towards black by night, so that text stays readable.
+            let isDark = $0.userInterfaceStyle == .dark
+            let mix = { (value: CGFloat) in isDark ? value * 0.38 : value * 0.35 + 0.65 }
+            return UIColor(red: mix(red), green: mix(green), blue: mix(blue), alpha: 1)
+        })
+    }
+}
+
+/// A cover on a panel of its own colour.
+struct TintedPanel<Content: View>: View {
+    let book: Book
+    @ViewBuilder let content: () -> Content
+    @State private var tint: Color?
+
+    var body: some View {
+        content()
+            .background(tint ?? Tint.start(book.title), in: .rect(cornerRadius: 10))
+            .task(id: book.cover) { tint = await Tint.of(book) }
     }
 }
 
@@ -50,9 +105,12 @@ struct Cover: View {
     init(_ book: Book) { (address, title) = (book.cover, book.title) }
     init(address: URL?, title: String) { (self.address, self.title) = (address, title) }
 
+    nonisolated static func hue(_ title: String) -> Double {
+        Double(title.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0xFFFF } % 360) / 360
+    }
+
     private var colors: [Color] {
-        let sum = title.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0xFFFF }
-        let hue = Double(sum % 360) / 360
+        let hue = Self.hue(title)
         return [Color(hue: hue, saturation: 0.45, brightness: 0.55), Color(hue: hue, saturation: 0.6, brightness: 0.32)]
     }
 
@@ -77,7 +135,7 @@ struct Cover: View {
                     }
                 }
             }
-            .clipShape(.rect(cornerRadius: 12))
+            .clipShape(.rect(cornerRadius: 8))
             .accessibilityHidden(true)
             .task(id: address) {
                 image = nil

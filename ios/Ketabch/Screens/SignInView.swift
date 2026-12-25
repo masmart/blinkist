@@ -2,10 +2,12 @@ import SwiftUI
 
 struct SignInView: View {
     @Environment(Session.self) private var session
+    @Environment(Tastes.self) private var tastes
     @Environment(\.dismiss) private var dismiss
-    @State private var isNew = false
+    @State private var isNew: Bool
     @State private var email = ""
     @State private var password = ""
+    @State private var showsPassword = false
     @State private var problem: String?
     @State private var isBusy = false
     @State private var asksInterests = false
@@ -14,6 +16,8 @@ struct SignInView: View {
     @FocusState private var focus: Field?
 
     private enum Field { case email, password }
+
+    init(isNew: Bool = false) { _isNew = State(initialValue: isNew) }
 
     private var kind: UITextContentType? {
         #if DEBUG
@@ -26,55 +30,78 @@ struct SignInView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 18) {
-                    Picker("", selection: $isNew) {
-                        Text("ورود").tag(false)
-                        Text("ثبت‌نام").tag(true)
+                VStack(alignment: .leading, spacing: 20) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(isNew ? "حساب خود را بسازید" : "ورود").font(.title.bold()).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
+                        if isNew { Text("با حساب کتابچ، جای خواندن و شنیدنتان هیچ‌وقت گم نمی‌شود.") }
                     }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    TextField("ایمیل", text: $email)
-                        .keyboardType(.emailAddress)
-                        .textContentType(.username)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .focused($focus, equals: .email)
-                        .submitLabel(.next)
-                        .onSubmit { focus = .password }
-                        .modifier(FieldLook())
-                        .accessibilityIdentifier("email")
-                    SecureField(isNew ? "رمز عبور، حداقل ۸ نویسه" : "رمز عبور", text: $password)
-                        .textContentType(kind)
-                        .focused($focus, equals: .password)
-                        .submitLabel(.go)
-                        .onSubmit(send)
-                        .modifier(FieldLook())
-                        .accessibilityIdentifier("password")
+                    field("ایمیل") {
+                        TextField("", text: $email)
+                            .keyboardType(.emailAddress)
+                            .textContentType(.username)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .focused($focus, equals: .email)
+                            .submitLabel(.next)
+                            .onSubmit { focus = .password }
+                            .environment(\.layoutDirection, .leftToRight)
+                            .accessibilityLabel("ایمیل")
+                            .accessibilityIdentifier("email")
+                    }
+                    field(isNew ? "رمز عبور، حداقل ۸ نویسه" : "رمز عبور") {
+                        HStack {
+                            Group {
+                                if showsPassword { TextField("", text: $password) } else { SecureField("", text: $password) }
+                            }
+                            .textContentType(kind)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .focused($focus, equals: .password)
+                            .submitLabel(.go)
+                            .onSubmit(send)
+                            .environment(\.layoutDirection, .leftToRight)
+                            .accessibilityLabel("رمز عبور")
+                            .accessibilityIdentifier("password")
+                            Button(showsPassword ? "پنهان" : "نمایش") { showsPassword.toggle() }
+                                .font(.subheadline).foregroundStyle(.secondary).buttonStyle(.plain)
+                        }
+                    }
                     if let problem {
                         Label(problem, systemImage: "exclamationmark.circle").font(.subheadline).foregroundStyle(.red)
-                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     Button(action: send) {
-                        if isBusy { ProgressView() } else { Text(isNew ? "ساختن حساب" : "ورود به حساب") }
+                        if isBusy { ProgressView() } else { Text(isNew ? "ساختن حساب" : "ورود با ایمیل") }
                     }
                     .buttonStyle(MainButtonStyle())
                     .disabled(isBusy || !email.contains("@") || password.count < (isNew ? 8 : 1))
                     .accessibilityIdentifier("send")
-                    if isNew {
-                        Text("با ساختن حساب، [قوانین استفاده](\(session.server.site.absoluteString)/terms) و [حریم خصوصی](\(session.server.site.absoluteString)/privacy) را می‌پذیرید.")
-                            .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
-                    } else {
-                        Button("رمز را فراموش کرده‌ام") { asksReset = true }.font(.subheadline)
+                    VStack(spacing: 18) {
+                        if isNew {
+                            Text("با ساختن حساب، [قوانین استفاده](\(session.server.site.absoluteString)/terms) و [حریم خصوصی](\(session.server.site.absoluteString)/privacy) را می‌پذیرید.")
+                                .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                        } else {
+                            Button("رمز را فراموش کرده‌اید؟") { asksReset = true }.font(.subheadline.bold()).foregroundStyle(Color.ink)
+                        }
+                        Button(isNew ? "حساب دارید؟ وارد شوید" : "حساب ندارید؟ ثبت‌نام کنید") { isNew.toggle() }
+                            .font(.subheadline)
+                            .accessibilityIdentifier("switch")
                     }
+                    .frame(maxWidth: .infinity)
                 }
                 .padding(24)
-                .frame(maxWidth: 460)
+                .frame(maxWidth: 480)
                 .frame(maxWidth: .infinity)
             }
-            .navigationTitle(isNew ? "ثبت‌نام" : "ورود")
+            .background(Color.page)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("بستن") { dismiss() } } }
-            .navigationDestination(isPresented: $asksInterests) { InterestsView(isFirst: true).navigationBarBackButtonHidden() }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel("بستن")
+                }
+            }
+            .navigationDestination(isPresented: $asksInterests) {
+                InterestsView(isFirst: true) { dismiss() }.navigationBarBackButtonHidden()
+            }
             .alert("بازیابی رمز", isPresented: $asksReset) {
                 TextField("ایمیل", text: $email).keyboardType(.emailAddress).textInputAutocapitalization(.never)
                 Button("فرستادن پیوند") { reset() }
@@ -92,6 +119,16 @@ struct SignInView: View {
         .interactiveDismissDisabled(isBusy)
     }
 
+    private func field(_ title: String, @ViewBuilder content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink).accessibilityHidden(true)
+            content()
+                .padding(.horizontal, 14)
+                .frame(minHeight: 54)
+                .overlay { RoundedRectangle(cornerRadius: 4).stroke(Color.resting, lineWidth: 1.5) }
+        }
+    }
+
     private func send() {
         guard !isBusy else { return }
         isBusy = true
@@ -102,7 +139,8 @@ struct SignInView: View {
                 if isNew {
                     try await session.register(email: email, password: password)
                     focus = nil
-                    asksInterests = true
+                    // Whoever answered the welcome's questions is not asked twice.
+                    if tastes.isEmpty { asksInterests = true } else { dismiss() }
                 } else {
                     try await session.signIn(email: email, password: password)
                     dismiss()
@@ -121,20 +159,11 @@ struct SignInView: View {
     }
 }
 
-private struct FieldLook: ViewModifier {
-    func body(content: Content) -> some View {
-        content
-            .padding(.horizontal, 14)
-            .frame(minHeight: 50)
-            .background(Color.card, in: .rect(cornerRadius: 12))
-    }
-}
-
 struct InterestsView: View {
     /// True right after signing up, when it can be skipped.
     let isFirst: Bool
+    let close: () -> Void
     @Environment(Session.self) private var session
-    @Environment(Router.self) private var router
     @State private var categories: Set<Int>?
     @State private var topics: Set<Int>?
     @State private var problem: String?
@@ -168,7 +197,7 @@ struct InterestsView: View {
         }
         .navigationTitle("به چه چیزهایی علاقه دارید؟")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .cancellationAction) { Button(isFirst ? "بعداً" : "بستن") { router.sheet = nil } } }
+        .toolbar { ToolbarItem(placement: .cancellationAction) { Button(isFirst ? "بعداً" : "بستن") { close() } } }
         .alert($problem)
     }
 
@@ -196,7 +225,7 @@ struct InterestsView: View {
                     "topics": Array(topics ?? Set(all.topics.filter { $0.chosen == true }.map(\.id))),
                 ])
                 session.changed()
-                router.sheet = nil
+                close()
             } catch { problem = error.localizedDescription }
         }
     }

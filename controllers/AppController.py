@@ -344,6 +344,7 @@ def home():
         'collections': [
             _collection(item) for item in Collections.active().order_by(Collections.created_at.desc()).limit(20)
         ],
+        'trial_days': current_app.config['TRIAL_DAYS'] if subscription_service.required() and not signed_in else 0,
     })
 
 

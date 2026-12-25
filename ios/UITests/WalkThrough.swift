@@ -3,6 +3,7 @@ import XCTest
 /// Uses the app as a new reader would, against `Tools/demo_server.py`.
 final class WalkThrough: XCTestCase {
     private var app: XCUIApplication!
+    private let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
 
     override func setUp() {
         continueAfterFailure = false
@@ -46,15 +47,44 @@ final class WalkThrough: XCTestCase {
         XCUIDevice.shared.orientation = isPad ? .landscapeLeft : .portrait
         app.launch()
 
-        // A guest sees the shop window and today's free book.
-        find(app.buttons["daily"])
-        shot("01-home-guest")
+        // The welcome: what the app is, then four questions.
+        find(app.buttons["start"])
+        shot("01-start")
+        app.buttons["start"].tap()
+        find(app.buttons["tell"])
+        shot("02-moment")
+        for number in 1...3 {
+            app.swipeRight()
+            shot("02-moment-\(number)")
+        }
+        app.buttons["tell"].tap()
+        XCTAssertFalse(find(app.buttons["continue"]).isEnabled)
+        app.buttons["ساختن عادت‌های بهتر"].tap()
+        shot("03-goals")
+        app.buttons["continue"].tap()
+        find(app.staticTexts["۱۵ دقیقه در روز"])
+        shot("03-promise")
+        app.buttons["continue"].tap()
+        let area = find(app.buttons["سلامت و آرامش"])
+        XCTAssertTrue(area.isSelected, "The goal suggests this")
+        shot("03-areas")
+        app.buttons["continue"].tap()
+        find(app.buttons["روان‌شناسی"]).tap()
+        shot("03-categories")
+        app.buttons["continue"].tap()
+        let allow = system.buttons["Allow"]
+        if allow.waitForExistence(timeout: 15) { allow.tap() }
+        find(app.buttons["like"])
+        shot("03-books")
+        app.buttons["like"].tap()
+        Thread.sleep(forTimeInterval: 1)
+        if app.buttons["skip"].exists { app.buttons["skip"].tap() }
+        find(app.buttons["journey-sign-up"])
+        shot("03-journey")
+        app.buttons["journey-sign-up"].tap()
 
-        open("حساب")
-        find(app.buttons["open-sign-in"]).tap()
-        find(app.buttons["ثبت‌نام"]).tap()
-        shot("02-sign-up")
         let email = find(app.textFields["email"])
+        shot("04-sign-up")
         email.tap()
         email.typeText("reader\(Int.random(in: 0...999_999))@example.com")
         let password = app.secureTextFields["password"]
@@ -63,23 +93,33 @@ final class WalkThrough: XCTestCase {
         app.buttons["send"].tap()
 
         // iOS offers to keep the password, at a moment of its own choosing.
-        let habit = find(app.buttons["عادت"]), system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        for _ in 1...6 where !habit.isSelected {
+        let gift = app.buttons["gift"]
+        for _ in 1...10 where !(gift.exists && gift.isHittable) {
             for place in [app!, system] {
                 let later = place.buttons["Not Now"].firstMatch
                 if later.waitForExistence(timeout: 2) { later.tap() }
             }
-            if habit.isHittable { habit.tap() }
-            Thread.sleep(forTimeInterval: 1)
         }
-        XCTAssertTrue(habit.isSelected)
-        shot("03-interests")
-        app.buttons["ذخیره"].tap()
+        find(app.buttons["daily"])
+        shot("04-home-member")
 
         // The trial opens every book.
-        find(app.buttons["trial"]).tap()
+        find(gift).tap()
+        find(app.buttons["trial"])
+        shot("04-trial")
+        app.buttons["trial"].tap()
+        XCTAssertTrue(gift.waitForNonExistence(timeout: 30))
+
+        if isPad { open("حساب") } else { find(app.buttons["settings"]).tap() }
         find(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'فعال تا'")).firstMatch)
         shot("04-account")
+        if !isPad { app.navigationBars.buttons.firstMatch.tap() }
+
+        open("کوتاه")
+        find(app.buttons["short"].firstMatch)
+        shot("05-short")
+        app.swipeUp()
+        shot("05-short-next")
 
         open("جستجو")
         shot("05-search")
@@ -91,6 +131,12 @@ final class WalkThrough: XCTestCase {
         result.tap()
         find(app.buttons["read"])
         shot("07-book")
+
+        app.swipeUp()
+        shot("07-book-scrolled")
+        XCTAssertTrue(app.buttons["read"].isHittable, "The main button stays in reach")
+        app.buttons["فهرست"].firstMatch.tap()
+        shot("07-book-outline")
 
         app.buttons["دانلود برای مطالعهٔ آفلاین"].tap()
         find(app.buttons["حذف از دستگاه"], 30)
@@ -128,6 +174,10 @@ final class WalkThrough: XCTestCase {
 
         open("کتابخانه")
         shot("12-library")
+        // The book liked in the welcome came along.
+        app.buttons["ذخیره‌شده"].tap()
+        find(app.buttons["برداشتن از کتابخانه"].firstMatch)
+        shot("12-saved")
         // On a phone the row of parts is wider than the screen.
         if !app.buttons["هایلایت‌ها"].isHittable { app.buttons["تمام‌شده"].swipeRight() }
         app.buttons["هایلایت‌ها"].tap()
@@ -149,9 +199,11 @@ final class WalkThrough: XCTestCase {
     }
 
     func testDarkMode() {
-        app.launchArguments = ["-reset", "-dark"]
+        app.launchArguments = ["-reset", "-dark", "-welcomed", "YES"]
         app.launch()
-        find(app.buttons["daily"]).tap()
+        find(app.buttons["daily"])
+        shot("20-dark-home")
+        app.buttons["daily"].tap()
         find(app.buttons["read"])
         shot("20-dark-book")
         app.buttons["read"].tap()

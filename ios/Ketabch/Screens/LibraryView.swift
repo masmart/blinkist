@@ -34,7 +34,7 @@ struct LibraryView: View {
                 } description: {
                     Text("برای دیدن کتاب‌های ذخیره‌شده، هایلایت‌ها و جای مطالعه وارد شوید.")
                 } actions: {
-                    Button("ورود یا ثبت‌نام") { router.sheet = .signIn }.buttonStyle(MainButtonStyle()).frame(maxWidth: 280)
+                    Button("ورود یا ثبت‌نام") { router.sheet = .signUp }.buttonStyle(MainButtonStyle()).frame(maxWidth: 280)
                 }
             }
         }

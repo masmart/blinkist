@@ -36,6 +36,9 @@ final class Server {
         }()
     }
 
+    /// The book's page on the website.
+    func page(of book: Book) -> URL { site.appending(path: "book").appending(path: book.slug) }
+
     static let decoder: JSONDecoder = {
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase

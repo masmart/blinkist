@@ -71,6 +71,8 @@ struct Home: Codable {
     var categories: [Category]
     var topics: [Topic]
     var collections: [BookSet]
+    /// Days a new reader can try everything; missing on older servers.
+    var trialDays: Int?
 }
 
 struct BookPage: Codable {

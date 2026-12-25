@@ -6,6 +6,8 @@ struct KetabchApp: App {
     @State private var shelf: Shelf
     @State private var player: Player
     @State private var router = Router()
+    @State private var tastes: Tastes
+    @State private var reminder = Reminder()
     @Environment(\.scenePhase) private var phase
 
     init() {
@@ -27,6 +29,7 @@ struct KetabchApp: App {
         _session = State(initialValue: session)
         _shelf = State(initialValue: shelf)
         _player = State(initialValue: player)
+        _tastes = State(initialValue: Tastes())
     }
 
     static var site: URL {
@@ -48,6 +51,8 @@ struct KetabchApp: App {
                 .environment(shelf)
                 .environment(player)
                 .environment(router)
+                .environment(tastes)
+                .environment(reminder)
                 .environment(\.locale, persian)
                 .environment(\.layoutDirection, .rightToLeft)
                 #if DEBUG
@@ -57,6 +62,7 @@ struct KetabchApp: App {
                     guard phase == .active else { return }
                     await shelf.sendReports()
                     await session.refresh()
+                    await tastes.send(to: session)
                 }
         }
     }

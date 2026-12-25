@@ -3,14 +3,16 @@ import SwiftUI
 
 /// A place in the tab bar of an iPhone or the sidebar of an iPad.
 enum Place: Hashable {
-    case home, search, library, account
+    case home, shorts, search, library, account
     case category(Category)
 
-    static let main: [Place] = [.home, .search, .library, .account]
+    /// The account has no tab on a phone; home leads to it.
+    static let main: [Place] = [.home, .shorts, .search, .library]
 
     var title: String {
         switch self {
         case .home: "خانه"
+        case .shorts: "کوتاه"
         case .search: "جستجو"
         case .library: "کتابخانه"
         case .account: "حساب"
@@ -21,8 +23,9 @@ enum Place: Hashable {
     var symbol: String {
         switch self {
         case .home: "house"
+        case .shorts: "bolt"
         case .search: "magnifyingglass"
-        case .library: "books.vertical"
+        case .library: "bookmark"
         case .account: "person.crop.circle"
         case .category(let category): category.symbol
         }
@@ -33,6 +36,7 @@ enum Route: Hashable {
     case book(Book)
     case books(BookList)
     case collection(BookSet)
+    case account
 }
 
 /// Which books a list shows.
@@ -54,7 +58,7 @@ struct ReadingRequest: Identifiable {
 }
 
 enum Sheet: String, Identifiable {
-    case signIn, player, interests
+    case signIn, signUp, journey, player, interests
 
     var id: String { rawValue }
 }

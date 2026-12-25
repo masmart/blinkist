@@ -15,8 +15,15 @@ struct BookCard: View {
                             .padding(10)
                     }
                 }
-            Text(book.title).font(.subheadline.weight(.semibold)).lineLimit(2).multilineTextAlignment(.leading)
+            Text(book.title).font(.subheadline.weight(.bold)).foregroundStyle(Color.ink).lineLimit(2).multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                // Room for the bookmark, which BookLink puts here.
+                .padding(.trailing, 34)
+                .padding(.top, 4)
             Text(book.author).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            if !book.tagline.isEmpty {
+                Text(book.tagline).font(.caption).foregroundStyle(Color.ink).lineLimit(3).multilineTextAlignment(.leading)
+            }
             BookFacts(book: book)
         }
         .frame(maxHeight: .infinity, alignment: .top)
@@ -25,13 +32,94 @@ struct BookCard: View {
     }
 }
 
+/// A card that opens its book, with a bookmark or a lock beside the title.
+struct BookLink: View {
+    let book: Book
+    var isFree = false
+    @Environment(Session.self) private var session
+
+    private var isLocked: Bool { !isFree && session.user?.canReadAll == false }
+
+    var body: some View {
+        NavigationLink(value: Route.book(book)) { BookCard(book: book) }
+            .buttonStyle(.plain)
+            .overlay(alignment: .top) {
+                // As high as the cover, so the mark lands on the title's line.
+                Color.clear
+                    .aspectRatio(1, contentMode: .fit)
+                    .overlay(alignment: .bottomTrailing) {
+                        Group {
+                            if isLocked {
+                                Image(systemName: "lock").foregroundStyle(Color.ink).frame(width: 36, height: 40)
+                                    .accessibilityLabel("برای مشترک‌ها")
+                                    .allowsHitTesting(false)
+                            } else {
+                                SaveButton(book: book).frame(width: 36, height: 40)
+                            }
+                        }
+                        .offset(y: 42)
+                    }
+            }
+    }
+}
+
+/// Keeps a book in the library, or asks a guest to make an account first.
+struct SaveButton: View {
+    let book: Book
+    @Environment(Session.self) private var session
+    @Environment(Router.self) private var router
+    @State private var problem: String?
+    @State private var isBusy = false
+
+    private var isSaved: Bool { session.saved.contains(book.slug) }
+
+    var body: some View {
+        Button {
+            guard session.isSignedIn else { router.sheet = .signUp; return }
+            guard !isBusy else { return }
+            isBusy = true
+            Task {
+                defer { isBusy = false }
+                do { try await session.save(book, !isSaved) } catch { problem = error.localizedDescription }
+            }
+        } label: {
+            Image(systemName: isSaved ? "bookmark.fill" : "bookmark")
+                .foregroundStyle(Color.ink)
+                .frame(minWidth: 36, minHeight: 40)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .sensoryFeedback(.selection, trigger: isSaved)
+        .accessibilityLabel(isSaved ? "برداشتن از کتابخانه" : "ذخیره در کتابخانه")
+        .accessibilityValue(book.title)
+        .alert($problem)
+    }
+}
+
+struct Badge: View {
+    let title: String
+    let symbol: String
+    var color = Color.mint
+
+    var body: some View {
+        Label(title, systemImage: symbol)
+            .labelStyle(TightLabelStyle())
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(Color.ink)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 5)
+            .background(color, in: .rect(cornerRadius: 4))
+    }
+}
+
 struct BookFacts: View {
     let book: Book
 
     var body: some View {
         HStack(spacing: 10) {
-            Label("\(book.minutes.fa) دقیقه", systemImage: "clock")
-            if book.hasAudio { Image(systemName: "headphones").accessibilityLabel("صوت دارد") }
+            Badge(title: "خلاصه", symbol: book.hasAudio ? "headphones" : "text.alignright")
+                .accessibilityLabel(book.hasAudio ? "خلاصه، صوت دارد" : "خلاصه")
+            Text("\(book.minutes.fa) دقیقه")
             if let rating = book.rating, book.ratings > 0 {
                 Label(rating.fa, systemImage: "star.fill").accessibilityLabel("امتیاز \(rating.fa)")
             }
@@ -51,13 +139,17 @@ struct TightLabelStyle: LabelStyle {
 
 struct SectionTitle: View {
     let title: String
+    var hint: String?
     var more: Route?
 
     var body: some View {
-        HStack {
-            Text(title).font(.title3.bold()).accessibilityAddTraits(.isHeader)
-            Spacer()
-            if let more { NavigationLink("همه", value: more).font(.subheadline) }
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(title).font(.title2.bold()).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
+                Spacer()
+                if let more { NavigationLink("بیشتر", value: more).font(.subheadline) }
+            }
+            if let hint { Text(hint).font(.subheadline).foregroundStyle(Color.ink.opacity(0.8)) }
         }
         .padding(.horizontal)
     }
@@ -66,6 +158,7 @@ struct SectionTitle: View {
 /// A row of books that scrolls sideways.
 struct BookRow: View {
     let title: String
+    var hint: String?
     let books: [Book]
     var more: BookList?
     @Environment(\.horizontalSizeClass) private var width
@@ -73,14 +166,11 @@ struct BookRow: View {
     var body: some View {
         if !books.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
-                SectionTitle(title: title, more: more.map(Route.books))
+                SectionTitle(title: title, hint: hint, more: more.map(Route.books))
                 ScrollView(.horizontal) {
-                    LazyHStack(alignment: .top, spacing: 14) {
+                    LazyHStack(alignment: .top, spacing: 18) {
                         ForEach(books) { book in
-                            NavigationLink(value: Route.book(book)) {
-                                BookCard(book: book).frame(width: width == .regular ? 176 : 146)
-                            }
-                            .buttonStyle(.plain)
+                            BookLink(book: book).frame(width: width == .regular ? 190 : 168)
                         }
                     }
                     .padding(.horizontal)
@@ -99,7 +189,7 @@ struct BookGrid<Footer: View>: View {
     var body: some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: width == .regular ? 168 : 145), spacing: 16, alignment: .top)], spacing: 22) {
             ForEach(books) { book in
-                NavigationLink(value: Route.book(book)) { BookCard(book: book) }.buttonStyle(.plain)
+                BookLink(book: book)
             }
             footer
         }

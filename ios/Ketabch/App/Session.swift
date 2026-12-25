@@ -8,6 +8,8 @@ final class Session {
     private(set) var user: User?
     /// Grows whenever a list on screen may be out of date.
     private(set) var changes = 0
+    /// Slugs of the books kept in the library.
+    private(set) var saved: Set<String> = []
 
     @ObservationIgnored let server: Server
     @ObservationIgnored var onSignOut: () -> Void = {}
@@ -48,6 +50,24 @@ final class Session {
     func refresh() async {
         guard server.token != nil, let fresh: User = try? await server.get("me") else { return }
         update(fresh)
+        await loadSaved()
+    }
+
+    func loadSaved() async {
+        guard isSignedIn, let library: Library = try? await server.get("library") else { return }
+        saved = Set(library.saved.map(\.slug))
+    }
+
+    /// Shows the change at once and takes it back if the server refuses.
+    func save(_ book: Book, _ wanted: Bool) async throws {
+        let old = saved
+        if wanted { saved.insert(book.slug) } else { saved.remove(book.slug) }
+        do {
+            try await server.perform(wanted ? "PUT" : "DELETE", "books/\(book.slug)/saved")
+        } catch {
+            saved = old
+            throw error
+        }
     }
 
     func update(_ fresh: User) {
@@ -70,6 +90,7 @@ final class Session {
         server.token = answer.token
         update(answer.user)
         changed()
+        Task { await loadSaved() }
     }
 
     private func end() {
@@ -78,6 +99,7 @@ final class Session {
         Keychain.token = nil
         server.token = nil
         user = nil
+        saved = []
         storage.removeObject(forKey: "user")
         changed()
     }

@@ -3,17 +3,34 @@ import SwiftUI
 struct RootView: View {
     @Environment(\.horizontalSizeClass) private var width
     @Environment(Router.self) private var router
+    @Environment(Session.self) private var session
+    @Environment(Tastes.self) private var tastes
+    /// Decided once, so that signing in half way does not end the welcome early.
+    @State private var isWelcoming = !UserDefaults.standard.bool(forKey: "welcomed")
+        && UserDefaults.standard.data(forKey: "user") == nil
 
     var body: some View {
         @Bindable var router = router
         Group {
-            if width == .regular { SidebarLayout() } else { TabLayout() }
+            if isWelcoming {
+                WelcomeView {
+                    UserDefaults.standard.set(true, forKey: "welcomed")
+                    withAnimation { isWelcoming = false }
+                }
+            } else if width == .regular {
+                SidebarLayout()
+            } else {
+                TabLayout()
+            }
         }
+        .task(id: session.isSignedIn) { await tastes.send(to: session) }
         .sheet(item: $router.sheet, onDismiss: router.sheetClosed) { sheet in
             switch sheet {
             case .signIn: SignInView()
+            case .signUp: SignInView(isNew: true)
+            case .journey: JourneySheet()
             case .player: PlayerView()
-            case .interests: NavigationStack { InterestsView(isFirst: false) }
+            case .interests: NavigationStack { InterestsView(isFirst: false) { router.sheet = nil } }
             }
         }
         .fullScreenCover(item: $router.reading) { ReaderView(request: $0) }
@@ -26,8 +43,11 @@ private struct TabLayout: View {
 
     var body: some View {
         let place = Binding<Place> {
-            if case .category = router.place { return .search }
-            return router.place
+            switch router.place {
+            case .category: .search
+            case .account: .home
+            default: router.place
+            }
         } set: { router.place = $0 }
         TabView(selection: place) {
             ForEach(Place.main, id: \.self) { place in
@@ -48,7 +68,7 @@ private struct SidebarLayout: View {
         let place = Binding<Place?> { router.place } set: { if let new = $0 { router.place = new } }
         NavigationSplitView {
             List(selection: place) {
-                ForEach(Place.main, id: \.self) { item in
+                ForEach(Place.main + [.account], id: \.self) { item in
                     Label(item.title, systemImage: item.symbol).tag(item)
                 }
                 if !categories.isEmpty {
@@ -80,6 +100,7 @@ private struct PlaceView: View {
             Group {
                 switch place {
                 case .home: HomeView()
+                case .shorts: ShortsView()
                 case .search: SearchView()
                 case .library: LibraryView()
                 case .account: AccountView()
@@ -93,6 +114,7 @@ private struct PlaceView: View {
                     case .book(let book): BookView(book: book)
                     case .books(let list): BookListView(list: list)
                     case .collection(let item): CollectionView(item: item)
+                    case .account: AccountView()
                     }
                 }
                 .withMiniPlayer()
