@@ -63,15 +63,6 @@ jobs:
           done
           python3 ios/Tools/name_screenshots.py shots/iPhone shots/iPad
           cp "$RUNNER_TEMP/server.log" shots/ || true
-      - name: TEMPORARY show pictures in the log
-        if: always()
-        run: |
-          for f in shots/*/*.png; do
-            sips -s format jpeg -s formatOptions 55 -Z 1000 "$f" --out "${f%.png}.jpg" > /dev/null
-            echo "@@@ $(basename "$(dirname "$f")")-$(basename "${f%.png}")"; base64 -b 4000 -i "${f%.png}.jpg"; rm "${f%.png}.jpg"
-          done
-          echo "@@@ end"
-          grep -vE '" (200|201|204|206|302) ' shots/server.log | tail -40; tail -15 shots/server.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:

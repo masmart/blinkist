@@ -64,6 +64,17 @@ final class Server {
         }
     }
 
+    /// Phones lose a connection for a moment all the time. Reading again is
+    /// harmless, so try once more, unless a copy on the device is waiting.
+    private func answer(to request: URLRequest) async throws -> (Data, URLResponse) {
+        do {
+            return try await connection.data(for: request)
+        } catch let error as URLError where request.httpMethod == "GET" && request.timeoutInterval > 10
+            && [.timedOut, .networkConnectionLost].contains(error.code) {
+            return try await connection.data(for: request)
+        }
+    }
+
     private func request(
         _ method: String, _ path: String, query: [String: String] = [:], body: [String: Any]? = nil, timeout: TimeInterval = 20
     ) async throws -> Data {
@@ -82,7 +93,7 @@ final class Server {
 
         let data: Data, response: URLResponse
         do {
-            (data, response) = try await connection.data(for: request)
+            (data, response) = try await answer(to: request)
         } catch let error as URLError where error.code == .cancelled {
             throw CancellationError()
         } catch let error as URLError {

@@ -26,7 +26,7 @@ final class WalkThrough: XCTestCase {
     private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
     @discardableResult
-    private func find(_ element: XCUIElement, _ wait: TimeInterval = 40, line: UInt = #line) -> XCUIElement {
+    private func find(_ element: XCUIElement, _ wait: TimeInterval = 60, line: UInt = #line) -> XCUIElement {
         XCTAssertTrue(element.waitForExistence(timeout: wait), "\(element) is missing", line: line)
         return element
     }

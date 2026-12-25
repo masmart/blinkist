@@ -136,6 +136,19 @@ final class ShelfTests: XCTestCase {
         XCTAssertTrue(shelf.reports.isEmpty)
     }
 
+    func testReadingIsTriedAgainButWritingIsNot() async throws {
+        let server = FakeSite.server()
+        FakeSite.answer = { _ in
+            if FakeSite.requests.count == 1 { throw URLError(.networkConnectionLost) }
+            return (200, #"{"items":[],"total":0,"next":null}"#)
+        }
+        let page: BookPage = try await server.get("books")
+        XCTAssertEqual(page.total, 0)
+        FakeSite.requests = []
+        do { try await server.perform("PUT", "books/a/saved"); XCTFail("Must fail") } catch {}
+        XCTAssertEqual(FakeSite.requests.count, 1)
+    }
+
     func testAnEndedTokenSignsOut() async throws {
         let server = FakeSite.server()
         server.token = "old"
