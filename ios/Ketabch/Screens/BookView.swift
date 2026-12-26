@@ -40,6 +40,7 @@ private struct BookPageView: View {
                     .padding(.top, 12)
                     .padding(.bottom, 24)
                     .frame(maxWidth: .infinity)
+                    .background(alignment: .bottom) { Arch().fill(Color.page.opacity(0.35)).frame(width: 330, height: 165) }
                     .background(panel)
                 Section {
                     VStack(spacing: 0) {

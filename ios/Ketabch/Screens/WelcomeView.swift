@@ -35,7 +35,7 @@ struct WelcomeView: View {
                 } else {
                     ProgressView()
                 }
-            case .books: BooksPage(popular: home?.popular ?? []) { go(.journey) }
+            case .books: BooksPage(popular: home?.popular ?? [], categories: home?.categories ?? []) { go(.journey) }
             case .journey: JourneyView(days: home?.trialDays ?? 0, signUp: { form = .signUp }, close: finish)
             }
         }
@@ -340,10 +340,13 @@ private struct CategoriesPage: View {
 /// Books to swipe through: right keeps one, left passes.
 private struct BooksPage: View {
     let popular: [Book]
+    let categories: [Category]
     let next: () -> Void
     @Environment(Session.self) private var session
     @Environment(Tastes.self) private var tastes
     @State private var books: [Book]?
+    /// The category each book was found in, by its slug.
+    @State private var origins: [String: Category] = [:]
     @State private var drag: CGSize = .zero
     @State private var isLeaving = false
 
@@ -372,7 +375,7 @@ private struct BooksPage: View {
     private func deck(_ books: [Book]) -> some View {
         ZStack {
             ForEach(Array(books.prefix(3).enumerated()).reversed(), id: \.element.id) { index, book in
-                TintedPanel(book: book) { BookOffer(book: book).environment(\.layoutDirection, .rightToLeft) }
+                TintedPanel(book: book) { BookOffer(book: book, category: origins[book.slug]).environment(\.layoutDirection, .rightToLeft) }
                     .scaleEffect(1 - CGFloat(index) * 0.07)
                     .offset(y: CGFloat(index) * -22)
                     .offset(index == 0 ? drag : .zero)
@@ -415,13 +418,16 @@ private struct BooksPage: View {
     }
 
     private func load() async {
-        let found = await session.server.books(in: Array(tastes.categories.sorted().prefix(4)))
+        let picks = await session.server.picks(in: Array(tastes.categories.sorted().prefix(4)))
+        let found = picks.map { $0.book }
+        for pick in picks { origins[pick.book.slug] = categories.first { $0.id == pick.category } }
         books = Array((found.isEmpty ? popular : found).prefix(8))
     }
 }
 
 private struct BookOffer: View {
     let book: Book
+    let category: Category?
 
     var body: some View {
         VStack(spacing: 8) {
@@ -430,6 +436,10 @@ private struct BookOffer: View {
             Text(book.author).font(.subheadline).lineLimit(1)
             Text(book.tagline).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
             Label("\(book.minutes.fa) دقیقه", systemImage: "clock").labelStyle(TightLabelStyle()).font(.caption.bold()).foregroundStyle(Color.ink)
+            if let category {
+                Divider().padding(.top, 6)
+                Label(category.name, systemImage: category.symbol).font(.subheadline.weight(.medium)).foregroundStyle(Color.ink).lineLimit(1)
+            }
         }
         .multilineTextAlignment(.center)
         .padding(22)
@@ -441,14 +451,21 @@ private struct BookOffer: View {
 extension Server {
     /// The favourites of a few categories, one from each in turn.
     func books(in categories: [Int]) async -> [Book] {
-        var lists: [[Book]] = []
+        await picks(in: categories).map { $0.book }
+    }
+
+    /// The same books, each with the category it was found in.
+    func picks(in categories: [Int]) async -> [(book: Book, category: Int)] {
+        var lists: [(category: Int, books: [Book])] = []
         for id in categories {
-            if let page: BookPage = try? await get("books", ["category": "\(id)"]) { lists.append(page.items) }
+            if let page: BookPage = try? await get("books", ["category": "\(id)"]) { lists.append((id, page.items)) }
         }
-        var books: [Book] = [], known: Set<String> = []
-        for place in 0..<(lists.map(\.count).max() ?? 0) {
-            for list in lists where place < list.count && known.insert(list[place].slug).inserted { books.append(list[place]) }
+        var picks: [(book: Book, category: Int)] = [], known: Set<String> = []
+        for place in 0..<(lists.map { $0.books.count }.max() ?? 0) {
+            for list in lists where place < list.books.count && known.insert(list.books[place].slug).inserted {
+                picks.append((list.books[place], list.category))
+            }
         }
-        return books
+        return picks
     }
 }

@@ -6,13 +6,14 @@ struct BookCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Cover(book)
+            ArchedCover(book: book)
                 .overlay(alignment: .bottom) {
                     if let progress {
                         ProgressView(value: Double(progress.percent), total: 100)
                             .tint(.leaf)
                             .background(.black.opacity(0.35), in: .capsule)
-                            .padding(10)
+                            .padding(.horizontal, 28)
+                            .padding(.bottom, 18)
                     }
                 }
             Text(book.title).font(.subheadline.weight(.bold)).foregroundStyle(Color.ink).lineLimit(2).multilineTextAlignment(.leading)

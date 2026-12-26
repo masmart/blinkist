@@ -176,6 +176,7 @@ private struct DailyBook: View {
                         Cover(book).frame(width: 190).shadow(color: .black.opacity(0.12), radius: 8, y: 4)
                             .padding(.vertical, 20)
                             .frame(maxWidth: .infinity)
+                            .background(alignment: .bottom) { Arch().fill(Color.page.opacity(0.35)).frame(width: 290, height: 145) }
                     }
                     VStack(alignment: .leading, spacing: 5) {
                         Text(book.title).font(.headline).foregroundStyle(Color.ink)

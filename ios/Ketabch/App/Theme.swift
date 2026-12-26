@@ -96,6 +96,41 @@ struct TintedPanel<Content: View>: View {
     }
 }
 
+/// The upper half of a circle that stands on the bottom edge.
+struct Arch: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.addArc(
+            center: CGPoint(x: rect.midX, y: rect.maxY), radius: min(rect.width / 2, rect.height),
+            startAngle: .degrees(180), endAngle: .degrees(360), clockwise: false
+        )
+        path.closeSubpath()
+        return path
+    }
+}
+
+/// A cover in front of an arch of its own colour, on a square.
+struct ArchedCover: View {
+    let book: Book
+    @State private var tint: Color?
+
+    var body: some View {
+        Color.clear
+            .aspectRatio(1, contentMode: .fit)
+            .overlay {
+                GeometryReader { place in
+                    let side = place.size.width
+                    ZStack(alignment: .bottom) {
+                        Arch().fill(tint ?? Tint.start(book.title)).frame(width: side, height: side / 2)
+                        Cover(book).frame(width: side * 0.82, height: side * 0.82).padding(.bottom, side * 0.05)
+                    }
+                    .frame(width: side, height: side, alignment: .bottom)
+                }
+            }
+            .task(id: book.cover) { tint = await Tint.of(book) }
+    }
+}
+
 /// A square cover, or a drawn one when the book has no picture.
 struct Cover: View {
     let address: URL?
