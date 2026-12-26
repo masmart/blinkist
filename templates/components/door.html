@@ -1,0 +1,16 @@
+{# Log in or sign up over the page. Without scripts its links lead to the ordinary pages. #}
+<dialog class="door" id="door" data-door-dialog aria-labelledby="door-title">
+    <button type="button" class="door-close" data-door-close aria-label="بستن"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19" /></svg></button>
+    <h2 id="door-title">ورود یا ثبت‌نام</h2>
+    <form method="post" action="{{ url_for('user_bp.login_view') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label><span class="sr-only">ایمیل</span><input name="email" type="email" autocomplete="username" placeholder="ایمیل" required maxlength="255" dir="auto"></label>
+        <button type="button" class="door-main" data-door-next>ادامه</button>
+        <div data-door-password hidden>
+            <label><span class="sr-only">رمز عبور</span><input name="password" type="password" autocomplete="current-password" placeholder="رمز عبور" maxlength="128" dir="auto"></label>
+            <button class="door-main">ورود</button>
+            <p>حساب ندارید؟ یک رمز حداقل ۸ نویسه‌ای بنویسید و <button class="door-new" formaction="{{ url_for('user_bp.register_view') }}">حساب بسازید</button></p>
+        </div>
+        {% include 'components/agree.html' %}
+    </form>
+</dialog>

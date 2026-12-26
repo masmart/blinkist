@@ -1,7 +1,7 @@
 {# Building blocks of the landing page. The phones are drawn in CSS and show real books. #}
 
 {% macro cta(extra='') %}
-<a href="{{ url_for('dashboard_bp.dashboard_view') if current_user.is_authenticated else url_for('user_bp.register_view') }}" class="home-cta {{ extra }}">{{ 'رفتن به کتابخانه' if current_user.is_authenticated else 'شروع رایگان' }}</a>
+<a href="{{ url_for('dashboard_bp.dashboard_view') if current_user.is_authenticated else url_for('start_bp.start_view') }}" class="home-cta {{ extra }}">{{ 'رفتن به کتابخانه' if current_user.is_authenticated else 'شروع رایگان' }}</a>
 {% endmacro %}
 
 {% macro cover(book, extra='') %}

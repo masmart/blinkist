@@ -1,0 +1,35 @@
+/* The categories menu and the log-in window of the public pages. */
+.menu { position: relative; }
+.menu [hidden], .door [hidden] { display: none; }
+.menu svg { flex: none; width: 1.25rem; height: 1.25rem; }
+.menu button svg { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
+.menu-button { display: flex; align-items: center; gap: .4rem; padding: .5rem; color: #113149; white-space: nowrap; }
+.menu-button[aria-expanded=true] svg { transform: rotate(180deg); }
+.menu-panel, .menu-items { background: #fff; color: #113149; }
+.menu-panel { position: absolute; z-index: 40; top: calc(100% + .5rem); right: 0; width: 17rem; padding: .4rem; border-radius: .6rem; box-shadow: 0 2px 14px #11314933; }
+.menu-group { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: .8rem .75rem; border-radius: .4rem; font-weight: 700; text-align: right; }
+.menu-group:hover, .menu-group[aria-expanded=true] { background: #E3EAED; color: #2367E9; }
+.menu-items a { display: flex; align-items: center; gap: .75rem; padding: .55rem .9rem; border-radius: .4rem; }
+.menu-items a:hover, .menu-all:hover { color: #2367E9; }
+.menu-all { display: block; padding: .8rem .75rem; color: #6F787D; }
+.menu :focus-visible, .door :focus-visible { outline: 3px solid #2367E9; outline-offset: 1px; }
+@media (min-width: 768px) {
+    .menu-items { position: absolute; top: 0; right: 100%; min-width: 17rem; min-height: 100%; padding: .4rem; border-radius: .6rem; box-shadow: 0 2px 14px #11314933; }
+}
+@media (max-width: 767px) {
+    .menu-button { padding: .5rem .25rem; font-size: .9rem; }
+    .menu-panel { position: fixed; inset: var(--menu-top, 5rem) 1rem auto; width: auto; max-height: calc(100dvh - var(--menu-top, 5rem) - 1rem); overflow-y: auto; }
+    .menu-group[aria-expanded=true] svg { transform: rotate(-90deg); }
+}
+
+.door { width: min(29rem, calc(100vw - 2rem)); padding: 4rem clamp(1.5rem, 8vw, 3.5rem) 2.5rem; border-radius: 1.1rem; color: #113149; }
+.door::backdrop { background: #3c4649b3; }
+.door h2 { margin-bottom: 2rem; font-size: 1.7rem; font-weight: 700; text-align: center; }
+.door-close { position: absolute; top: 1rem; left: 1rem; width: 2.5rem; padding: .6rem; }
+.door-close svg { fill: none; stroke: #6F787D; stroke-width: 2; stroke-linecap: round; }
+.door form, .door form > div { display: grid; gap: 1.25rem; text-align: center; }
+.door input:not([type=hidden]) { width: 100%; height: 3.5rem; border: 1px solid #BCC8CD; border-radius: .4rem; padding-inline: 1.1rem; }
+.door-main { height: 3.5rem; border-radius: .4rem; background: #113149; color: #fff; font-weight: 700; }
+.door-main:hover { background: #1D4A6B; }
+.door p { font-size: .9rem; line-height: 1.9; color: #6F787D; }
+.door-new { color: #2367E9; font-weight: 700; text-decoration: underline; }

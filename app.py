@@ -51,6 +51,7 @@ def register_blueprints(app):
     from routes.collection_bp import collection_bp
     from routes.category_bp import category_bp
     from routes.topic_bp import topic_bp
+    from routes.start_bp import start_bp
     from routes.user_bp import user_bp
     from routes.dashboard_bp import dashboard_bp
     from routes.api_bp import api_bp
@@ -68,6 +69,7 @@ def register_blueprints(app):
         (category_bp, '/category'),
         (topic_bp, '/topic'),
         (user_bp, '/user'),
+        (start_bp, '/start'),
         (dashboard_bp, '/dashboard'),
         (api_bp, '/api'),
         (app_bp, '/api/v1'),
@@ -136,6 +138,7 @@ def register_template_helpers(app):
     from services.text import fa_digits, format_rating, format_toman, jalali_date
     from services.auth import AuthService
     from services.mail import site_url
+    from services.onboarding import grouped
     from services.pages import published_slugs
     from services.seo import plain
     from services.subscriptions import subscription_service
@@ -152,7 +155,7 @@ def register_template_helpers(app):
     def navigation():
         # Callables, so pages without this navigation run no extra queries.
         return {
-            'nav_categories': lambda: Categories.active().order_by(Categories.name).all(),
+            'nav_groups': lambda: grouped(Categories.active().order_by(Categories.name).all()),
             'subscription_required': subscription_service.required(),
             'subscription_on_sale': subscription_service.on_sale(),
             'site_root': lambda: site_url('main').rstrip('/'),

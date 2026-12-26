@@ -1,0 +1,141 @@
+{% extends 'base/plain.html' %}
+{% from 'views/start/art.html' import mascot, person %}
+
+{% block title %}چند پرسش کوتاه - کتابچ{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/start.css') }}">
+<script src="{{ url_for('static', filename='js/start.js') }}" defer></script>
+{% endblock %}
+
+{% macro option(step, item, many=false) %}
+{% set key, icon, label, names = item %}
+<label class="start-option">
+    <input type="{{ 'checkbox' if many else 'radio' }}" name="{{ step.name }}" value="{{ key }}" data-leads="{{ leads(names) }}">
+    <span class="start-icon" aria-hidden="true">{{ icon }}</span><span>{{ label }}</span>
+</label>
+{% endmacro %}
+
+{% block content %}
+<main class="start" data-start data-books="{{ url_for('start_bp.books_view') }}">
+    <header class="start-header">
+        <a href="{{ url_for('main') }}" class="start-logo"><img src="{{ url_for('static', filename='images/logo.png') }}" alt="">کتابچ</a>
+        <button type="button" class="start-back" data-back aria-label="مرحلهٔ قبل" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M13 5l7 7-7 7" /></svg>
+        </button>
+        <ol class="start-stages" data-stages hidden>
+            {% for key, label in stages.items() %}<li data-stage="{{ key }}"><i></i><span>{{ label }}</span></li>{% endfor %}
+        </ol>
+    </header>
+
+    <noscript><p class="start-text">برای پاسخ دادن به پرسش‌ها جاوااسکریپت لازم است. می‌توانید <a href="{{ url_for('user_bp.register_view') }}">مستقیم ثبت‌نام کنید</a>.</p></noscript>
+
+    {% for step in steps %}
+    <section class="start-step is-{{ step.kind }}" data-step="{{ step.name }}" data-kind="{{ step.kind }}" data-in="{{ step.stage }}" tabindex="-1" aria-labelledby="{{ step.name }}-title" hidden>
+        {% if step.kind == 'ages' %}
+        <h1 id="{{ step.name }}-title">با ایده‌های کتاب‌های خوب،<br>هر روز کمی رشد کنید</h1>
+        <p class="start-note">پرسش‌هایی کوتاه، حدود ۳ دقیقه</p>
+        <fieldset class="start-ages">
+            <legend class="sr-only">سن شما</legend>
+            {% for key, art, label, _ in step.options %}
+            <label class="start-age"><input type="radio" name="age" value="{{ key }}"><span>{{ label }}</span>{{ person(art) }}</label>
+            {% endfor %}
+        </fieldset>
+        <p class="start-small">پاسخ‌ها در مرورگر خودتان می‌مانند؛ فقط هدف‌هایتان را برای پیشنهاد کتاب می‌فرستیم. در پایان خودتان دسته‌های حساب را تأیید می‌کنید.</p>
+
+        {% elif step.kind == 'about' %}
+        <h2 id="{{ step.name }}-title"><em>{{ '{:,}'.format(totals.books).replace(',', '٬')|fa }} کتاب</em><br>در کتابچ منتظر شماست</h2>
+        <div class="start-quote">
+            <svg viewBox="0 0 40 30" aria-hidden="true"><path d="M17 0C6 3 0 11 0 20c0 6 4 10 9 10a8 8 0 0 0 1-16c0-4 3-7 8-9zm21 0C27 3 21 11 21 20c0 6 4 10 9 10a8 8 0 0 0 1-16c0-4 3-7 8-9z" /></svg>
+            <p>هر خلاصه ایده‌های اصلی یک کتاب غیرداستانی است{% if totals.minutes %} و به‌طور میانگین {{ totals.minutes|fa }} دقیقه وقت می‌گیرد{% endif %}.</p>
+        </div>
+        <ul class="start-facts"><li>خواندنی و شنیدنی</li><li>به فارسی</li><li>روی گوشی و کامپیوتر</li></ul>
+
+        {% elif step.kind == 'pause' %}
+        {{ mascot(step.mood) }}
+        {% for key, title, text in step.says %}
+        <div data-says="{{ key or '' }}"{% if step.about %} data-about="{{ step.about }}"{% endif %}{% if key %} hidden{% endif %}>
+            <h2{% if not key %} id="{{ step.name }}-title"{% endif %}>{{ title }}</h2><p class="start-text">{{ text }}</p>
+        </div>
+        {% endfor %}
+
+        {% elif step.kind in ('rows', 'tiles', 'chips') %}
+        <h2 id="{{ step.name }}-title">{{ step.title }}</h2>
+        {% if step.kind == 'chips' %}<p class="start-note">هر چند تا که می‌خواهید انتخاب کنید</p>{% endif %}
+        {% for key, words in (step.tips or {}).items() %}
+        <div class="start-tip" data-tip="{{ key or '' }}" role="status" hidden><b>{{ words[0] }}</b><p>{{ words[1] }}</p></div>
+        {% endfor %}
+        <div class="start-options" role="group" aria-labelledby="{{ step.name }}-title">
+            {% for item in step.options %}{{ option(step, item, step.kind == 'chips') }}{% endfor %}
+        </div>
+
+        {% elif step.kind == 'book' %}
+        <h2 id="{{ step.name }}-title">{{ step.title }}</h2>
+        <div class="start-book" data-cover="{{ step.number }}"></div>
+        <div class="start-options is-pair" role="group" aria-labelledby="{{ step.name }}-title">
+            {{ option(step, ('no', '👎', 'نه', ())) }}{{ option(step, ('yes', '👍', 'بله', ())) }}
+        </div>
+
+        {% elif step.kind == 'build' %}
+        <div class="start-ring" data-ring role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-labelledby="{{ step.name }}-title">
+            <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" /><circle cx="50" cy="50" r="47" pathLength="100" /></svg><b data-percent>۰٪</b>
+        </div>
+        <h2 id="{{ step.name }}-title">برنامهٔ شما را آماده می‌کنیم</h2>
+        <ul class="start-parts">{% for part in step.parts %}<li data-part>{{ part }}</li>{% endfor %}</ul>
+        {% if daily %}
+        <div class="start-daily">
+            <img src="{{ daily.cover_image|cover }}" alt="">
+            <p><b>کتاب رایگان امروز</b>{{ daily.title }}<span>{{ daily.author_name }}</span></p>
+        </div>
+        {% endif %}
+        {% for name, question, answers in step.asks %}
+        <dialog class="start-ask" data-ask aria-labelledby="{{ name }}-title">
+            <p>برای ادامه بگویید</p><h3 id="{{ name }}-title">{{ question }}</h3>
+            <div>
+                {% for key, label in (('no', 'نه'), ('yes', 'بله')) %}<button type="button" data-reply="{{ name }}" value="{{ key }}" data-leads="{{ leads(answers.get(key, ())) }}">{{ label }}</button>{% endfor %}
+            </div>
+        </dialog>
+        {% endfor %}
+
+        {% elif step.kind == 'ready' %}
+        <h2 id="{{ step.name }}-title">برنامهٔ شما آماده است</h2>
+        <p class="start-text">اگر هر روز فقط یک خلاصه بخوانید یا گوش کنید:</p>
+        <svg class="start-chart" viewBox="0 0 360 262" role="img" aria-label="از امروز تا یک ماه دیگر، ۳۰ خلاصه">
+            <g stroke="#E3EAED" stroke-width="1.5">{% for y in (60, 95, 130, 165, 200, 235) %}<path d="M0 {{ y }}h360" />{% endfor %}</g>
+            <g fill="none" stroke-width="5" stroke-linecap="round"><path d="M320 200v35" stroke="#2367E9" stroke-dasharray="6 10" /><path d="M40 64v171" stroke="#F6B52B" stroke-dasharray="10 9" />
+            <path class="start-line" pathLength="1" d="M320 200 40 60" stroke="#113149" /></g>
+            <circle cx="320" cy="200" r="8" fill="#2367E9" /><circle cx="40" cy="60" r="8" fill="#F6B52B" />
+            <path d="M8 0h64a7 7 0 0 1 7 7v26a7 7 0 0 1-7 7H49l-9 9-9-9H8a7 7 0 0 1-7-7V7a7 7 0 0 1 7-7z" fill="#F6B52B" />
+            <g fill="#113149" font-size="15" text-anchor="middle"><text x="40" y="26" font-weight="700">۳۰ خلاصه</text><text x="320" y="257">امروز</text><text x="46" y="257">یک ماه بعد</text></g>
+        </svg>
+        <div data-picked>
+            <h3>با این دسته‌ها شروع می‌کنیم</h3>
+            <p class="start-small">هر کدام را نمی‌خواهید بردارید. بعداً هم می‌توانید عوضشان کنید.</p>
+            <div class="start-options">
+                {% for item in categories %}
+                <label class="start-option" hidden><input type="checkbox" name="area" value="{{ item.id }}" form="start-join" data-area><span>{{ item.name }}</span></label>
+                {% endfor %}
+            </div>
+        </div>
+
+        {% else %}
+        <h2 id="{{ step.name }}-title">با کتابچ به هدف‌هایتان برسید</h2>
+        <p class="start-text">برای نگه داشتن برنامه و کتاب‌هایی که پسندیدید، حساب رایگان بسازید.</p>
+        <form id="start-join" method="post" action="{{ url_for('user_bp.register_view') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="from" value="start">
+            <div data-liked></div>
+            <label><span>ایمیل</span><input name="email" type="email" autocomplete="email" required dir="ltr" maxlength="255"></label>
+            <label><span>رمز عبور (حداقل ۸ نویسه)</span><input name="password" type="password" autocomplete="new-password" required dir="ltr" minlength="8" maxlength="128"></label>
+            {% include 'components/agree.html' %}
+            <button class="start-main">ساختن حساب</button>
+        </form>
+        <p class="start-text">حساب دارید؟ <a href="{{ url_for('user_bp.login_view') }}">وارد شوید</a></p>
+        {% endif %}
+
+        {% if step.kind not in ('book', 'join') %}
+        <div class="start-foot"><button type="button" class="start-main" data-next>{{ 'شروع کنیم' if step.kind == 'ages' else 'ادامه' }}</button></div>
+        {% endif %}
+    </section>
+    {% endfor %}
+</main>
+{% endblock %}

@@ -1,0 +1,22 @@
+{# Categories in groups. header.js opens the menu and one group at a time; every category is a plain link. #}
+<nav class="menu" data-menu aria-label="دسته‌بندی‌ها">
+    <button type="button" class="menu-button" data-menu-button aria-expanded="false" aria-controls="menu-panel">
+        دسته‌بندی‌ها
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+    </button>
+    <ul id="menu-panel" class="menu-panel" data-menu-panel hidden>
+        {% for title, items in nav_groups() %}
+        <li>
+            <button type="button" class="menu-group" data-menu-group aria-expanded="false" aria-controls="menu-{{ loop.index }}">
+                {{ title }}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
+            </button>
+            <ul id="menu-{{ loop.index }}" class="menu-items" hidden>
+                {% for item in items %}
+                <li><a href="{{ url_for('category_bp.category_view', category_slug=item.slug) }}"><svg fill="none" viewBox="0 0 24 24" aria-hidden="true">{{ item.icon|safe if item.icon }}</svg>{{ item.name }}</a></li>
+                {% endfor %}
+            </ul>
+        </li>
+        {% endfor %}
+        <li><a class="menu-all" href="{{ url_for('category_bp.category_list_view') }}">همهٔ دسته‌ها</a></li>
+    </ul>
+</nav>

@@ -1,0 +1,6 @@
+{# Mentions only the documents that are really published. #}
+{% set ready = site_pages() %}
+{% set papers = [('terms', 'قوانین استفاده'), ('privacy', 'حریم خصوصی')]|selectattr(0, 'in', ready)|list %}
+{% if papers %}
+<p class="text-sm text-mid-grey">با ادامه دادن، {% for slug, label in papers %}{{ ' و ' if loop.index0 }}<a class="text-blue underline" href="{{ url_for('site_bp.' ~ slug) }}">{{ label }}</a>{% endfor %} کتابچ را می‌پذیرید.</p>
+{% endif %}

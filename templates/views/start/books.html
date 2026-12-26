@@ -1,0 +1,6 @@
+{% for book in books %}
+<figure data-book="{{ book.id }}">
+    <img src="{{ book.cover_image|cover }}" alt="">
+    <figcaption><b>{{ book.title }}</b><span>{{ book.author_name }}</span></figcaption>
+</figure>
+{% endfor %}

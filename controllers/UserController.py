@@ -10,7 +10,7 @@ from werkzeug.security import check_password_hash
 from services.auth import MIN_PASSWORD_LENGTH, AuthService
 from services.limits import allow, forgive
 from services.mail import mail_enabled, site_url, try_mail
-from services.pages import published_slugs
+from services.onboarding import onboarding_service
 from services.subscriptions import subscription_service
 from services.text import fa_digits, safe_next
 from services.unit_of_work import transaction
@@ -76,18 +76,24 @@ def register_view():
     form = RegisterForm()
     if form.validate_on_submit():
         if not allow(('register-ip', request.remote_addr)):
-            return _too_many('views/user/register.html', form=form, terms='terms' in published_slugs())
+            return _too_many('views/user/register.html', form=form)
         user = auth_service.register(form.email.data, form.password.data, request.remote_addr)
         if user:
             login_user(user, remember=True)
+            onboarding_service.keep(
+                user, request.form.getlist('area', type=int), request.form.getlist('book', type=int), request.remote_addr,
+            )
             if auth_service.needs_verification(user):
                 allow(('mail-account', user.id))
                 auth_service.send_verification(user)
                 return redirect(url_for('user_bp.verify_notice_view'))
+            if request.form.get('from') == 'start':
+                flash('حساب شما ساخته شد و پیشنهادها بر اساس پاسخ‌هایتان آماده است.', 'success')
+                return redirect(url_for('dashboard_bp.dashboard_view'))
             return redirect(url_for('dashboard_bp.interests_view'))
         flash('با این ایمیل قبلاً ثبت‌نام شده است.', 'error')
     _flash_errors(form)
-    return render_template('views/user/register.html', form=form, terms='terms' in published_slugs())
+    return render_template('views/user/register.html', form=form)
 
 
 @login_required
