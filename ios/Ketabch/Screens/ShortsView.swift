@@ -30,6 +30,9 @@ struct ShortsView: View {
                 }
                 .scrollTargetBehavior(.viewAligned)
                 .scrollIndicators(.hidden)
+                // Off the top edge, the cards end below the bar. Under it, a dark cover
+                // makes iOS turn the clock and the title white on a white page.
+                .padding(.top, 1)
             }
         }
         .background(Color.page)

@@ -109,6 +109,7 @@ struct Badge: View {
             .padding(.horizontal, 7)
             .padding(.vertical, 5)
             .background(color, in: .rect(cornerRadius: 4))
+            .fixedSize()
     }
 }
 
@@ -116,11 +117,19 @@ struct BookFacts: View {
     let book: Book
 
     var body: some View {
+        // The rating is the first to go where a card is narrow.
+        ViewThatFits(in: .horizontal) {
+            facts(withRating: true)
+            facts(withRating: false)
+        }
+    }
+
+    private func facts(withRating: Bool) -> some View {
         HStack(spacing: 10) {
             Badge(title: "خلاصه", symbol: book.hasAudio ? "headphones" : "text.alignright")
                 .accessibilityLabel(book.hasAudio ? "خلاصه، صوت دارد" : "خلاصه")
             Text("\(book.minutes.fa) دقیقه")
-            if let rating = book.rating, book.ratings > 0 {
+            if withRating, let rating = book.rating, book.ratings > 0 {
                 Label(rating.fa, systemImage: "star.fill").accessibilityLabel("امتیاز \(rating.fa)")
             }
         }

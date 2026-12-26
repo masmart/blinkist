@@ -70,6 +70,7 @@ final class WalkThrough: XCTestCase {
         shot("03-areas")
         app.buttons["continue"].tap()
         find(app.buttons["روان‌شناسی"]).tap()
+        app.buttons["سلامت"].tap()
         shot("03-categories")
         app.buttons["continue"].tap()
         let allow = system.buttons["Allow"]
@@ -78,6 +79,7 @@ final class WalkThrough: XCTestCase {
         shot("03-books")
         app.buttons["like"].tap()
         Thread.sleep(forTimeInterval: 1)
+        shot("03-books-next")
         if app.buttons["skip"].exists { app.buttons["skip"].tap() }
         find(app.buttons["journey-sign-up"])
         shot("03-journey")

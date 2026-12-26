@@ -361,6 +361,7 @@ private struct BooksPage: View {
                     ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
+            .frame(maxWidth: .infinity)
             // Left and right mean no and yes here, whatever the language.
             .environment(\.layoutDirection, .leftToRight)
         }
