@@ -40,14 +40,3 @@
 {% macro chevron(extra='') %}
 <svg class="chevron {{ extra }}" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 4 8 8-8 8" /></svg>
 {% endmacro %}
-
-{% macro links(title, items) %}
-{% if items %}
-<div>
-    <h3 class="text-midnight font-bold mb-4">{{ title }}</h3>
-    <ul class="space-y-3">
-        {% for label, link in items %}<li><a href="{{ link }}" class="text-sm text-dark-grey hover:text-blue">{{ label }}</a></li>{% endfor %}
-    </ul>
-</div>
-{% endif %}
-{% endmacro %}

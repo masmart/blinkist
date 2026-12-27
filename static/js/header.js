@@ -1,13 +1,13 @@
-// The categories menu and the log-in window of the public pages.
+// The header of every page: categories menu, log-in window and the members' side bar.
 (function () {
     'use strict';
 
-    const menu = document.querySelector('[data-menu]');
-    if (menu) {
+    const wide = window.matchMedia('(min-width: 768px)');
+
+    function setMenu(menu) {
         const button = menu.querySelector('[data-menu-button]');
         const panel = menu.querySelector('[data-menu-panel]');
         const groups = [...menu.querySelectorAll('[data-menu-group]')];
-        const wide = window.matchMedia('(min-width: 768px)');
         const pick = (chosen) => groups.forEach((group) => {
             group.setAttribute('aria-expanded', group === chosen);
             group.nextElementSibling.hidden = group !== chosen;
@@ -28,7 +28,8 @@
                 pick(isOpen && !byMouse ? null : group);
             });
         });
-        document.addEventListener('click', (event) => { if (!menu.contains(event.target)) toggle(false); });
+        // On the body, which goes away with the page when Turbo moves on.
+        document.body.addEventListener('click', (event) => { if (!menu.contains(event.target)) toggle(false); });
         menu.addEventListener('focusout', (event) => { if (event.relatedTarget && !menu.contains(event.relatedTarget)) toggle(false); });
         menu.addEventListener('keydown', (event) => {
             if (event.key !== 'Escape' || panel.hidden) return;
@@ -37,36 +38,61 @@
         });
     }
 
-    const door = document.querySelector('[data-door-dialog]');
-    if (!door || !door.showModal) return;
-    const email = door.querySelector('[name=email]');
-    const secret = door.querySelector('[data-door-password]');
-    const password = secret.querySelector('input');
-    const next = door.querySelector('[data-door-next]');
-    function proceed() {
-        if (!email.reportValidity()) return;
-        next.hidden = true;
-        secret.hidden = false;
-        password.required = true;
-        password.focus();
+    function setDoor(door) {
+        const email = door.querySelector('[name=email]');
+        const secret = door.querySelector('[data-door-password]');
+        const password = secret.querySelector('input');
+        const next = door.querySelector('[data-door-next]');
+        function proceed() {
+            if (!email.reportValidity()) return;
+            next.hidden = true;
+            secret.hidden = false;
+            password.required = true;
+            password.focus();
+        }
+        document.querySelectorAll('[data-door]').forEach((link) => link.addEventListener('click', (event) => {
+            if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+            event.preventDefault();
+            door.showModal();
+            (secret.hidden ? email : password).focus();
+        }));
+        next.addEventListener('click', proceed);
+        email.addEventListener('keydown', (event) => {
+            if (event.key !== 'Enter' || !secret.hidden) return;
+            event.preventDefault();
+            proceed();
+        });
+        door.querySelector('[data-door-close]').addEventListener('click', () => door.close());
+        // The dialog's own box has padding, so a click on the dim area is outside its rectangle.
+        door.addEventListener('pointerdown', (event) => {
+            const box = door.getBoundingClientRect();
+            if (event.target === door && (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom)) door.close();
+        });
     }
-    document.addEventListener('click', (event) => {
-        const link = event.target.closest('[data-door]');
-        if (!link || event.ctrlKey || event.metaKey || event.shiftKey) return;
-        event.preventDefault();
-        door.showModal();
-        (secret.hidden ? email : password).focus();
-    });
-    next.addEventListener('click', proceed);
-    email.addEventListener('keydown', (event) => {
-        if (event.key !== 'Enter' || !secret.hidden) return;
-        event.preventDefault();
-        proceed();
-    });
-    door.querySelector('[data-door-close]').addEventListener('click', () => door.close());
-    // The dialog's own box has padding, so a click on the dim area is outside its rectangle.
-    door.addEventListener('pointerdown', (event) => {
-        const box = door.getBoundingClientRect();
-        if (event.target === door && (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom)) door.close();
-    });
+
+    function setDrawer(drawer) {
+        const button = document.querySelector('[data-drawer-open]');
+        const shade = document.querySelector('.shell-shade');
+        const toggle = (isOpen) => {
+            drawer.classList.toggle('is-open', isOpen);
+            shade.hidden = !isOpen;
+            button.setAttribute('aria-expanded', isOpen);
+            (isOpen ? drawer.querySelector('[data-drawer-close]') : button).focus();
+        };
+        button.addEventListener('click', () => toggle(true));
+        document.querySelectorAll('[data-drawer-close]').forEach((item) => item.addEventListener('click', () => toggle(false)));
+        drawer.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !shade.hidden) toggle(false); });
+    }
+
+    function open() {
+        const menu = document.querySelector('[data-menu]');
+        const door = document.querySelector('[data-door-dialog]');
+        const drawer = document.querySelector('[data-drawer]');
+        if (menu) setMenu(menu);
+        if (door && door.showModal) setDoor(door);
+        if (drawer) setDrawer(drawer);
+    }
+
+    if (window.Turbo) document.addEventListener('turbo:load', open);
+    else open();
 }());

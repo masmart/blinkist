@@ -88,7 +88,6 @@ def register_blueprints(app):
 def register_routes(app):
     from models.Category import Categories
     from models.Collection import Collections
-    from models.Topic import Topics
     from services.books import book_service
 
     @app.route('/')
@@ -100,9 +99,7 @@ def register_routes(app):
         return render_template(
             'views/main/main.html',
             categories=Categories.active().order_by(Categories.name).all(),
-            topics=Topics.active().order_by(Topics.name).limit(10).all(),
             daily=book_service.daily(),
-            latest=book_service.newest(10),
             popular=popular,
             shelf=shelf,
             samples=book_service.samples(shelf),
@@ -133,7 +130,7 @@ def register_routes(app):
 
 def register_template_helpers(app):
     from models.Category import Categories
-    from services.books import book_service
+    from services.catalogue import catalogue
     from services.storage import cover_url, media_url
     from services.text import fa_digits, format_rating, format_toman, jalali_date
     from services.auth import AuthService
@@ -163,7 +160,7 @@ def register_template_helpers(app):
             'needs_verification': lambda: current_user.is_authenticated and AuthService.needs_verification(current_user),
             'ending_soon': lambda: current_user.is_authenticated and subscription_service.required()
             and subscription_service.ending_soon(current_user.id),
-            'nav_top_links': lambda: book_service.newest(6),
+            'site_catalogue': catalogue,
         }
 
 
@@ -191,7 +188,7 @@ def register_error_pages(app):
             if request.path.startswith('/api/') or request.is_json:
                 return {'status': 'error', 'code': 'not_found' if code == 404 else 'failed', 'message': title}, code
             home = 'dashboard_bp.dashboard_view' if code != 500 and current_user.is_authenticated else 'main'
-            return render_template('views/error.html', title=title, text=text, home=home), code
+            return render_template('views/error.html', title=title, text=text, home=home, bare=code == 500), code
         return handler
 
     for code in messages:

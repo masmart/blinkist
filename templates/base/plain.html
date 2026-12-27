@@ -9,11 +9,15 @@
     <meta name="turbo-visit-control" content="reload">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/dist/output.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/header.css') }}">
     {% block head %}{% endblock %}
     <script src="{{ url_for('static', filename='js/offline.js') }}" defer></script>
     <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/header.js') }}" defer></script>
 </head>
 <body{% block body_attributes %}{% endblock %}>
+    {% block header %}{% include 'components/header.html' %}{% endblock %}
     {% block content %}{% endblock %}
+    {% block footer %}{% include 'components/footer.html' %}{% endblock %}
 </body>
 </html>

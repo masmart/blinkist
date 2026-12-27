@@ -1,4 +1,53 @@
-/* The categories menu and the log-in window of the public pages. */
+/* The header of every page, its categories menu and log-in window, and the members' side bar. */
+.site-header { position: relative; z-index: 30; background: #fff; color: #113149; box-shadow: 0 1px 2px #0000000d; }
+.site-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.5rem; max-width: 80rem; min-height: 4.5rem; margin-inline: auto; padding: .5rem 2rem; }
+.site-logo { display: flex; align-items: center; gap: .5rem; font-size: 1.5rem; font-weight: 700; }
+.site-logo img { height: 2rem; width: auto; }
+.site-account { display: flex; align-items: center; gap: 1.5rem; margin-right: auto; }
+.site-account a { padding: .5rem 0; white-space: nowrap; }
+.site-account a:not(.site-main):hover { color: #2367E9; }
+.site-account .site-main { padding: .5rem 1rem; border-radius: .4rem; background: #6DDC89; transition: background .2s; }
+.site-account .site-main:hover { background: #59B670; }
+.site-search { position: relative; flex: 1 1 14rem; max-width: 32rem; }
+.site-search > svg { position: absolute; top: .7rem; right: .75rem; width: 1.25rem; fill: none; stroke: #6F787D; stroke-width: 2; stroke-linecap: round; pointer-events: none; }
+.site-search input { width: 100%; height: 2.65rem; padding-right: 2.6rem; border: 1px solid #BCC8CD; border-radius: .4rem; }
+.site-results { position: absolute; z-index: 40; inset: calc(100% + .4rem) 0 auto; min-width: min(22rem, 100%); max-height: 70vh; overflow-y: auto; padding: 1rem; border-radius: .6rem; background: #fff; box-shadow: 0 2px 14px #11314933; }
+.site-results.hidden { display: none; }
+.site-drawer { display: none; width: 2.5rem; padding: .5rem; margin-right: -.5rem; }
+.site-drawer svg, .side-close svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.site-header :focus-visible { outline: 3px solid #2367E9; outline-offset: 1px; }
+
+/* On a short page the footer still sits at the bottom of the window. */
+body:has(> .site-footer) { min-height: 100vh; }
+.site-footer { position: sticky; top: 100vh; margin-top: 4rem; }
+.home ~ .site-footer, .shell ~ .site-footer { margin-top: 0; }
+
+/* Members' pages: a side bar next to the page, both between the header and the footer. */
+.shell { display: flex; align-items: flex-start; }
+.shell-page { flex: 1; min-width: 0; min-height: 80vh; }
+.side-bar { flex: none; width: 16rem; padding-block: 2rem 1rem; background: #F8FAF9; }
+.side-close { display: none; }
+.has-player .shell ~ .site-footer { padding-bottom: var(--player); }
+@media (min-width: 768px) {
+    .shell { align-items: stretch; }
+    .shell-shade { display: none; }
+}
+@media (max-width: 1023px) { .side-bar { width: 12rem; } }
+@media (max-width: 767px) {
+    .site-bar { gap: .5rem .75rem; padding-inline: 1rem; }
+    .site-account { gap: 1rem; }
+    .site-account .site-main { padding-inline: .75rem; }
+    .site-account span { display: none; }
+    .site-search { order: 1; flex-basis: 100%; max-width: none; margin-bottom: .25rem; }
+    .site-drawer { display: block; }
+    .site-drawer ~ .site-logo span { display: none; }
+    .side-bar { position: fixed; z-index: 60; inset: 0 0 0 auto; width: min(20rem, 80vw); overflow-y: auto; background: #fff; visibility: hidden; transform: translateX(100%); transition: transform .3s, visibility .3s; }
+    .side-bar.is-open { visibility: visible; transform: none; }
+    .side-close { display: block; width: 2.75rem; margin: -1rem auto 1rem .75rem; padding: .7rem; color: #6F787D; }
+    .shell-shade { position: fixed; z-index: 55; inset: 0; background: #3c464980; }
+}
+@media (prefers-reduced-motion: reduce) { .side-bar { transition: none; } }
+
 .menu { position: relative; }
 .menu [hidden], .door [hidden] { display: none; }
 .menu svg { flex: none; width: 1.25rem; height: 1.25rem; }

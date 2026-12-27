@@ -1,21 +1,9 @@
-<aside locale="en" class="bg-white m:bg-light-pale-mint-grey flex flex-col m:w-40 l:w-64 overflow-y-auto flex-shrink-0 m:w-auto absolute m:static top-0 h-full right-0 z-50 w-3/4 transition duration-500 ease-in-out scrollbar translate-x-full m:translate-x-0 side-bar">
-    <div class="w-full flex shrink-0 h-18.5 m:h-18 items-center pl-6 pr-4 justify-between">
+<aside id="side-bar" class="side-bar" data-drawer aria-label="منوی کتابخانه">
+    <button type="button" class="side-close" data-drawer-close aria-label="بستن منو">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19" /></svg>
+    </button>
 
-        <a href="{{ url_for('dashboard_bp.dashboard_view') }}" aria-label="خانه" class="mt-4">
-            <div class="flex flex-shrink-0 items-center px-4">
-                <img class="h-8 w-auto" src="{{ url_for('static', filename='images/logo.png') }}" alt="کتابچ">
-            </div>
-        </a>
-
-        <button type="button" aria-label="closeSidebarMenu" data-test-id="close" class="close">
-            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" class="text-mid-grey m:hidden w-6 h-6">
-                <path d="M19.3 20.7l-6.8-6.8-6.8 6.8-1.4-1.4 6.8-6.8-6.8-6.8 1.4-1.4 6.8 6.8 6.8-6.8 1.4 1.4-6.8 6.8 6.8 6.8z" fill="currentColor"></path>
-            </svg>
-        </button>
-
-    </div>
-
-    <nav class="w-full text-midnight mt-12">
+    <nav class="w-full text-midnight">
 
         <div class="w-full mb-6">
             <a href="{{ url_for('dashboard_bp.dashboard_view') }}" class="group cursor-pointer hover:text-blue flex items-center w-full h-10 pl-4 text-h5 m:text-caption {% if request.path == '/dashboard/' %} text-blue !font-bold {% else %} text-midnight {% endif %}">
@@ -85,12 +73,12 @@
         {% endif %}
 
     </nav>
-    <div class="flex flex-col justify-between h-full" data-v-0079a2ce="">
+    <div>
         <!---->
 
-        <hr class="border-t border-lightest-grey mx-2 my-4" data-v-0079a2ce="">
+        <hr class="border-t border-lightest-grey mx-2 my-4">
 
-        <div data-v-0079a2ce="">
+        <div>
 
             <div class="w-full mb-4">
                 <a href="{{ url_for('user_bp.settings_view') }}" class="group cursor-pointer hover:text-blue flex items-center w-full h-10 pl-4 text-h5 m:text-caption font-medium text-midnight">

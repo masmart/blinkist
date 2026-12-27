@@ -9,6 +9,7 @@
 
     <link rel="stylesheet" data-turbo-track="dynamic" href="{{ url_for('static', filename='css/dist/output.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/header.css') }}">
 
     {% include 'components/head.html' %}
     {% set page_title %}{{ self.title() }}{% endset %}
@@ -18,173 +19,25 @@
     {% block structured %}{% endblock %}
     <script src="{{ url_for('static', filename='js/jquery-3.6.3.min.js') }}"></script>
     {% include 'components/live.html' %}
-
-
-    <style>
-        .h-tilted-background-horizontal {
-            height: calc(100% - 6.25rem);
-        }
-
-        .h-tilted-background-vertical {
-            height: calc(100% - 4rem);
-        }
-
-        .triangle-left {
-            -webkit-clip-path: polygon(0% 0%, 100% 0%, 100% 100%);
-            clip-path: polygon(0% 0%, 100% 0%, 100% 100%);
-        }
-
-        .side-bar{
-            right: -100%;
-            transition: right 0.5s ease-in-out;
-        }
-
-        .side-bar.active{
-            right: 0;
-        }
-
-    </style>
+    <script src="{{ url_for('static', filename='js/header.js') }}" defer></script>
 </head>
 
-<body class="h-full">
+<body>
+    {% with shell = true %}{% include 'components/header.html' %}{% endwith %}
 
-    <div data-shell class="flex w-full h-screen overflow-y-hidden">
-
+    <div class="shell">
         {% include 'components/sidebar/sidebar.html' %}
-
-        <div class="m:w-0 h-full absolute z-40 bg-dark-grey m:hidden transition-opacity duration-500 ease-in-out b-transition-width opacity-0 w-0 back-screen"></div>
-
-        <div class="flex w-full flex-col h-full overflow-y-auto">
-
-            <div class="m:hidden w-full flex gap-4 shrink-0 h-18.5 m:h-18 items-center justify-between border-b border-pale-mint-grey px-4">
-
-                <button class="menu-btn">
-                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-7">
-                        <path d="M0 3h24v1.8H0V3zM0 11.1h24v1.8H0v-1.8zM0 19.2h24V21H0v-1.8z" fill="currentColor"></path>
-                    </svg>
-                </button>
-
-                <div data-test-id="mobile-search" class="m:relative m:h-full w-full flex items-center bg-white z-30 m:w-auto mobile-search-parent pt-2">
-                    <div class="relative w-full px-4">
-                        <span class="absolute h-10 left-6 pr-2 top-[2px] border-r-2 border-lightest-grey flex items-center">
-                            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-midnight mobile-search-icon">
-                                <path d="M22.1 21.4l-5.8-5.8c1.2-1.4 1.9-3.2 1.9-5.2 0-4.5-3.7-8.2-8.2-8.2-4.5 0-8.2 3.7-8.2 8.2 0 4.5 3.7 8.2 8.2 8.2 2 0 3.8-.7 5.2-1.9l5.8 5.8 1.1-1.1zm-18.7-11a6.7 6.7 0 1113.4.001 6.7 6.7 0 01-13.4 0z" fill="currentColor"></path>
-                            </svg>
-                        </span>
-
-                        <input refs="search" type="text" placeholder="کتاب یا نویسنده" role="searchbox" aria-label="جست‌وجو" data-search class="px-6 py-2 bg-pale-mint-grey m:w-[22rem] border-2 border-lightest-grey rounded-lg text-deep-black text-base m:text-sm w-full m:placeholder:text-mid-grey placeholder:text-pale-mint-grey mobile-search-input">
-                    </div>
-
-                    <div class="hidden w-screen m:w-[38rem] p-4 border-2 border-lightest-grey rounded-b bg-white absolute top-18 left-0 m:left-auto right-4 z-30 mobile-result-parent" data-results style="top: 55px;right: 0px;">
-                        <div class="flex flex-col divide-y divide-lightest-grey mobile-results">
-
-                            <!---->
-                        </div>
-                    </div>
-                </div>
-
-                <a href="{{ url_for('dashboard_bp.dashboard_view') }}" class="shrink-0"><img class="h-8 w-auto" src="{{ url_for('static', filename='images/logo.png') }}" alt="کتابچ"></a>
-
-            </div>
-
-            <div class="flex flex-col">
-
-                <div class="w-full border-b border-lightest-grey hidden m:flex">
-                    <section class="flex w-full max-w-[80rem] mx-auto m:px-12 px-4">
-                        <div class="h-20 flex items-center justify-end w-full">
-                            
-                            <div data-test-id="desktop-search" class="m:relative m:h-full w-full flex items-center bg-white z-30 m:w-auto">
-                                <div class="relative w-full px-4">
-
-                                    <span class="absolute h-10 left-6 pr-2 top-[2px] border-r-2 border-lightest-grey flex items-center">
-                                        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-midnight desktop-search-icon">
-                                            <path d="M22.1 21.4l-5.8-5.8c1.2-1.4 1.9-3.2 1.9-5.2 0-4.5-3.7-8.2-8.2-8.2-4.5 0-8.2 3.7-8.2 8.2 0 4.5 3.7 8.2 8.2 8.2 2 0 3.8-.7 5.2-1.9l5.8 5.8 1.1-1.1zm-18.7-11a6.7 6.7 0 1113.4.001 6.7 6.7 0 01-13.4 0z" fill="currentColor"></path>
-                                        </svg>
-                                    </span>
-
-                                    <input refs="search" type="text" placeholder="کتاب یا نویسنده" role="searchbox" aria-label="جست‌وجو" data-search class="px-6 py-2 bg-pale-mint-grey m:w-[22rem] border-2 border-lightest-grey rounded-lg text-deep-black text-base m:text-sm w-full m:placeholder:text-mid-grey placeholder:text-pale-mint-grey desktop-search-input">
-
-                                </div>
-
-                                <div class="hidden w-screen m:w-[38rem] p-4 border-2 border-lightest-grey rounded-b bg-white absolute top-18 left-0 m:left-auto right-4 z-30 result-parent" data-results style="top: 80px !important; left: 0px !important; right: 15px !important; max-width: 400px;">
-                                    <div class="flex flex-col divide-y divide-lightest-grey results">
-
-                                        <!-- Search result is here -->
-
-                                    </div>
-                                </div>
-
-                                
-                            </div>
-                            
-                        </div>
-                    </section>
-                </div>
-
-                <div class="min-h-screen">
-                    {% include 'components/flash.html' %}
-                    {% include 'components/notices.html' %}
-                    {% block content %}
-                    {% endblock %}
-                </div>
-
-                <div class="w-full bg-pale-mint-grey">
-                    <section class="flex w-full max-w-[80rem] mx-auto m:px-12 px-4">
-                        <footer class="bg-pale-mint-grey py-10 flex flex-col l:flex-row content-center w-full">
-                            <div class="flex flex-shrink-0 items-center px-4">
-                                <img class="h-8 w-auto" src="{{ url_for('static', filename='images/logo.png') }}" alt="کتابچ">
-                            </div>
-                            <ul class="flex text-dark-grey text-sm flex-wrap flex-1 pt-2 order-2 l:order-1">
-                                <li>
-                                    <a href="{{ url_for('dashboard_bp.library_view') }}" class="hover:text-blue-2"> کتابخانه </a>
-                                    <span class="inline-block mx-2">|</span>
-                                </li>
-                                <li>
-                                    <a href="{{ url_for('dashboard_bp.explore_view') }}" class="hover:text-blue-2"> کاوش </a>
-                                    <span class="inline-block mx-2">|</span>
-                                </li>
-                                <li>
-                                    <a href="{{ url_for('category_bp.category_list_view') }}" class="hover:text-blue-2"> دسته‌بندی‌ها </a>
-                                    <span class="inline-block mx-2">|</span>
-                                </li>
-                                <li>
-                                    <a href="{{ url_for('dashboard_bp.highlight_view') }}" class="hover:text-blue-2"> هایلایت‌ها </a>
-                                </li>
-                                {% set ready = site_pages() %}
-                                {% for slug, label in (('terms', 'قوانین'), ('privacy', 'حریم خصوصی')) if slug in ready %}
-                                <li><span class="inline-block mx-2">|</span><a href="{{ url_for('site_bp.' ~ slug) }}" class="hover:text-blue-2"> {{ label }} </a></li>
-                                {% endfor %}
-                                <li><span class="inline-block mx-2">|</span><a href="{{ url_for('site_bp.contact_view') }}" class="hover:text-blue-2"> تماس با ما </a></li>
-                            </ul>
-                        </footer>
-                    </section>
-                </div>
-            </div>
+        <div class="shell-shade" data-drawer-close hidden></div>
+        <div class="shell-page">
+            {% include 'components/flash.html' %}
+            {% include 'components/notices.html' %}
+            {% block content %}
+            {% endblock %}
         </div>
-
     </div>
 
+    {% include 'components/footer.html' %}
     {% if current_user.is_authenticated %}{% include 'components/player.html' %}{% endif %}
-
-    <script>
-        $(document).ready(function () {
-
-            $('.menu-btn').click(function () {
-                $('.back-screen').removeClass('opacity-0 w-0')
-                $('.back-screen').addClass('opacity-50 w-full')
-                $('.side-bar').addClass('active')
-                $('.side-bar').removeClass('translate-x-full')
-            })
-
-            $('.close').click(function () {
-                $('.side-bar').addClass('translate-x-full')
-                $('.side-bar').removeClass('active')
-                $('.back-screen').addClass('opacity-0 w-0')
-                $('.back-screen').removeClass('opacity-50 w-full')
-            })
-
-        })
-    </script>
 </body>
 
 </html>

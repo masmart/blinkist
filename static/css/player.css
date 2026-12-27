@@ -9,7 +9,7 @@
 .player [data-part="seek"] { flex: 1; min-width: 60px; padding: 0; accent-color: #2ecf78; }
 .player [data-part="sleep"] { width: auto; max-width: 150px; padding: 0 10px; appearance: none; background-image: none; text-align: center; }
 .player [data-part="sleep"] option { color: #113149; }
-.has-player [data-shell] { height: calc(100vh - 68px); }
+.has-player { --player: 68px; }
 @media (max-width: 700px) {
     .player { justify-content: center; }
     .player [data-part="title"] { flex: 1 0 calc(100% - 60px); max-width: none; order: -2; }
@@ -17,7 +17,7 @@
     .player [data-part="seek"] { order: 5; flex-basis: 60%; }
     .player [data-part="now"] { order: 4; }
     .player [data-part="total"] { order: 6; }
-    .has-player [data-shell] { height: calc(100vh - 150px); }
+    .has-player { --player: 150px; }
 }
 .toast { position: fixed; z-index: 50; bottom: 150px; left: 50%; transform: translateX(-50%); margin: 0; padding: 10px 18px; border-radius: 8px; background: #113149; color: #fff; }
 .toast[hidden] { display: none; }

@@ -7,6 +7,10 @@
 <script src="{{ url_for('static', filename='js/start.js') }}" defer></script>
 {% endblock %}
 
+{# The questions keep their own short header, so nothing leads away half-way. #}
+{% block header %}{% endblock %}
+{% block footer %}{% endblock %}
+
 {% macro option(step, item, many=false) %}
 {% set key, icon, label, names = item %}
 <label class="start-option">
