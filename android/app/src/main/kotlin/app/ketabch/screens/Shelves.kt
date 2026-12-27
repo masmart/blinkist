@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -203,27 +204,30 @@ fun ShelfPicker(book: Book, close: () -> Unit) {
         return
     }
     ModalBottomSheet(close, containerColor = colors.page) {
-        Text("گذاشتن در قفسه", Modifier.padding(horizontal = 20.dp, vertical = 4.dp), style = Type.section, color = colors.ink)
-        val items = shelves
-        when {
-            problem != null -> Text(problem.orEmpty(), Modifier.padding(24.dp), color = colors.quiet)
-            items == null -> Box(Modifier.fillMaxWidth().padding(32.dp), Alignment.Center) { CircularProgressIndicator() }
-            else -> LazyColumn(Modifier.padding(bottom = 24.dp)) {
-                item {
-                    Labeled(
-                        "قفسهٔ تازه", R.drawable.ic_add,
-                        Modifier.fillMaxWidth().clickable { namesShelf = true }.testTag("add-shelf").padding(horizontal = 20.dp, vertical = 14.dp), Type.strong, colors.accent,
-                    )
-                }
-                items(items, { it.id }) { shelf ->
-                    val isOn = shelf.id in holding
-                    Row(
-                        Modifier.fillMaxWidth().clickable(role = Role.Checkbox) { toggle(shelf) }.semantics { selected = isOn }.testTag("choice")
-                            .heightIn(min = 52.dp).padding(horizontal = 20.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(shelf.name, Modifier.weight(1f), color = colors.ink)
-                        Symbol(if (isOn) R.drawable.ic_check_circle_fill else R.drawable.ic_circle, tint = if (isOn) colors.accent else colors.resting)
+        // One height from the start: a sheet that grows while it opens hides its last row.
+        Column(Modifier.height(400.dp)) {
+            Text("گذاشتن در قفسه", Modifier.padding(horizontal = 20.dp, vertical = 4.dp), style = Type.section, color = colors.ink)
+            val items = shelves
+            when {
+                problem != null -> Text(problem.orEmpty(), Modifier.padding(24.dp), color = colors.quiet)
+                items == null -> Box(Modifier.fillMaxWidth().padding(32.dp), Alignment.Center) { CircularProgressIndicator() }
+                else -> LazyColumn(Modifier.padding(bottom = 24.dp)) {
+                    item {
+                        Labeled(
+                            "قفسهٔ تازه", R.drawable.ic_add,
+                            Modifier.fillMaxWidth().clickable { namesShelf = true }.testTag("add-shelf").padding(horizontal = 20.dp, vertical = 14.dp), Type.strong, colors.accent,
+                        )
+                    }
+                    items(items, { it.id }) { shelf ->
+                        val isOn = shelf.id in holding
+                        Row(
+                            Modifier.fillMaxWidth().clickable(role = Role.Checkbox) { toggle(shelf) }.semantics { selected = isOn }.testTag("choice")
+                                .heightIn(min = 52.dp).padding(horizontal = 20.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(shelf.name, Modifier.weight(1f), color = colors.ink)
+                            Symbol(if (isOn) R.drawable.ic_check_circle_fill else R.drawable.ic_circle, tint = if (isOn) colors.accent else colors.resting)
+                        }
                     }
                 }
             }
