@@ -306,6 +306,29 @@ def test_one_bad_row_stops_the_whole_import(app, admin, book):
         assert Books.query.count() == 1
 
 
+def test_import_counts_only_filled_rows(app, admin, book, monkeypatch):
+    monkeypatch.setattr(importer, 'MAX_ROWS', 3)
+    rows = [['atomic', order, 'عنوان', 'متن'] for order in (1, 2, 3)]
+    blank = [[None, ' ', None, None]] * 10
+    assert 'وارد شد' in upload(admin, sheet(ideas=rows[:1] + blank + rows[1:] + blank)).text
+    assert 'بیش از ۳ ردیف' in upload(admin, sheet(ideas=rows + [['atomic', 4, 'عنوان', 'متن']])).text
+
+
+def test_import_finds_books_whose_address_has_other_marks(app, admin, book):
+    with app.app_context():
+        make_book('1%-بهتر!', ideas=0)
+    template = load_workbook(BytesIO(admin.get('/admin/import/template?books=1').data))
+    template[importer.IDEA_SHEET].cell(2, 3, 'عنوان')
+    template[importer.IDEA_SHEET].cell(2, 4, 'متن')
+    stream = BytesIO()
+    template.save(stream)
+    stream.seek(0)
+    assert 'وارد شد' in upload(admin, stream).text
+    with app.app_context():
+        assert Books.query.count() == 2
+        assert Ideas.query.filter_by(book_id=Books.query.filter_by(slug='1%-بهتر!').one().id).count() == 1
+
+
 def test_import_rejects_other_files(admin):
     assert upload(admin, BytesIO(b'not excel')).status_code == 400
     assert 'xlsx' in admin.post('/admin/import', data={'file': (BytesIO(b'x'), 'a.csv')}).text

@@ -19,10 +19,11 @@ from models.Book import Books, Ideas, book_authors, book_categories
 from models.Category import Categories
 from services.books import book_service
 from services.links import save_links
-from services.text import slugify
+from services.text import fa_digits, slugify
 from services.unit_of_work import transaction
 
-MAX_ROWS = 20000
+# Filled rows in one sheet. This many are stored well within the server's time and memory.
+MAX_ROWS = 50_000
 MAX_ERRORS = 50
 
 BOOK_SHEET, IDEA_SHEET = 'کتاب‌ها', 'ایده‌ها'
@@ -96,16 +97,26 @@ def _rows(workbook, name, columns, errors):
         errors.append(f'برگهٔ «{name}»: ستون «{next(iter(columns))}» پیدا نشد. از فایل قالب استفاده کنید.')
         return
     fields = [columns.get(title) for title in header]
+    filled = 0
     for number, cells in enumerate(rows, start=2):
-        if number > MAX_ROWS:
-            errors.append(f'برگهٔ «{name}» بیش از {MAX_ROWS} ردیف دارد. فایل را چند بخش کنید.')
-            return
         values = {
             field: cell.strip() if isinstance(cell, str) else cell
             for field, cell in zip(fields, cells) if field and cell is not None and str(cell).strip()
         }
-        if values:
-            yield number, values
+        # Excel often keeps thousands of empty rows below the last one.
+        if not values:
+            continue
+        filled += 1
+        if filled > MAX_ROWS:
+            errors.append(f'برگهٔ «{name}» بیش از {fa_digits(MAX_ROWS)} ردیف پر دارد. فایل را چند بخش کنید.')
+            return
+        yield number, values
+
+
+def _slug(value, known):
+    """The address as it is stored: older books have marks that a new one may not."""
+    value = str(value or '').strip()
+    return value if value in known else slugify(value)
 
 
 def _read(stream):
@@ -134,7 +145,7 @@ def run(stream, save, as_drafts=False):
 
     for number, row in book_rows:
         where = f'«{BOOK_SHEET}» ردیف {number}: '
-        slug = slugify(str(row.get('slug', '')))
+        slug = _slug(row.get('slug'), known)
         row['slug'] = slug
         if not slug:
             errors.append(where + 'نشانی خالی یا نامعتبر است.')
@@ -170,7 +181,7 @@ def run(stream, save, as_drafts=False):
     places = set()
     for number, row in idea_rows:
         where = f'«{IDEA_SHEET}» ردیف {number}: '
-        slug = row['slug'] = slugify(str(row.get('slug', '')))
+        slug = row['slug'] = _slug(row.get('slug'), known)
         row['order'] = order = _number(row.get('order'))
         book = known.get(slug)
         if slug not in seen and (book is None or book.deleted_at is not None):
@@ -227,9 +238,10 @@ def _store(session, book_rows, idea_rows, known, categories, as_drafts):
         touched.add(book.slug)
     session.flush()
     ideas = {(idea.book_id, idea.order): idea for idea in Ideas.active()}
-    for _, row in idea_rows:
+    batch = []
+    for place, (_, row) in enumerate(idea_rows, start=1):
         book = known[row['slug']]
-        idea = ideas.get((book.id, row['order'])) or Ideas(book_id=book.id, order=row['order'])
+        idea = ideas.pop((book.id, row['order']), None) or Ideas(book_id=book.id, order=row['order'])
         if 'title' in row:
             idea.title = str(row['title'])
         for field in ('text', 'sample_text'):
@@ -237,9 +249,21 @@ def _store(session, book_rows, idea_rows, known, categories, as_drafts):
                 setattr(idea, field, to_html(row[field]))
         session.add(idea)
         touched.add(book.slug)
+        row.clear()
+        batch.append(idea)
+        if place % 1000 == 0:
+            _let_go(session, batch)
     session.flush()
     for slug in touched:
         book_service.sync_counts(known[slug])
+
+
+def _let_go(session, ideas):
+    """Send finished ideas to the database and free the memory their text takes."""
+    session.flush()
+    for idea in ideas:
+        session.expunge(idea)
+    ideas.clear()
 
 
 def template(books=()):
