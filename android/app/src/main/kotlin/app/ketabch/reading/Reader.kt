@@ -122,7 +122,8 @@ fun Reader(request: ReadingRequest, close: () -> Unit) {
     var paper by remember { mutableStateOf(Paper.entries.firstOrNull { it.name == app.storage["paper"] } ?: Paper.SYSTEM) }
     Themed(paper.palette(isSystemInDarkTheme())) {
         Surface(Modifier.fillMaxSize()) {
-            Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
+            var showsPlayer by remember { mutableStateOf(false) }
+            Column(Modifier.behind(showsPlayer).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
                 // Until the text is here, only the way out.
                 var tools by remember { mutableStateOf<(@Composable RowScope.() -> Unit)?>(null) }
                 TopAppBar(
@@ -139,8 +140,13 @@ fun Reader(request: ReadingRequest, close: () -> Unit) {
                             paper = it
                             app.storage["paper"] = it.name
                         },
+                        { showsPlayer = true },
                     )
                 }
+            }
+            Layer(if (showsPlayer) true else null) {
+                BackHandler { showsPlayer = false }
+                PlayerPage(isInReader = true) { showsPlayer = false }
             }
         }
     }
@@ -243,7 +249,7 @@ private class Place(
 @Composable
 private fun Pages(
     content: BookContent, request: ReadingRequest, close: () -> Unit,
-    show: ((@Composable RowScope.() -> Unit)?) -> Unit, paper: Paper, choose: (Paper) -> Unit,
+    show: ((@Composable RowScope.() -> Unit)?) -> Unit, paper: Paper, choose: (Paper) -> Unit, openPlayer: () -> Unit,
 ) {
     val app = LocalApp.current
     val player = app.player
@@ -255,7 +261,6 @@ private fun Pages(
     var size by remember { mutableIntStateOf(app.storage["size"]?.toIntOrNull()?.takeIf { it in SIZES } ?: USUAL_SIZE) }
     var showsIdeas by remember { mutableStateOf(false) }
     var showsShelves by remember { mutableStateOf(false) }
-    var showsPlayer by remember { mutableStateOf(false) }
 
     LaunchedEffect(place) {
         place.report()
@@ -302,44 +307,38 @@ private fun Pages(
         onDispose { show(null) }
     }
 
-    Box(Modifier.fillMaxSize()) {
-        BoxWithConstraints(Modifier.fillMaxSize().behind(showsPlayer)) {
-            // Beside the text only when a comfortable line still fits.
-            val hasSidebar = maxWidth >= 840.dp
-            LaunchedEffect(size, maxWidth) { place.settle() }
-            Row {
-                if (hasSidebar) {
-                    IdeaList(content.ideas, place.order, Modifier.width(290.dp).fillMaxHeight().background(colors.card)) { place.go(it) }
-                }
-                Column(Modifier.weight(1f).fillMaxHeight()) {
-                    Column(
-                        Modifier.weight(1f).fillMaxWidth().onSizeChanged { place.screen = it.height }.verticalScroll(scroll).testTag("reader"),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Centered(720.dp) { Heading(content) }
-                        for (idea in content.ideas) {
-                            Centered(
-                                720.dp,
-                                Modifier.onPlaced {
-                                    val top = it.positionInParent().y.toInt()
-                                    place.parts[idea.order] = top..top + it.size.height
-                                },
-                            ) {
-                                Section(idea, size, highlights.filter { it.ideaId == idea.id }, { mark(it, idea) }, ::unmark)
-                            }
-                        }
-                        Ending(content, place, close)
-                    }
-                    if (place.sounds.isNotEmpty() && app.session.isSignedIn) {
-                        Centered(560.dp) { PlayerPanel(content, place.beginning, place::forward) { showsPlayer = true } }
-                    }
-                    Spacer(Modifier.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)))
-                }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // Beside the text only when a comfortable line still fits.
+        val hasSidebar = maxWidth >= 840.dp
+        LaunchedEffect(size, maxWidth) { place.settle() }
+        Row {
+            if (hasSidebar) {
+                IdeaList(content.ideas, place.order, Modifier.width(290.dp).fillMaxHeight().background(colors.card)) { place.go(it) }
             }
-        }
-        Layer(if (showsPlayer) true else null) {
-            BackHandler { showsPlayer = false }
-            PlayerPage(isInReader = true) { showsPlayer = false }
+            Column(Modifier.weight(1f).fillMaxHeight()) {
+                Column(
+                    Modifier.weight(1f).fillMaxWidth().onSizeChanged { place.screen = it.height }.verticalScroll(scroll).testTag("reader"),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Centered(720.dp) { Heading(content) }
+                    for (idea in content.ideas) {
+                        Centered(
+                            720.dp,
+                            Modifier.onPlaced {
+                                val top = it.positionInParent().y.toInt()
+                                place.parts[idea.order] = top..top + it.size.height
+                            },
+                        ) {
+                            Section(idea, size, highlights.filter { it.ideaId == idea.id }, { mark(it, idea) }, ::unmark)
+                        }
+                    }
+                    Ending(content, place, close)
+                }
+                if (place.sounds.isNotEmpty() && app.session.isSignedIn) {
+                    Centered(560.dp) { PlayerPanel(content, place.beginning, place::forward, openPlayer) }
+                }
+                Spacer(Modifier.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)))
+            }
         }
     }
     if (showsIdeas) {

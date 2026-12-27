@@ -1,7 +1,9 @@
 package app.ketabch
 
 import android.content.Intent
+import android.os.Build
 import android.os.ParcelFileDescriptor
+import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -56,8 +58,15 @@ class WalkThrough {
         Intent(tools.targetContext, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
     )
 
-    private fun find(what: BySelector, seconds: Int = 40): UiObject2 =
-        phone.wait(Until.findObject(what), seconds * 1000L) ?: throw AssertionError("$what is missing")
+    private fun find(what: BySelector, seconds: Int = 40): UiObject2 {
+        val end = SystemClock.uptimeMillis() + seconds * 1000L
+        while (SystemClock.uptimeMillis() < end) {
+            phone.wait(Until.findObject(what), 2000)?.let { return it }
+            // The tool sometimes goes on looking at a page that is long gone.
+            if (Build.VERSION.SDK_INT >= 34) tools.uiAutomation.clearCache()
+        }
+        throw AssertionError("$what is missing")
+    }
 
     /** The text of an idea is a view of the system, with an id of its own kind. */
     private val words = By.res(tools.targetContext.packageName, "idea_text")

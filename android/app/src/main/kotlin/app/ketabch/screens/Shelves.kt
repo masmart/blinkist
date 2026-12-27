@@ -194,6 +194,14 @@ fun ShelfPicker(book: Book, close: () -> Unit) {
             }
         }
     }
+    // Takes the place of the sheet: the keyboard under a dialog can push a sheet away.
+    if (namesShelf) {
+        ShelfNaming(work, { namesShelf = false }) { made ->
+            shelves = listOf(made) + shelves.orEmpty()
+            toggle(made)
+        }
+        return
+    }
     ModalBottomSheet(close, containerColor = colors.page) {
         Text("گذاشتن در قفسه", Modifier.padding(horizontal = 20.dp, vertical = 4.dp), style = Type.section, color = colors.ink)
         val items = shelves
@@ -218,12 +226,6 @@ fun ShelfPicker(book: Book, close: () -> Unit) {
                         Symbol(if (isOn) R.drawable.ic_check_circle_fill else R.drawable.ic_circle, tint = if (isOn) colors.accent else colors.resting)
                     }
                 }
-            }
-        }
-        if (namesShelf) {
-            ShelfNaming(work, { namesShelf = false }) { made ->
-                shelves = listOf(made) + shelves.orEmpty()
-                toggle(made)
             }
         }
     }

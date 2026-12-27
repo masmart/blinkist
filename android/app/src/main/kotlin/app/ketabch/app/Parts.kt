@@ -11,10 +11,14 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -91,6 +95,8 @@ fun Screen(
             navigationIcon = { if (!isFirst) IconAction(R.drawable.ic_arrow_back, "بازگشت", tag = "back") { router.back() } },
             actions = actions,
             colors = TopAppBarDefaults.topAppBarColors(containerColor = color, scrolledContainerColor = color),
+            // The sides are kept free for the whole page.
+            windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top),
         )
         Box(Modifier.weight(1f).fillMaxWidth()) { content() }
     }

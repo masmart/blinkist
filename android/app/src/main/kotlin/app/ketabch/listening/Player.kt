@@ -389,6 +389,7 @@ class Player(private val context: Context, private val shelf: Shelf, private val
         val SPEEDS = listOf(0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
         const val SKIP = 15
 
-        fun name(speed: Float) = speed.toDouble().decimal(2, least = 1) + "×"
+        /** Marked as left to right, so the sign stays after the number everywhere. */
+        fun name(speed: Float) = "\u2066${speed.toDouble().decimal(2, least = 1)}×\u2069"
     }
 }
