@@ -12,8 +12,14 @@ class SoftDeleteMixin:
     deleted_at = db.Column(db.DateTime, nullable=True, index=True)
 
     @classmethod
-    def active(cls):
+    def kept(cls):
+        """Everything that is not deleted, for the admin panel."""
         return cls.query.filter(cls.deleted_at.is_(None))
+
+    @classmethod
+    def active(cls):
+        """What the site shows."""
+        return cls.kept()
 
     def soft_delete(self):
         self.deleted_at = datetime.utcnow()

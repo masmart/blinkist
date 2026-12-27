@@ -1,0 +1,29 @@
+{% extends 'base/admin/base.html' %}
+{% from 'components/admin_picker.html' import picker %}
+
+{% block header %}<h1 class="mx-auto max-w-7xl py-4 px-4 lg:px-8 text-lg font-medium text-dark-grey">کتاب رایگان روز</h1>{% endblock %}
+
+{% block content %}
+<form method="post" class="bg-white p-6 shadow sm:rounded-lg space-y-4 mb-6">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <p class="text-sm text-dark-grey">برای هر روز می‌توانید خودتان کتاب بگذارید. روزهای بدون انتخاب، نوبتی پر می‌شوند. کتاب هر روز تا نیمه‌شب تهران ثابت می‌ماند.</p>
+    <div class="grid m:grid-cols-2 gap-6 items-start">
+        <label class="block text-sm font-medium text-gray-700">روز<select name="day" class="mt-1 block w-full rounded-md border-gray-300 text-sm focus:border-blue focus:ring-blue">
+            {% for day, name in days %}<option value="{{ day }}" {% if day == chosen %}selected{% endif %}>{{ name }}{% if day == today %} (امروز){% endif %}</option>{% endfor %}
+        </select></label>
+        {{ picker('book', 'books', [], 'کتاب', 'فقط کتاب‌های منتشرشده‌ای می‌آیند که متن دارند.', single=true, readable=true) }}
+    </div>
+    <button class="rounded-md bg-midnight px-4 py-2 text-sm font-medium text-white hover:text-white">ذخیره</button>
+</form>
+<ul class="divide-y divide-gray-200 bg-white shadow sm:rounded-md mb-6">
+    {% for day, name, book, by_hand in plan %}
+    <li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+        <span class="w-44 text-sm text-dark-grey">{{ name }}{% if day == today %} <strong>(امروز)</strong>{% endif %}</span>
+        <span class="flex-1 min-w-[12rem]"><span class="block font-medium text-midnight">{{ book.title if book else 'کتاب خواندنی نیست' }}</span><span class="block text-sm text-mid-grey">{{ 'انتخاب شما' if by_hand else 'خودکار' }}</span></span>
+        {% if by_hand %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="day" value="{{ day }}"><button name="action" value="auto" class="text-sm text-blue">برگشت به خودکار</button></form>{% endif %}
+        <a class="text-sm text-blue" href="{{ url_for('admin_bp.daily_view', day=day) }}">انتخاب کتاب</a>
+    </li>
+    {% endfor %}
+</ul>
+<p class="text-sm text-mid-grey">کتاب‌های «خودکار» روزهای بعد پیش‌بینی‌اند و با کم و زیاد شدن کتاب‌ها عوض می‌شوند.</p>
+{% endblock %}

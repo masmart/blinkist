@@ -15,9 +15,10 @@ from openpyxl.styles import Font
 from openpyxl.utils.exceptions import InvalidFileException
 
 from models.Author import Authors
-from models.Book import Books, Ideas
+from models.Book import Books, Ideas, book_authors, book_categories
 from models.Category import Categories
 from services.books import book_service
+from services.links import save_links
 from services.text import slugify
 from services.unit_of_work import transaction
 
@@ -120,8 +121,11 @@ def _read(stream):
     return books, ideas, errors
 
 
-def run(stream, save):
-    """Check the file and, when ``save`` is true and it is clean, store it."""
+def run(stream, save, as_drafts=False):
+    """Check the file and, when ``save`` is true and it is clean, store it.
+
+    With ``as_drafts`` the new books stay hidden until an admin publishes them.
+    """
     book_rows, idea_rows, errors = _read(stream)
     known = {book.slug: book for book in Books.query.all()}
     categories = {category.name: category for category in Categories.active()}
@@ -185,12 +189,12 @@ def run(stream, save):
     if errors or not save:
         return report
     with transaction() as session, session.no_autoflush:
-        _store(session, book_rows, idea_rows, known, categories)
+        _store(session, book_rows, idea_rows, known, categories, as_drafts)
     report['saved'] = True
     return report
 
 
-def _store(session, book_rows, idea_rows, known, categories):
+def _store(session, book_rows, idea_rows, known, categories, as_drafts):
     authors = {}
     for author in Authors.active().order_by(Authors.id.desc()):
         authors[author.name] = author
@@ -199,7 +203,8 @@ def _store(session, book_rows, idea_rows, known, categories):
         book = known.get(row['slug'])
         if book is None:
             book = known[row['slug']] = Books(
-                slug=row['slug'], type='book', ideas=0, has_audio=False, published_at=datetime.utcnow()
+                slug=row['slug'], type='book', ideas=0, has_audio=False, published_at=datetime.utcnow(),
+                is_draft=as_drafts,
             )
         for field in ('title', 'original_title', 'tagline', 'read_time', 'best_quote', 'purchase_url'):
             if field in row:
@@ -208,15 +213,17 @@ def _store(session, book_rows, idea_rows, known, categories):
             book.tagline_html = row['tagline']
         if 'description' in row:
             book.description = to_html(row['description'])
+        session.add(book)
         if 'author' in row:
             name = row['author']
             if name not in authors:
                 authors[name] = Authors(name=name, original_name=name, bio='')
-            book.authors = [authors[name]]
+                session.add(authors[name])
+            save_links(book_authors, book, 'book_id', [authors[name]])
         if 'category' in row:
             category = categories[str(row['category'])]
-            book.categories = [category] + [item for item in book.categories[1:] if item is not category]
-        session.add(book)
+            others = [item for item in book.categories[1:] if item is not category]
+            save_links(book_categories, book, 'book_id', [category] + others)
         touched.add(book.slug)
     session.flush()
     ideas = {(idea.book_id, idea.order): idea for idea in Ideas.active()}

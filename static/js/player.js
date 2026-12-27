@@ -199,7 +199,7 @@
     function describe() {
         if (!session || typeof MediaMetadata === 'undefined') return;
         session.metadata = track ? new MediaMetadata({
-            title: current().title, artist: track.book.author, album: track.book.title,
+            title: current().whole ? track.book.title : current().title, artist: track.book.author, album: track.book.title,
             artwork: [{ src: new URL(track.book.cover, window.location.href).href }],
         }) : null;
         control('previoustrack', track && (() => step(-1)));
@@ -228,7 +228,7 @@
         return fa((hours ? hours + ':' : '') + pair(Math.floor(whole / 60) % 60) + ':' + pair(whole % 60));
     };
     const part = (name) => root.querySelector(`[data-part="${name}"]`);
-    const label = (item) => (item.order ? 'ایدهٔ ' + fa(item.order) : 'پیش‌گفتار');
+    const label = (item) => (item.whole ? 'کل کتاب' : item.order ? 'ایدهٔ ' + fa(item.order) : 'پیش‌گفتار');
 
     function setSpeed(value) {
         audio.defaultPlaybackRate = value;
@@ -305,7 +305,7 @@
         const tip = part('tip');
         const [name, title, length] = tip.children;
         name.textContent = label(parts[place]);
-        title.textContent = parts[place].title;
+        title.textContent = parts[place].whole ? track.book.title : parts[place].title;
         length.textContent = lengths.has(parts[place].audio) ? clock(list[place]) : '';
         length.hidden = !length.textContent;
         tip.hidden = false;

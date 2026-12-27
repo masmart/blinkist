@@ -33,3 +33,20 @@ class ContactMessages(TimestampMixin, db.Model):
     email = db.Column(db.String(255), nullable=False)
     message = db.Column(db.Text, nullable=False)
     answered_at = db.Column(db.DateTime, nullable=True)
+
+
+class DailyPicks(TimestampMixin, db.Model):
+    """The free book of one day in Tehran: chosen by hand, or kept from the first visit."""
+    __tablename__ = 'daily_picks'
+
+    day = db.Column(db.Date, primary_key=True)
+    book_id = db.Column(db.Integer, db.ForeignKey('books.id'), nullable=False)
+    by_hand = db.Column(db.Boolean, nullable=False)
+
+
+class SiteSettings(TimestampMixin, db.Model):
+    """What an admin set in the panel. It wins over the environment."""
+    __tablename__ = 'site_settings'
+
+    name = db.Column(db.String(50), primary_key=True)
+    value = db.Column(db.String(255), nullable=False)

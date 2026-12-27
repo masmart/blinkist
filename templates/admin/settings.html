@@ -1,0 +1,24 @@
+{% extends 'base/admin/base.html' %}
+
+{% block header %}<h1 class="mx-auto max-w-7xl py-4 px-4 lg:px-8 text-lg font-medium text-dark-grey">تنظیمات سایت</h1>{% endblock %}
+
+{% block content %}
+<form method="post" class="space-y-6">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <section class="bg-white p-6 shadow sm:rounded-lg space-y-4">
+        <h2 class="font-bold">اشتراک</h2>
+        <label class="flex items-start gap-3 text-sm"><input type="checkbox" name="required" class="mt-1" {% if values.required %}checked{% endif %}><span><strong class="block">خواندن کتاب‌ها به اشتراک نیاز داشته باشد</strong>خاموش که باشد، همهٔ اعضا همه‌چیز را رایگان می‌خوانند. کتاب رایگان روز همیشه برای همه باز است.</span></label>
+        {% if not gateway or not plans %}<p class="rounded bg-background-yellow p-3 text-sm">{% if not gateway %}درگاه پرداخت وصل نیست.{% endif %} {% if not plans %}طرحی برای فروش نساخته‌اید.{% endif %} اگر قفل را روشن کنید، کسی نمی‌تواند بخرد و اشتراک را باید دستی بدهید.</p>{% endif %}
+        <label class="block text-sm font-medium text-gray-700 max-w-xs">دورهٔ آزمایشی رایگان (روز)<input type="number" name="trial-days" min="0" max="365" required value="{{ values.trial_days if values.trial_days is not none else '' }}" class="mt-1 block w-full rounded-md border-gray-300 text-sm focus:border-blue focus:ring-blue"></label>
+        <p class="text-xs text-mid-grey">صفر یعنی دورهٔ آزمایشی نباشد. هر عضو یک بار می‌تواند از آن استفاده کند.</p>
+    </section>
+    <section class="bg-white p-6 shadow sm:rounded-lg space-y-4">
+        <h2 class="font-bold">شبکه‌های اجتماعی</h2>
+        <p class="text-sm text-dark-grey">هر کدام که نشانی داشته باشد، آیکونش پایین صفحه‌های سایت می‌آید.</p>
+        <div class="grid m:grid-cols-2 gap-6">
+            {% for key, label in socials %}<label class="block text-sm font-medium text-gray-700">{{ label }}<input type="url" name="{{ key }}" value="{{ addresses.get(key, '') }}" dir="ltr" maxlength="255" placeholder="https://" class="mt-1 block w-full rounded-md border-gray-300 text-sm focus:border-blue focus:ring-blue"></label>{% endfor %}
+        </div>
+    </section>
+    <div class="flex justify-end px-4 sm:px-0"><button class="rounded-md bg-midnight px-4 py-2 text-sm font-medium text-white hover:text-white">ذخیره</button></div>
+</form>
+{% endblock %}

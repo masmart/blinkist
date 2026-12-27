@@ -1,0 +1,15 @@
+{# Links to the networks whose address an admin has set. The shapes are our own. #}
+{% set shapes = {
+    'instagram': '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17 7v.1" stroke-width="2.4"/>',
+    'telegram': '<path d="M21 4 3 11l6 2.3L18 7l-6.5 7.5L17.5 20zM9 13.3V19l3-3.5"/>',
+    'x': '<path d="M4 4l16 16M20 4 4 20" stroke-width="2.2"/>',
+    'linkedin': '<rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M8 10.5V17M8 7.2v.1M12 17v-6.5M12 13.5a2.3 2.3 0 0 1 4.5 0V17"/>',
+    'youtube': '<rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="m10 9 5 3-5 3z"/>',
+    'aparat': '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="8.2" r="1.7"/><circle cx="15.8" cy="12" r="1.7"/><circle cx="12" cy="15.8" r="1.7"/><circle cx="8.2" cy="12" r="1.7"/>',
+} %}
+{% set links = site_socials() %}
+{% if links %}
+<ul class="socials">
+    {% for key, label, address in links %}<li><a href="{{ address }}" target="_blank" rel="noopener noreferrer" aria-label="{{ label }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ shapes[key]|safe }}</svg></a></li>{% endfor %}
+</ul>
+{% endif %}

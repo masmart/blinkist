@@ -1,0 +1,68 @@
+{% extends 'base/admin/base.html' %}
+
+{% block header %}
+<div class="mx-auto max-w-7xl py-4 px-4 lg:px-8">
+    <a class="text-sm text-blue" href="{{ url_for('admin_bp.users_view') }}">همهٔ کاربران</a>
+    <h1 class="text-lg font-medium text-dark-grey"><bdi>{{ user.email }}</bdi></h1>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="grid m:grid-cols-2 gap-6 mb-6">
+    <section class="bg-white p-6 shadow sm:rounded-lg text-sm leading-8">
+        <h2 class="font-bold text-base mb-2">حساب</h2>
+        <dl class="grid grid-cols-2">
+            <dt class="text-mid-grey">نام</dt><dd>{{ user.full_name or 'وارد نشده' }}</dd>
+            <dt class="text-mid-grey">عضو از</dt><dd>{{ user.created_at|jalali }}</dd>
+            <dt class="text-mid-grey">وضعیت</dt><dd>{{ 'مسدود از ' ~ user.blocked_at|jalali if user.blocked_at else ('مدیر' if user.is_admin else ('ایمیل تأیید نشده' if unverified else 'فعال')) }}</dd>
+            <dt class="text-mid-grey">اشتراک</dt><dd>{{ 'تا ' ~ until|jalali if until else 'ندارد' }}</dd>
+            <dt class="text-mid-grey">کتاب شروع‌شده</dt><dd>{{ started|fa }}</dd>
+            <dt class="text-mid-grey">کتاب تمام‌شده</dt><dd>{{ finished|fa }}</dd>
+            <dt class="text-mid-grey">قفسه</dt><dd>{{ shelves|fa }}</dd>
+        </dl>
+    </section>
+    <form method="post" class="bg-white p-6 shadow sm:rounded-lg space-y-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <h2 class="font-bold">دادن اشتراک</h2>
+        <label class="block text-sm">تعداد روز<input name="days" type="number" min="1" max="3660" value="30" required class="mt-1 block w-full rounded-md border-gray-300 text-sm focus:border-blue focus:ring-blue"></label>
+        <button name="action" value="grant" class="rounded-md bg-midnight px-4 py-2 text-sm font-medium text-white hover:text-white">فعال کردن</button>
+    </form>
+</div>
+{% if user.id != current_user.id %}
+<section class="bg-white p-6 shadow sm:rounded-lg mb-6">
+    <h2 class="font-bold mb-4">دسترسی</h2>
+    <div class="flex flex-wrap gap-3">
+        {% macro act(action, label, question, style='rounded-md border border-midnight px-4 py-2 text-sm font-medium text-midnight') %}
+        <form method="post" data-confirm="{{ question }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="{{ action }}"><button class="{{ style }}">{{ label }}</button></form>
+        {% endmacro %}
+        {% if user.is_admin %}{{ act('member', 'گرفتن دسترسی مدیر', 'دسترسی مدیر از ' ~ user.email ~ ' گرفته شود؟') }}
+        {% else %}
+        {% if user.blocked_at %}{{ act('unblock', 'باز کردن حساب', 'حساب ' ~ user.email ~ ' باز شود؟') }}
+        {% else %}{{ act('admin', 'مدیر کردن', user.email ~ ' به کل این پنل دسترسی پیدا کند؟') }}
+        {{ act('block', 'مسدود کردن', 'حساب ' ~ user.email ~ ' مسدود شود؟ از همهٔ دستگاه‌ها بیرون می‌آید.') }}{% endif %}
+        {{ act('close', 'بستن همیشگی حساب', 'حساب ' ~ user.email ~ ' بسته شود؟ نام، ایمیل، کتابخانه، هایلایت‌ها و قفسه‌هایش پاک می‌شود و برنمی‌گردد.', 'rounded-md bg-raspberry px-4 py-2 text-sm font-medium text-white') }}
+        {% endif %}
+    </div>
+    <p class="mt-4 text-sm text-mid-grey">مسدود کردن برگشت‌پذیر است و چیزی پاک نمی‌کند. بستن همیشگی برگشت ندارد؛ فقط سابقهٔ پرداخت می‌ماند.</p>
+</section>
+{% endif %}
+<div class="grid m:grid-cols-2 gap-6">
+    <section class="bg-white p-6 shadow sm:rounded-lg">
+        <h2 class="font-bold mb-2">دوره‌های اشتراک</h2>
+        <ul class="divide-y divide-gray-200 text-sm">
+            {% for item in periods %}
+            <li class="flex items-center justify-between gap-4 py-3"><span>{{ item.starts_at|jalali }} تا {{ item.ends_at|jalali }} · {{ 'خرید' if item.order_id else ('آزمایشی' if item.is_trial else 'دستی') }}</span>
+            {% if item.revoked_at %}<span class="text-mid-grey">لغوشده</span>{% elif item.ends_at <= now %}<span class="text-mid-grey">تمام‌شده</span>
+            {% else %}<form method="post" action="{{ url_for('admin_bp.subscription_revoke_view', subscription_id=item.id) }}" data-confirm="این دوره لغو شود؟"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="rounded bg-raspberry px-3 py-1.5 text-xs font-medium text-white">لغو</button></form>{% endif %}</li>
+            {% else %}<li class="py-3 text-mid-grey">دوره‌ای ندارد.</li>{% endfor %}
+        </ul>
+    </section>
+    <section class="bg-white p-6 shadow sm:rounded-lg">
+        <h2 class="font-bold mb-2">سفارش‌ها</h2>
+        <ul class="divide-y divide-gray-200 text-sm">
+            {% for order in orders %}<li class="flex justify-between gap-4 py-3"><span>{{ order.plan_name }} · {{ order.amount|toman }} · {{ order.created_at|jalali }}</span><span>{{ {'paid': 'پرداخت‌شده', 'pending': 'در انتظار', 'failed': 'ناموفق'}[order.status] }}</span></li>
+            {% else %}<li class="py-3 text-mid-grey">سفارشی ندارد.</li>{% endfor %}
+        </ul>
+    </section>
+</div>
+{% endblock %}

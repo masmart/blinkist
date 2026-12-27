@@ -13,6 +13,7 @@
     <a class="text-blue" href="{{ url_for('admin_bp.site_page_view', slug=slug) }}">{{ title }}</a>{% if slug in drafts|map('first')|list %} (منتشر نشده){% endif %}{% if not loop.last %} · {% endif %}
     {% endfor %}
 </p>
+{% if hidden_books %}<p class="mb-8 text-sm"><a class="text-blue" href="{{ url_for('admin_bp.books_view', drafts=1) }}">{{ hidden_books|fa }} کتاب پیش‌نویس است و در سایت دیده نمی‌شود</a></p>{% endif %}
 {% if empty_count %}
 <h2 class="font-bold text-midnight mb-1">{{ empty_count|fa }} کتاب هنوز متن ندارد</h2>
 <p class="text-sm text-dark-grey mb-4">این کتاب‌ها در سایت دیده می‌شوند ولی خواندنی نیستند. تازه‌ترین‌ها:</p>

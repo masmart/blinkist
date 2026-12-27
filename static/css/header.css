@@ -34,6 +34,11 @@ body:has(> .shell) { display: flex; flex-direction: column; }
 .small-footer nav a { padding: .4rem .9rem; }
 .small-footer nav a + a { border-right: 1px solid #BCC8CD; }
 .small-footer nav a:hover { color: #2367E9; }
+.socials { display: flex; flex-wrap: wrap; gap: .25rem; margin-inline-start: -.6rem; }
+.site-footer:not(.small-footer) .socials { margin-top: 1rem; }
+.socials a { display: block; padding: .6rem; color: #3C4649; }
+.socials a:hover { color: #2367E9; }
+.socials svg { width: 1.4rem; height: 1.4rem; }
 .has-player .shell ~ .site-footer { padding-bottom: calc(var(--player) + 1.5rem); }
 @media (min-width: 768px) {
     .shell { align-items: stretch; }

@@ -1,0 +1,19 @@
+{# A list filled by searching. ``kind`` is a word that /admin/pick knows; ``chosen`` has dicts of id, title and note. #}
+{% macro picker(name, kind, chosen, label, hint='', single=false, ordered=true, readable=false) %}
+<div class="picker" data-picker="{{ url_for('admin_bp.pick_view', kind=kind, readable=1 if readable else none) }}" data-name="{{ name }}" {% if single %}data-single{% endif %} {% if ordered and not single %}data-ordered{% endif %}>
+    <label class="block text-sm font-medium text-gray-700">{{ label }}
+        <input type="search" autocomplete="off" placeholder="برای افزودن، نام را بنویسید" role="combobox" aria-expanded="false" aria-autocomplete="list" class="mt-1 block w-full rounded-md border-gray-300 text-sm focus:border-blue focus:ring-blue">
+    </label>
+    <ul class="picker-found" role="listbox" aria-label="پیشنهادها" hidden></ul>
+    {% if hint %}<p class="mt-1 text-xs text-mid-grey">{{ hint }}</p>{% endif %}
+    <ol class="picker-chosen">
+        {% for item in chosen %}<li data-id="{{ item.id }}" data-title="{{ item.title }}" data-note="{{ item.note }}"></li>{% endfor %}
+    </ol>
+</div>
+{% endmacro %}
+
+{% macro book_picker(books) %}
+{% set chosen = [] %}
+{% for book in books %}{% set _ = chosen.append({'id': book.id, 'title': book.title, 'note': book.author_name ~ (' · پیش‌نویس' if book.is_draft else '')}) %}{% endfor %}
+{{ picker('book', 'books', chosen, 'کتاب‌ها', 'با فلش‌ها ترتیب را عوض کنید.') }}
+{% endmacro %}

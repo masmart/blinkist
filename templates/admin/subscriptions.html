@@ -4,9 +4,10 @@
 
 {% block content %}
 <p class="rounded bg-background-yellow text-midnight p-4 mb-6 text-sm">
-    {% if subscription_required %}خواندن کتاب‌ها به اشتراک نیاز دارد.{% else %}قفل اشتراک خاموش است و همهٔ اعضا همه‌چیز را می‌خوانند. برای روشن کردن، <span dir="ltr">SUBSCRIPTION_REQUIRED=true</span> بگذارید.{% endif %}
-    {% if trial_days %}دورهٔ آزمایشی: {{ trial_days|fa }} روز.{% else %}دورهٔ آزمایشی خاموش است (<span dir="ltr">TRIAL_DAYS</span>).{% endif %}
+    {% if subscription_required %}خواندن کتاب‌ها به اشتراک نیاز دارد.{% else %}قفل اشتراک خاموش است و همهٔ اعضا همه‌چیز را می‌خوانند. {% endif %}
+    {% if trial_days %}دورهٔ آزمایشی: {{ trial_days|fa }} روز.{% else %}دورهٔ آزمایشی خاموش است.{% endif %}
     {% if gateway == 'test' %}درگاه آزمایشی فعال است.{% elif gateway %}درگاه پرداخت: {{ gateway }}.{% else %}درگاه پرداخت هنوز وصل نیست؛ فعلاً می‌توانید اشتراک را دستی بدهید.{% endif %}
+    <a class="text-blue" href="{{ url_for('admin_bp.settings_view') }}">تغییر در تنظیمات</a>
 </p>
 <div class="grid m:grid-cols-2 gap-6 mb-8">
     <section class="bg-white p-6 shadow sm:rounded-lg">
@@ -45,7 +46,7 @@
 <ul class="divide-y divide-gray-200 bg-white shadow sm:rounded-md mb-6">
     {% for item in items %}
     <li class="flex items-center justify-between gap-4 px-4 py-4">
-        <div class="min-w-0"><span class="block truncate font-medium text-midnight">{{ item.user.email }}</span><span class="block text-sm text-mid-grey">{{ item.starts_at|jalali }} تا {{ item.ends_at|jalali }} · {{ 'خرید' if item.order_id else ('آزمایشی' if item.is_trial else 'دستی') }}</span></div>
+        <div class="min-w-0">{% if item.user.deleted_at %}<span class="block truncate font-medium text-midnight">{{ item.user.email }}</span>{% else %}<a class="block truncate font-medium text-midnight hover:text-blue" href="{{ url_for('admin_bp.user_view', user_id=item.user_id) }}">{{ item.user.email }}</a>{% endif %}<span class="block text-sm text-mid-grey">{{ item.starts_at|jalali }} تا {{ item.ends_at|jalali }} · {{ 'خرید' if item.order_id else ('آزمایشی' if item.is_trial else 'دستی') }}</span></div>
         {% if item.revoked_at %}<span class="text-sm text-mid-grey">لغوشده</span>
         {% elif item.ends_at <= now %}<span class="text-sm text-mid-grey">تمام‌شده</span>
         {% else %}<form method="post" action="{{ url_for('admin_bp.subscription_revoke_view', subscription_id=item.id) }}" data-confirm="اشتراک {{ item.user.email }} لغو شود؟"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="rounded bg-raspberry px-3 py-1.5 text-xs font-medium text-white">لغو</button></form>{% endif %}

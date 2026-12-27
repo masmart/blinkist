@@ -12,7 +12,7 @@ from tests.conftest import make_book
 def book_form(**changes):
     form = {
         'book-title': 'کتاب تازه', 'book-original-title': 'New', 'tagline': 'کوتاه', 'read-time': '12',
-        'book-description': '<p>شرح</p>', 'author': 'نویسنده', 'book-category': 'روان‌شناسی',
+        'book-description': '<p>شرح</p>', 'author': '1', 'book-category': '1',
     }
     form.update(changes)
     return form
@@ -32,9 +32,9 @@ def test_every_admin_page_renders(admin, book):
 
 
 def test_incomplete_forms_keep_what_was_typed(admin, book):
-    response = admin.post('/admin/books/add', data=book_form(tagline='', author='ناشناس'))
+    response = admin.post('/admin/books/add', data=book_form(tagline='', author=['1', '99']))
     assert response.status_code == 400
-    assert 'کتاب تازه' in response.text and 'ناشناس' in response.text
+    assert 'کتاب تازه' in response.text and 'data-title="نویسنده"' in response.text and 'دیگر وجود ندارد' in response.text
     for path in ('/books/idea/add?book_id=1', '/books/audio/add?book_id=1', '/categories/add', '/authors/add',
                  '/collections/add', '/topics/add', '/books/edit?id=1'):
         assert admin.post('/admin' + path, data={}).status_code == 400, path
@@ -62,16 +62,19 @@ def test_imported_relative_buy_link_is_hidden_and_does_not_block_editing(app, ad
     assert admin.post('/admin/books/edit?id=1', data=book_form()).status_code == 302
 
 
-def test_editing_keeps_extra_authors_and_categories(app, admin, book):
+def test_a_book_has_several_authors_and_categories_in_order(app, admin, book):
     with app.app_context():
-        item = db.session.get(Books, book)
-        item.authors.append(Authors(name='دوم', original_name='Second', bio='.'))
-        item.categories.append(Categories(name='کار', original_name='Business', slug='business', description='.'))
+        db.session.add(Authors(name='دوم', original_name='Second', bio='.'))
+        db.session.add(Categories(name='کار', original_name='Business', slug='business', description='.'))
         db.session.commit()
-    admin.post('/admin/books/edit?id=1', data=book_form())
-    with app.app_context():
-        item = db.session.get(Books, book)
-        assert len(item.authors) == len(item.categories) == 2
+    for authors, main, more in (('12', 1, 2), ('21', 2, 1), ('2', 2, [])):
+        admin.post('/admin/books/edit?id=1', data=book_form(
+            author=list(authors), **{'book-category': main, 'more-category': more}
+        ))
+        with app.app_context():
+            item = db.session.get(Books, book)
+            assert ''.join(str(author.id) for author in item.authors) == authors
+            assert item.primary_category.id == main and len(item.categories) == (2 if more else 1)
 
 
 def test_links_saved_by_the_old_version_still_open(app, client, book):
@@ -129,16 +132,16 @@ def test_collections_and_topics(app, admin, client, book):
         make_book('second')
     form = {
         'name': 'برگزیده', 'original-name': 'Picks', 'tagline': 'کوتاه', 'description': 'شرح', 'curator': 'تیم',
-        'category': 1, 'books': 'second\natomic\nmissing',
+        'category': 1, 'book': [2, 1, 99],
     }
     image = lambda: {'cover-file': (BytesIO(b'x'), 'c.png')}
     assert admin.post('/admin/collections/add', data={**form, **image()}).status_code == 400
-    form['books'] = 'second\natomic'
+    form['book'] = [2, 1]
     assert admin.post('/admin/collections/add', data={**form, **image()}).status_code == 302
     with app.app_context():
         slug = Collections.query.one().slug
     page = client.get(f'/collection/{slug}').text
-    assert '/book/atomic' in page and '/book/second' in page
-    admin.post('/admin/topics/add', data={'name': 'عادت', 'category': 1, 'books': 'atomic'})
+    assert -1 < page.index('/book/second') < page.index('/book/atomic')
+    admin.post('/admin/topics/add', data={'name': 'عادت', 'category': 1, 'book': 1})
     assert '/book/atomic' in client.get('/topic/1').text
     assert admin.get('/admin/collections/edit?id=1').status_code == admin.get('/admin/topics/edit?id=1').status_code == 200

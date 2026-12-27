@@ -1,0 +1,21 @@
+{% extends 'base/admin/base.html' %}
+
+{% block header %}
+<div class="mx-auto max-w-7xl flex flex-wrap gap-4 items-center justify-between py-4 px-4 lg:px-8">
+    <h1 class="text-lg font-medium text-dark-grey">کاربران ({{ items.total|fa }})</h1>
+    <form method="get" class="flex-1 min-w-[14rem] max-w-lg"><input type="hidden" name="show" value="{{ chosen }}"><input type="search" name="q" value="{{ query }}" placeholder="جست‌وجو در ایمیل یا نام" aria-label="جست‌وجو" class="w-full rounded-md border-light-grey text-sm"></form>
+    <nav class="flex gap-4 text-sm" aria-label="فیلتر">{% for key, label in filters %}<a href="{{ url_for('admin_bp.users_view', show=key or none, q=query or none) }}" {% if key == chosen %}aria-current="true" class="font-bold text-midnight"{% else %}class="text-blue"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+</div>
+{% endblock %}
+
+{% block content %}
+<ul class="divide-y divide-gray-200 bg-white shadow sm:rounded-md mb-6">
+    {% for item in items %}
+    <li><a class="flex flex-wrap items-center justify-between gap-2 px-4 py-4 hover:bg-light-pale-mint-grey" href="{{ url_for('admin_bp.user_view', user_id=item.id) }}">
+        <span class="min-w-0"><bdi class="block truncate font-medium text-midnight">{{ item.email }}</bdi><span class="block text-sm text-mid-grey">{% if item.full_name %}{{ item.full_name }} · {% endif %}عضو از {{ item.created_at|jalali }}</span></span>
+        <span class="flex gap-2 text-xs">{% if item.is_admin %}<span class="rounded bg-midnight px-2 py-1 text-white">مدیر</span>{% endif %}{% if item.id in subscribers %}<span class="rounded bg-green-8 px-2 py-1">مشترک</span>{% endif %}{% if item.blocked_at %}<span class="rounded bg-raspberry px-2 py-1 text-white">مسدود</span>{% endif %}</span>
+    </a></li>
+    {% else %}<li class="p-6 text-dark-grey">کاربری پیدا نشد.</li>{% endfor %}
+</ul>
+{% include 'components/navigations/pagination.html' %}
+{% endblock %}

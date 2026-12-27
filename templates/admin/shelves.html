@@ -1,0 +1,21 @@
+{% extends 'base/admin/base.html' %}
+
+{% block header %}
+<div class="mx-auto max-w-7xl flex flex-wrap gap-4 items-center justify-between py-4 px-4 lg:px-8">
+    <h1 class="text-lg font-medium text-dark-grey">قفسه‌های اشتراکی ({{ items.total|fa }})</h1>
+    <form method="get" class="flex-1 min-w-[14rem] max-w-lg"><input type="search" name="q" value="{{ query }}" placeholder="جست‌وجو در نام قفسه" aria-label="جست‌وجو" class="w-full rounded-md border-light-grey text-sm"></form>
+</div>
+{% endblock %}
+
+{% block content %}
+<p class="mb-4 px-4 text-sm text-dark-grey">فقط قفسه‌هایی اینجا هستند که صاحبشان پیوند عمومی ساخته است. قفسه‌های خصوصی دیده نمی‌شوند.</p>
+<ul class="divide-y divide-gray-200 bg-white shadow sm:rounded-md mb-6">
+    {% for shelf, owner, count in items.items %}
+    <li class="flex flex-wrap items-center gap-4 px-4 py-4">
+        <span class="flex-1 min-w-[12rem]"><a class="block font-medium text-midnight hover:text-blue" href="{{ url_for('shelf_bp.shared_view', token=shelf.token) }}">{{ shelf.name }}</a><span class="block text-sm text-mid-grey">{{ count|fa }} کتاب · <a class="hover:text-blue" href="{{ url_for('admin_bp.user_view', user_id=owner.id) }}"><bdi>{{ owner.email }}</bdi></a></span></span>
+        <form method="post" action="{{ url_for('admin_bp.shelf_close_view', shelf_id=shelf.id) }}" data-confirm="پیوند «{{ shelf.name }}» بسته شود؟"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="rounded bg-raspberry px-3 py-1.5 text-xs font-medium text-white">بستن پیوند</button></form>
+    </li>
+    {% else %}<li class="p-6 text-dark-grey">قفسهٔ اشتراکی نیست.</li>{% endfor %}
+</ul>
+{% include 'components/navigations/pagination.html' %}
+{% endblock %}

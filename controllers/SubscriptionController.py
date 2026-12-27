@@ -1,7 +1,8 @@
-from flask import abort, current_app, flash, redirect, render_template, request, url_for
+from flask import abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
 from models.Subscription import Orders, Plans
+from services import settings
 from services.auth import AuthService
 from services.limits import allow
 from services.mail import site_url
@@ -14,7 +15,7 @@ def plans_view():
     return render_template(
         'views/subscription/plans.html', plans=subscription_service.plans(),
         until=subscription_service.access_until(current_user.id) if member else None,
-        trial_days=current_app.config['TRIAL_DAYS'] if member and subscription_service.trial_offered(current_user) else 0,
+        trial_days=settings.trial_days() if member and subscription_service.trial_offered(current_user) else 0,
     )
 
 

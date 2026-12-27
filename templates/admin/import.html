@@ -11,6 +11,7 @@
 <form method="post" enctype="multipart/form-data" class="bg-white p-6 shadow sm:rounded-lg space-y-4 mb-6">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="file" name="file" accept=".xlsx" required aria-label="فایل اکسل">
+    <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="drafts" checked> کتاب‌های تازه پیش‌نویس بمانند تا خودم منتشر کنم</label>
     <div class="flex gap-3">
         <button name="action" value="check" class="rounded-md border border-midnight px-4 py-2 text-sm font-medium">بررسی</button>
         <button name="action" value="save" class="rounded-md bg-midnight px-4 py-2 text-sm font-medium text-white hover:text-white">ورود</button>

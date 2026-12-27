@@ -14,7 +14,8 @@ bookmark_service = BookmarkService()
 
 
 def _book_or_404(slug):
-    book = book_service.get_by_slug(slug)
+    # An admin can look at a draft before it is published.
+    book = book_service.get_by_slug(slug, drafts=current_user.is_authenticated and current_user.is_admin)
     if book is None:
         abort(404)
     return book
@@ -77,7 +78,10 @@ def reader_view(book_slug, idea):
             # Saving a book for later is not reading it.
             second = library_service.record(current_user.id, book.id, idea, _percent(position, ideas)).audio_second
         highlights = library_service.book_highlights(current_user.id, book.id)
-        files = book_service.audio_files(book.id)
+        files = book_service.audios(book.id)
+
+    # One recording of the whole book stands at the first idea.
+    whole = {idea_id for idea_id, audio in files.items() if audio.idea_id is None}
 
     def address(endpoint, **values):
         return url_for(f'book_bp.{endpoint}', book_slug=book.slug, **values)
@@ -98,9 +102,11 @@ def reader_view(book_slug, idea):
             },
             # The size of the text stands in for a length that is not known yet.
             'chapters': [{
-                'id': item.id, 'order': item.order, 'title': item.title, 'size': len(item.text),
+                'id': item.id, 'order': item.order, 'title': item.title,
+                'size': len(item.text) if item.id not in whole else sum(len(idea.text) for idea in ideas),
+                'whole': item.id in whole,
                 'url': address('reader_view', idea=item.order),
-                'audio': media_url(files[item.id]) if item.id in files else None,
+                'audio': media_url(files[item.id].file) if item.id in files else None,
             } for item in ideas],
             'highlights': [{'id': item.id, 'idea': item.idea_id, 'text': item.text} for item in highlights],
         },
@@ -116,12 +122,12 @@ def offline_view(book_slug):
     ideas = book_service.ideas(book.id)
     if not ideas:
         abort(404)
-    audios = [book_service.audio_for(idea.id) for idea in ideas]
+    audios = book_service.audios(book.id)
     return jsonify({
         'title': book.title, 'author': book.author_name,
         'expires': subscription_service.offline_until(current_user).isoformat() + 'Z',
         'pages': [url_for('book_bp.reader_view', book_slug=book.slug, idea=idea.order) for idea in ideas],
-        'media': list(dict.fromkeys(media_url(audio.file) for audio in audios if audio)),
+        'media': list(dict.fromkeys(media_url(audio.file) for audio in audios.values())),
     })
 
 

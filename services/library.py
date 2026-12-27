@@ -60,7 +60,7 @@ class LibraryService:
 
     def _entries(self, user_id):
         return ReadingProgress.query.join(Books, Books.id == ReadingProgress.book_id).filter(
-            ReadingProgress.user_id == user_id, Books.deleted_at.is_(None)
+            ReadingProgress.user_id == user_id, Books.deleted_at.is_(None), Books.is_draft.is_(False)
         )
 
     def continue_reading(self, user_id, limit=4):
@@ -136,7 +136,8 @@ class LibraryService:
         rows = Highlight.query.join(Ideas, Ideas.id == Highlight.idea_id).join(
             Books, Books.id == Ideas.book_id
         ).filter(
-            Highlight.user_id == user_id, Books.deleted_at.is_(None), Ideas.deleted_at.is_(None)
+            Highlight.user_id == user_id, Ideas.deleted_at.is_(None),
+            Books.deleted_at.is_(None), Books.is_draft.is_(False),
         ).order_by(Highlight.id.desc()).add_entity(Books).all()
         groups = {}
         for highlight, book in rows:

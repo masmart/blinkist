@@ -19,8 +19,9 @@ from models.Category import Categories
 from models.Collection import Collections
 from models.Topic import Topics
 from models.User import Users
+from services import settings
 from services.accounts import close_account
-from services.auth import MIN_PASSWORD_LENGTH, AuthService
+from services.auth import BLOCKED_MESSAGE, MIN_PASSWORD_LENGTH, AccountBlocked, AuthService
 from services.bookmarks import BookmarkService
 from services.books import SORTS, book_service
 from services.library import library_service
@@ -78,7 +79,7 @@ def identify():
         session_token = _signer().loads(header[7:])
     except BadSignature:
         session_token = None
-    user = Users.active().filter_by(session_token=session_token).first() if session_token else None
+    user = Users.allowed().filter_by(session_token=session_token).first() if session_token else None
     if user is None:
         raise ApiError(401, 'signed_out', 'دوباره وارد حساب خود شوید.')
     g._login_user = user
@@ -159,7 +160,7 @@ def _user(user):
         'needs_verification': auth_service.needs_verification(user),
         'subscription_required': subscription_service.required(),
         'access_until': _moment(subscription_service.access_until(user.id)),
-        'trial_days': current_app.config['TRIAL_DAYS'] if subscription_service.trial_offered(user) else 0,
+        'trial_days': settings.trial_days() if subscription_service.trial_offered(user) else 0,
         'can_read_all': (
             not auth_service.needs_verification(user)
             and (not subscription_service.required() or user.is_admin or subscription_service.is_subscriber(user.id))
@@ -196,7 +197,10 @@ def login():
     pair = ('login-pair', f'{address} {email}')
     if not allow(pair, ('login-ip', address), ('login-account', email)):
         raise too_many()
-    user = auth_service.authenticate(email, data['password'])
+    try:
+        user = auth_service.authenticate(email, data['password'])
+    except AccountBlocked:
+        raise ApiError(403, 'blocked', BLOCKED_MESSAGE)
     if user is None:
         raise ApiError(400, 'wrong_login', 'ایمیل یا رمز عبور درست نیست.')
     forgive(*pair)
@@ -344,7 +348,7 @@ def home():
         'collections': [
             _collection(item) for item in Collections.active().order_by(Collections.created_at.desc()).limit(20)
         ],
-        'trial_days': current_app.config['TRIAL_DAYS'] if subscription_service.required() and not signed_in else 0,
+        'trial_days': settings.trial_days() if subscription_service.required() and not signed_in else 0,
     })
 
 
@@ -413,13 +417,14 @@ def content(slug):
     if not ideas:
         raise ApiError(404, 'no_text', 'متن این خلاصه هنوز آماده نیست.')
     signed_in = current_user.is_authenticated
+    recordings = book_service.audios(found.id) if signed_in else {}
     return jsonify({
         'book': _book(found),
         'expires': _moment(subscription_service.offline_until(current_user)) if signed_in else None,
         'ideas': [
             {
                 'id': idea.id, 'order': idea.order, 'title': idea.title, 'html': idea.text,
-                'has_audio': signed_in and book_service.audio_for(idea.id) is not None,
+                'has_audio': idea.id in recordings,
             }
             for idea in ideas
         ],
@@ -435,7 +440,7 @@ def audio(slug, order):
     """Answer with a short-lived link that the player can open by itself."""
     found = _readable(slug)
     idea = next((item for item in book_service.ideas(found.id) if item.order == order), None)
-    recording = book_service.audio_for(idea.id) if idea else None
+    recording = book_service.audios(found.id).get(idea.id) if idea else None
     if recording is None:
         raise ApiError(404, 'no_audio', 'این ایده صوت ندارد.')
     name = object_name_from(recording.file)

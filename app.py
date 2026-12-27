@@ -133,7 +133,8 @@ def register_routes(app):
 def register_template_helpers(app):
     from models.Category import Categories
     from services.catalogue import catalogue
-    from services.storage import cover_url, media_url
+    from services.settings import socials
+    from services.storage import AUDIO_ACCEPT, cover_url, media_url
     from services.text import fa_digits, format_rating, format_toman, jalali_date
     from services.auth import AuthService
     from services.mail import site_url
@@ -163,6 +164,8 @@ def register_template_helpers(app):
             'ending_soon': lambda: current_user.is_authenticated and subscription_service.required()
             and subscription_service.ending_soon(current_user.id),
             'site_catalogue': catalogue,
+            'site_socials': socials,
+            'audio_accept': AUDIO_ACCEPT,
         }
 
 

@@ -3,7 +3,8 @@
 {% block header %}
 <div class="mx-auto max-w-7xl flex flex-wrap gap-4 items-center justify-between py-4 px-4 lg:px-8">
     <h1 class="text-lg font-medium text-dark-grey">کتاب‌ها ({{ items.total|fa }})</h1>
-    <form method="get" class="flex-1 max-w-lg"><input type="search" name="q" value="{{ query }}" placeholder="جست‌وجو در عنوان یا نویسنده" aria-label="جست‌وجو" class="w-full rounded-md border-light-grey text-sm"></form>
+    <form method="get" class="flex-1 min-w-[14rem] max-w-lg">{% if drafts %}<input type="hidden" name="drafts" value="1">{% endif %}<input type="search" name="q" value="{{ query }}" placeholder="جست‌وجو در عنوان یا نویسنده" aria-label="جست‌وجو" class="w-full rounded-md border-light-grey text-sm"></form>
+    <a href="{{ url_for('admin_bp.books_view', drafts=none if drafts else 1) }}" class="text-sm text-blue">{{ 'همهٔ کتاب‌ها' if drafts else 'فقط پیش‌نویس‌ها' }}</a>
     <a href="{{ url_for('admin_bp.book_edit_view') }}" class="rounded-md bg-midnight px-4 py-2 text-sm font-medium text-white hover:text-white">افزودن</a>
 </div>
 {% endblock %}
@@ -14,6 +15,7 @@
     <li class="flex items-center gap-4 px-4 py-4">
         <img class="h-12 w-12 object-contain" src="{{ item.cover_image|cover }}" alt="">
         <a class="flex-1 min-w-0" href="{{ url_for('admin_bp.book_edit_view', id=item.id) }}"><span class="block truncate font-medium text-midnight">{{ item.name or item.title }}</span><span class="block truncate text-sm text-mid-grey">{{ item.author_name }} · {{ item.ideas|fa }} ایده{% if item.has_audio %} · صوتی{% endif %}</span></a>
+        {% if item.is_draft %}<span class="rounded bg-background-yellow px-2 py-1 text-xs">پیش‌نویس</span>{% endif %}
         {% with kind='book' %}{% include 'components/admin_delete.html' %}{% endwith %}
     </li>
     {% else %}<li class="p-6 text-dark-grey">چیزی پیدا نشد.</li>{% endfor %}

@@ -1,0 +1,18 @@
+{% extends 'base/admin/base.html' %}
+
+{% block header %}<h1 class="mx-auto max-w-7xl py-4 px-4 lg:px-8 text-lg font-medium text-dark-grey">حذف‌شده‌ها</h1>{% endblock %}
+
+{% block content %}
+<nav class="flex flex-wrap gap-2 px-4 mb-4 text-sm" aria-label="نوع">
+    {% for key, label, count in kinds %}<a href="{{ url_for('admin_bp.trash_view', kind=key) }}" {% if key == kind %}aria-current="true"{% endif %} class="rounded-full px-4 py-2 {{ 'bg-midnight text-white hover:text-white' if key == kind else 'bg-pale-mint-grey text-midnight' }}">{{ label }} ({{ count|fa }})</a>{% endfor %}
+</nav>
+<ul class="divide-y divide-gray-200 bg-white shadow sm:rounded-md mb-6">
+    {% for item in items %}
+    <li class="flex items-center justify-between gap-4 px-4 py-4">
+        <span class="min-w-0"><span class="block truncate font-medium text-midnight">{% if kind == 'audio' %}{{ item.idea.title if item.idea else 'صوت کل کتاب' }}{% elif kind == 'coupon' %}<bdi>{{ item.code }}</bdi>{% elif kind in ('book', 'idea') %}{{ item.title }}{% else %}{{ item.name }}{% endif %}</span><span class="block text-sm text-mid-grey">{% if item.book_id in books %}{{ books[item.book_id].title }} · {% endif %}حذف در {{ item.deleted_at|jalali }}</span></span>
+        <form method="post" action="{{ url_for('admin_bp.restore_view', kind=kind, item_id=item.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="rounded-md border border-midnight px-4 py-2 text-sm font-medium text-midnight">برگرداندن</button></form>
+    </li>
+    {% else %}<li class="p-6 text-dark-grey">چیزی حذف نشده است.</li>{% endfor %}
+</ul>
+{% include 'components/navigations/pagination.html' %}
+{% endblock %}

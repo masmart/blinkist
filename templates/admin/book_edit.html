@@ -1,4 +1,5 @@
 {% extends 'base/admin/base.html' %}
+{% from 'components/admin_picker.html' import picker %}
 
 {% block header %}{% endblock %}
 
@@ -6,22 +7,36 @@
 <form method="post" enctype="multipart/form-data">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="bg-white p-6 shadow sm:rounded-lg space-y-6">
-        <h1 class="text-lg font-medium text-gray-900">{{ "ویرایش کتاب" if book.id else "کتاب تازه" }}</h1>
-        <div class="flex items-end gap-6"><img data-preview class="h-40 w-40 object-contain" src="{{ book.cover_image|cover }}" alt="کاور">
-        <label class="block text-sm font-medium text-gray-700">کاور<input type="file" name="book-cover-file" accept=".jpg,.jpeg,.png,.webp" class="mt-1 block"></label>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <h1 class="text-lg font-medium text-gray-900">{{ "ویرایش کتاب" if book.id else "کتاب تازه" }}{% if book.id %} <span class="rounded px-2 py-1 text-xs {{ 'bg-background-yellow' if book.is_draft else 'bg-green-8' }}">{{ 'پیش‌نویس' if book.is_draft else 'منتشرشده' }}</span>{% endif %}</h1>
+            {% if book.id and book.slug %}<a class="text-sm text-blue" href="{{ url_for('book_bp.book_view', book_slug=book.slug) }}">{{ 'پیش‌نمایش' if book.is_draft else 'دیدن در سایت' }}</a>{% endif %}
+        </div>
+        <div class="flex flex-wrap items-end gap-6"><img data-preview class="h-40 w-40 object-contain" src="{{ book.cover_image|cover }}" alt="کاور">
+        <label class="block text-sm font-medium text-gray-700">کاور<input type="file" name="book-cover-file" accept=".jpg,.jpeg,.png,.webp" class="mt-1 block max-w-full"></label>
+        </div>
+        <div class="rounded-md bg-pale-mint-grey p-4 space-y-3">
+            <label class="block text-sm font-medium text-gray-700">فایل صوتی کل کتاب (M4A، MP3 یا WAV)<input type="file" name="book-audio-file" accept="{{ audio_accept }}" class="mt-2 block max-w-full"></label>
+            {% if whole %}<audio controls preload="none" src="{{ whole.file|media }}" class="w-full"></audio><p class="text-xs text-mid-grey">فایل تازه جای این یکی را می‌گیرد.</p>{% endif %}
+            <p class="text-xs text-mid-grey">اگر برای هر ایده فایل جدا دارید، بعد از ذخیره از بخش «صوت‌ها» اضافه کنید. وقتی صوت ایده‌ها باشد، همان‌ها پخش می‌شوند.</p>
         </div>
         <div class="grid m:grid-cols-2 gap-6">
         <label class="block text-sm font-medium text-gray-700">عنوان<input name="book-title" type="text" value="{{ book.title if book.title is not none and book.title is defined else '' }}" required maxlength="255" class="mt-1 block w-full rounded-md border-gray-300 text-sm focus:border-blue focus:ring-blue"></label>
         <label class="block text-sm font-medium text-gray-700">عنوان اصلی<input name="book-original-title" type="text" value="{{ book.original_title if book.original_title is not none and book.original_title is defined else '' }}" required maxlength="255" class="mt-1 block w-full rounded-md border-gray-300 text-sm focus:border-blue focus:ring-blue"></label>
         </div>
         <label class="block text-sm font-medium text-gray-700">نشانی (خالی بگذارید تا از عنوان ساخته شود)<input name="book-slug" type="text" value="{{ book.slug if book.slug is not none and book.slug is defined else '' }}"  class="mt-1 block w-full rounded-md border-gray-300 text-sm focus:border-blue focus:ring-blue"></label>
-        <fieldset><legend class="text-sm font-medium text-gray-700 mb-2">دسته‌بندی</legend><div class="flex flex-wrap gap-3">
-            {% for item in categories %}<label class="cursor-pointer"><input type="radio" name="book-category" value="{{ item.name }}" class="peer sr-only" {% if book.primary_category and item.id == book.primary_category.id %}checked{% endif %}><span class="block rounded-md px-3 py-2 text-sm bg-pale-mint-grey text-midnight border-2 border-transparent peer-checked:border-green peer-focus-visible:border-blue">{{ item.name }}</span></label>{% endfor %}
+        <label class="block text-sm font-medium text-gray-700">دسته‌بندی اصلی<select name="book-category" required class="mt-1 block w-full rounded-md border-gray-300 text-sm focus:border-blue focus:ring-blue">
+            <option value="">انتخاب کنید</option>
+            {% for item in categories %}<option value="{{ item.id }}" {% if chosen and item.id == chosen[0].id %}selected{% endif %}>{{ item.name }}</option>{% endfor %}
+        </select></label>
+        <fieldset><legend class="text-sm font-medium text-gray-700 mb-2">دسته‌بندی‌های دیگر (اختیاری)</legend><div class="flex flex-wrap gap-3">
+            {% for item in categories %}<label class="cursor-pointer"><input type="checkbox" name="more-category" value="{{ item.id }}" class="peer sr-only" {% if item in chosen[1:] %}checked{% endif %}><span class="block rounded-md px-3 py-2 text-sm bg-pale-mint-grey text-midnight border-2 border-transparent peer-checked:border-green peer-focus-visible:border-blue">{{ item.name }}</span></label>{% endfor %}
         </div></fieldset>
         <label class="block text-sm font-medium text-gray-700">زیرنویس<textarea name="tagline" rows="2" maxlength="255" class="mt-1 block w-full rounded-md border-gray-300 text-sm focus:border-blue focus:ring-blue">{{ book.tagline or '' }}</textarea></label>
         <div class="grid m:grid-cols-2 gap-6">
-        <label class="block text-sm font-medium text-gray-700">نویسنده<input name="author" list="author-options" data-authors autocomplete="off" required value="{{ (book.authors[0].name if book.authors else book.author_name) or '' }}" class="mt-1 block w-full rounded-md border-gray-300 text-sm focus:border-blue focus:ring-blue"><datalist id="author-options"></datalist></label>
-        <label class="block text-sm font-medium text-gray-700">زمان مطالعه (دقیقه)<input name="read-time" type="number" value="{{ book.read_time if book.read_time is not none and book.read_time is defined else '' }}" required min="1" class="mt-1 block w-full rounded-md border-gray-300 text-sm focus:border-blue focus:ring-blue"></label>
+        <div>{% set people = [] %}{% for item in authors %}{% set _ = people.append({'id': item.id, 'title': item.name, 'note': item.original_name}) %}{% endfor %}
+        {{ picker('author', 'authors', people, 'نویسنده‌ها', 'نفر اول، نویسندهٔ اصلی است.') }}
+        <a class="text-xs text-blue" href="{{ url_for('admin_bp.author_edit_view') }}" target="_blank">ساختن نویسندهٔ تازه</a></div>
+        <label class="block text-sm font-medium text-gray-700">زمان مطالعه (دقیقه)<input name="read-time" type="number" value="{{ book.read_time or '' }}" required min="1" class="mt-1 block w-full rounded-md border-gray-300 text-sm focus:border-blue focus:ring-blue"></label>
         </div>
         <div><span class="block text-sm font-medium text-gray-700 mb-1">توضیحات</span><textarea name="book-description" data-rich aria-label="توضیحات" rows="8" class="w-full">{{ book.description or '' }}</textarea></div>
         <label class="block text-sm font-medium text-gray-700">بهترین جملهٔ کتاب<input name="best-quote" type="text" value="{{ book.best_quote if book.best_quote is not none and book.best_quote is defined else '' }}" maxlength="255" class="mt-1 block w-full rounded-md border-gray-300 text-sm focus:border-blue focus:ring-blue"></label>
@@ -30,25 +45,31 @@
         <label class="block text-sm font-medium text-gray-700">مناسب چه کسی است؟ (۳)<input name="who-should-read-3" type="text" value="{{ book.who_should_read_3 if book.who_should_read_3 is not none and book.who_should_read_3 is defined else '' }}" maxlength="255" class="mt-1 block w-full rounded-md border-gray-300 text-sm focus:border-blue focus:ring-blue"></label>
         <label class="block text-sm font-medium text-gray-700">لینک خرید<input name="purchase-url" type="url" value="{{ book.buy_link if book.buy_link is not none and book.buy_link is defined else '' }}" dir="ltr" maxlength="255" class="mt-1 block w-full rounded-md border-gray-300 text-sm focus:border-blue focus:ring-blue"></label>
     </div>
-    <div class="flex gap-3 justify-end mt-6">
-        <button class="rounded-md bg-midnight py-2 px-6 text-sm font-medium text-white">ذخیره</button>
+    <div class="flex flex-wrap gap-3 justify-end mt-6 px-4 sm:px-0">
+        <button name="action" value="draft" formnovalidate class="rounded-md border border-midnight py-2 px-6 text-sm font-medium text-midnight">{{ 'ذخیرهٔ پیش‌نویس' if book.is_draft else 'برداشتن از سایت (پیش‌نویس)' }}</button>
+        <button name="action" value="publish" class="rounded-md bg-midnight py-2 px-6 text-sm font-medium text-white">{{ 'انتشار در سایت' if book.is_draft else 'ذخیره' }}</button>
     </div>
 </form>
 {% if book.id %}
 <div class="grid m:grid-cols-2 gap-6 mt-8">
-    <section class="bg-white p-6 shadow sm:rounded-lg">
+    <section id="ideas" class="bg-white p-6 shadow sm:rounded-lg">
         <div class="flex justify-between mb-4"><h2 class="font-bold">ایده‌ها ({{ ideas|length|fa }})</h2><a class="text-blue" href="{{ url_for('admin_bp.idea_edit_view', book_id=book.id) }}">افزودن ایده</a></div>
         <ul class="divide-y divide-gray-200">
             {% for item in ideas %}
-            <li class="flex items-center justify-between gap-4 py-2"><a class="hover:text-blue" href="{{ url_for('admin_bp.idea_edit_view', id=item.id, book_id=book.id) }}">{{ item.order|fa if item.order else 'پیش‌گفتار:' }} {{ item.title }}</a>{% with kind='idea' %}{% include 'components/admin_delete.html' %}{% endwith %}</li>
+            <li class="flex items-center justify-between gap-4 py-2"><a class="hover:text-blue" href="{{ url_for('admin_bp.idea_edit_view', id=item.id, book_id=book.id) }}">{{ item.order|fa if item.order else 'پیش‌گفتار:' }} {{ item.title }}</a><span class="flex items-center gap-1">
+                <form method="post" action="{{ url_for('admin_bp.idea_move_view', idea_id=item.id) }}" class="flex">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button name="way" value="up" aria-label="بالا بردن {{ item.title }}" class="h-9 w-9 rounded hover:bg-pale-mint-grey disabled:opacity-30" {% if loop.first %}disabled{% endif %}>↑</button>
+                    <button name="way" value="down" aria-label="پایین بردن {{ item.title }}" class="h-9 w-9 rounded hover:bg-pale-mint-grey disabled:opacity-30" {% if loop.last %}disabled{% endif %}>↓</button>
+                </form>{% with kind='idea' %}{% include 'components/admin_delete.html' %}{% endwith %}</span></li>
             {% endfor %}
         </ul>
     </section>
     <section class="bg-white p-6 shadow sm:rounded-lg">
-        <div class="flex justify-between mb-4"><h2 class="font-bold">صوت‌ها ({{ audios|length|fa }})</h2>{% if ideas %}<a class="text-blue" href="{{ url_for('admin_bp.audio_edit_view', book_id=book.id) }}">افزودن صوت</a>{% endif %}</div>
+        <div class="flex justify-between mb-4"><h2 class="font-bold">صوت‌ها ({{ audios|length|fa }})</h2><a class="text-blue" href="{{ url_for('admin_bp.audio_edit_view', book_id=book.id) }}">افزودن صوت</a></div>
         <ul class="divide-y divide-gray-200">
             {% for item in audios %}
-            <li class="flex items-center justify-between gap-4 py-2"><a class="hover:text-blue" href="{{ url_for('admin_bp.audio_edit_view', id=item.id, book_id=book.id) }}">{{ item.idea.title }}</a>{% with kind='audio' %}{% include 'components/admin_delete.html' %}{% endwith %}</li>
+            <li class="flex items-center justify-between gap-4 py-2"><a class="hover:text-blue" href="{{ url_for('admin_bp.audio_edit_view', id=item.id, book_id=book.id) }}">{{ item.idea.title if item.idea else 'کل کتاب' }}</a>{% with kind='audio' %}{% include 'components/admin_delete.html' %}{% endwith %}</li>
             {% endfor %}
         </ul>
     </section>

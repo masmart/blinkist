@@ -16,6 +16,10 @@ from services.unit_of_work import transaction
 
 IMAGE_EXTENSIONS = {'jpg', 'jpeg', 'png', 'webp'}
 AUDIO_EXTENSIONS = {'mp3', 'm4a', 'wav'}
+# Browsers disagree on these: some call an M4A file video, or nothing at all.
+AUDIO_TYPES = {'mp3': 'audio/mpeg', 'm4a': 'audio/mp4', 'wav': 'audio/wav'}
+# For the file chooser. Phones go by the type, computers by the name.
+AUDIO_ACCEPT = '.m4a,.mp3,.wav,audio/mp4,audio/x-m4a,audio/mpeg,audio/wav'
 URL_LIFETIME = timedelta(hours=6)
 _OBJECT_NAME = re.compile(r'^[\w-]+\.\w+$')
 
@@ -77,6 +81,11 @@ class StorageService:
         extension = name.rsplit('.', 1)[-1].lower() if '.' in name else ''
         if extension not in extensions:
             raise ValueError('فرمت فایل پشتیبانی نمی‌شود. فرمت‌های مجاز: ' + '، '.join(sorted(extensions)))
+        if extension == 'm4a':
+            head = uploaded_file.stream.read(12)
+            uploaded_file.stream.seek(0)
+            if head[4:8] != b'ftyp':
+                raise ValueError('این فایل M4A واقعی نیست. شاید فقط پسوندش عوض شده باشد؛ دوباره با فرمت M4A خروجی بگیرید.')
         return extension
 
     def upload(self, uploaded_file, bucket, client_ip, extensions=None):
@@ -86,7 +95,7 @@ class StorageService:
         uploaded_file.seek(0, os.SEEK_END)
         size = uploaded_file.tell()
         uploaded_file.seek(0)
-        content_type = uploaded_file.content_type or 'application/octet-stream'
+        content_type = AUDIO_TYPES.get(extension) or uploaded_file.content_type or 'application/octet-stream'
         self.ensure_bucket(bucket)
         self.client.put_object(bucket, object_name, uploaded_file, size, content_type=content_type)
         stored = Objects(

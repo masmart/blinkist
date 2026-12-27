@@ -5,6 +5,7 @@
 {% block image %}{{ book.cover_image|media if book.cover_image }}{% endblock %}
 
 {% block content %}
+{% if book.is_draft %}<p class="bg-background-yellow p-3 text-center text-sm text-midnight">این کتاب پیش‌نویس است و فقط مدیرها آن را می‌بینند. <a class="text-blue" href="{{ url_for('admin_bp.book_edit_view', id=book.id) }}">ویرایش و انتشار</a></p>{% endif %}
 <div class="text-midnight">
   <div class="pb-12 m:pb-16">
     <section class=" flex w-full max-w-[80rem] mx-auto m:px-12  ">

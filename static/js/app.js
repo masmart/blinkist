@@ -153,25 +153,6 @@
                 if (event.target.files[0]) preview.src = URL.createObjectURL(event.target.files[0]);
             });
         }
-        const authors = document.querySelector('[data-authors]');
-        if (authors) {
-            let timer;
-            authors.addEventListener('input', () => {
-                clearTimeout(timer);
-                timer = setTimeout(async () => {
-                    if (authors.value.trim().length < 2) return;
-                    const response = await fetch('/api/search/author?q=' + encodeURIComponent(authors.value.trim()));
-                    if (!response.ok) return;
-                    const found = await response.json();
-                    document.getElementById('author-options').replaceChildren(...found.map((author) => {
-                        const option = document.createElement('option');
-                        option.value = author.name;
-                        option.label = author.original_name;
-                        return option;
-                    }));
-                }, 250);
-            });
-        }
 
         document.querySelectorAll('[data-install]').forEach((button) => {
             button.hidden = !install;

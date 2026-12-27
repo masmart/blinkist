@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/dist/output.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/header.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/quill.snow.css') }}" />
 
     <style>
@@ -28,20 +29,24 @@
     <script src="{{ url_for('static', filename='js/offline.js') }}" defer></script>
     <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
     <script src="{{ url_for('static', filename='js/header.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/admin.js') }}" defer></script>
 </head>
 
 <body class="h-full">
     {% include 'components/header.html' %}
     <div class="min-h-full">
         <nav class="bg-light-pale-mint-grey" aria-label="مدیریت">
-            <div class="mx-auto max-w-7xl px-4 lg:px-8 flex flex-wrap items-center gap-x-6 text-sm font-medium text-midnight">
+            <div class="mx-auto max-w-7xl px-4 lg:px-8 admin-nav items-center text-sm font-medium text-midnight">
                 {% for endpoint, label, key in (
                     ('admin_bp.dashboard_view', 'داشبورد', 'dashboard'), ('admin_bp.books_view', 'کتاب‌ها', 'book'),
+                    ('admin_bp.daily_view', 'کتاب رایگان روز', 'daily'),
                     ('admin_bp.authors_view', 'نویسنده‌ها', 'author'), ('admin_bp.categories_view', 'دسته‌بندی‌ها', 'categor'),
                     ('admin_bp.collections_view', 'مجموعه‌ها', 'collection'), ('admin_bp.topics_view', 'موضوع‌ها', 'topic'),
-                    ('admin_bp.subscriptions_view', 'اشتراک‌ها', 'subscription'), ('admin_bp.orders_view', 'سفارش‌ها', 'order'),
+                    ('admin_bp.users_view', 'کاربران', 'user'),
+                    ('admin_bp.shelves_view', 'قفسه‌های اشتراکی', 'shel'), ('admin_bp.subscriptions_view', 'اشتراک‌ها', 'subscription'), ('admin_bp.orders_view', 'سفارش‌ها', 'order'),
                     ('admin_bp.import_view', 'ورود گروهی', 'import'), ('admin_bp.messages_view', 'پیام‌ها', 'message'),
-                    ('admin_bp.report_view', 'گزارش‌ها', 'report')) %}
+                    ('admin_bp.report_view', 'گزارش‌ها', 'report'), ('admin_bp.settings_view', 'تنظیمات', 'setting'),
+                    ('admin_bp.trash_view', 'حذف‌شده‌ها', 'trash')) %}
                 <a href="{{ url_for(endpoint) }}" class="py-4 border-b-4 {{ 'border-green text-blue' if key in (request.endpoint or '') else 'border-transparent hover:text-blue' }}">{{ label }}</a>
                 {% endfor %}
             </div>

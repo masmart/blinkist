@@ -8,7 +8,7 @@ from wtforms.validators import InputRequired, Length, Regexp
 from werkzeug.security import check_password_hash
 
 from services.accounts import close_account
-from services.auth import MIN_PASSWORD_LENGTH, AuthService
+from services.auth import BLOCKED_MESSAGE, MIN_PASSWORD_LENGTH, AccountBlocked, AuthService
 from services.limits import allow, forgive
 from services.mail import mail_enabled, site_url, try_mail
 from services.onboarding import onboarding_service
@@ -61,7 +61,11 @@ def login_view():
         pair = ('login-pair', f'{address} {email}')
         if not allow(pair, ('login-ip', address), ('login-account', email)):
             return _too_many('views/user/login.html', form=form, reset_enabled=mail_enabled())
-        user = auth_service.authenticate(email, form.password.data)
+        try:
+            user = auth_service.authenticate(email, form.password.data)
+        except AccountBlocked:
+            flash(BLOCKED_MESSAGE, 'error')
+            return render_template('views/user/login.html', form=form, reset_enabled=mail_enabled()), 403
         if user:
             forgive(*pair)
             login_user(user, remember=True)

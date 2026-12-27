@@ -1,6 +1,6 @@
 from flask import Blueprint
 
-from controllers import AdminController as admin
+from controllers import AdminController as admin, AdminSiteController as site
 from services.access import require_admin
 
 
@@ -28,6 +28,16 @@ admin_bp.route('/messages/<int:message_id>/done', methods=['POST'])(admin.messag
 admin_bp.route('/orders')(admin.orders_view)
 admin_bp.route('/orders/<int:order_id>/check', methods=['POST'])(admin.order_check_view)
 
+admin_bp.route('/ideas/<int:idea_id>/move', methods=['POST'])(admin.idea_move_view)
+admin_bp.route('/trash')(admin.trash_view)
+admin_bp.route('/pick/<kind>')(site.pick_view)
+admin_bp.route('/daily', methods=FORM)(site.daily_view)
+admin_bp.route('/users')(site.users_view)
+admin_bp.route('/users/<int:user_id>', methods=FORM)(site.user_view)
+admin_bp.route('/shelves')(site.shelves_view)
+admin_bp.route('/shelves/<int:shelf_id>/close', methods=['POST'])(site.shelf_close_view)
+admin_bp.route('/settings', methods=FORM)(site.settings_view)
+
 # The same view adds and edits: without an ``id`` it creates a new row.
 for path, view in (
     ('/books', admin.book_edit_view),
@@ -43,3 +53,4 @@ for path, view in (
     admin_bp.route(f'{path}/add', methods=FORM)(view)
 
 admin_bp.route('/<kind>/<int:item_id>/delete', methods=['POST'])(admin.delete_view)
+admin_bp.route('/<kind>/<int:item_id>/restore', methods=['POST'])(admin.restore_view)

@@ -8,6 +8,7 @@ from sqlalchemy import func, or_
 from config import db
 from models.Subscription import Coupons, Orders, Plans, Subscriptions
 from models.User import Users
+from services import settings
 from services.auth import AuthService
 from services.books import book_service
 from services.mail import site_url, try_mail
@@ -26,7 +27,7 @@ class SubscriptionService:
     # Access -------------------------------------------------------------
     @staticmethod
     def required():
-        return current_app.config['SUBSCRIPTION_REQUIRED']
+        return settings.subscription_required()
 
     def on_sale(self):
         """Never sell access while everything is free."""
@@ -82,7 +83,7 @@ class SubscriptionService:
     def trial_offered(self, user):
         """One trial, for confirmed members who never had access before."""
         return (
-            self.required() and current_app.config['TRIAL_DAYS'] > 0
+            self.required() and settings.trial_days() > 0
             and not AuthService.needs_verification(user)
             and Subscriptions.query.filter_by(user_id=user.id).first() is None
         )
@@ -92,7 +93,7 @@ class SubscriptionService:
             session.query(Users.id).filter_by(id=user.id).with_for_update().one()
             if not self.trial_offered(user):
                 return False
-            self._add_period(session, user.id, current_app.config['TRIAL_DAYS'], is_trial=True)
+            self._add_period(session, user.id, settings.trial_days(), is_trial=True)
         return True
 
     def grant(self, user_id, days, admin_id):

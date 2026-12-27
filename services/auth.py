@@ -19,6 +19,13 @@ RESET_MAX_AGE = 3600
 VERIFY_MAX_AGE = 3 * 86400
 
 
+BLOCKED_MESSAGE = 'این حساب مسدود شده است. اگر فکر می‌کنید اشتباهی شده، از صفحهٔ تماس پیام بدهید.'
+
+
+class AccountBlocked(Exception):
+    """The password is right, but an admin has blocked the account."""
+
+
 def hash_password(password):
     return generate_password_hash(password, method=HASH_METHOD, salt_length=16)
 
@@ -61,6 +68,8 @@ class AuthService:
             return None
         if not check_password_hash(user.password, password):
             return None
+        if user.blocked_at is not None:
+            raise AccountBlocked
         with transaction():
             # Move accounts with an old, fast hash to the current one.
             if not user.password.startswith(HASH_METHOD + '$'):
@@ -123,6 +132,16 @@ class AuthService:
         """Opening a reset link proves the address too."""
         with transaction():
             user.email_verified_at = user.email_verified_at or datetime.utcnow()
+
+    def set_blocked(self, user, blocked):
+        """A blocked account is signed out everywhere and cannot sign in."""
+        with transaction():
+            user.blocked_at = datetime.utcnow() if blocked else None
+            user.session_token = token_urlsafe(32)
+
+    def set_admin(self, user, is_admin):
+        with transaction():
+            user.is_admin = is_admin
 
     def end_all_sessions(self, user):
         with transaction():

@@ -7,5 +7,6 @@
         {% for slug, label in (('terms', 'قوانین استفاده'), ('privacy', 'حریم خصوصی')) if slug in ready %}<a href="{{ url_for('site_bp.' ~ slug) }}">{{ label }}</a>{% endfor %}
         <a href="{{ url_for('site_bp.contact_view') }}">تماس با ما</a>
     </nav>
+    {% include 'components/socials.html' %}
     <p>تمامی حقوق متعلق به شرکت پردازش موازی افرا می‌باشد</p>
 </footer>
