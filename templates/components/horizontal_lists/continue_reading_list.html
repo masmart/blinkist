@@ -2,7 +2,7 @@
 {% from 'components/icon.html' import heading %}
 <section class="mx-4 mb-12 m:mb-16">
     {{ heading('clock', 'از جایی که رها کردی ادامه بده', level='h2') }}
-    <div class="grid m:grid-cols-2 gap-6">
+    <div class="grid l:grid-cols-2 gap-6">
         {% for entry in last_reads %}{% include 'components/items/continue_reading_item.html' %}{% endfor %}
     </div>
 </section>

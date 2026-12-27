@@ -5,11 +5,16 @@ from tests.conftest import make_book
 
 PUBLIC = ('/', '/category/', '/topic/', '/author/', '/contact', '/subscription/', '/user/login', '/user/register', '/nothing-here')
 MEMBER = ('/dashboard/', '/dashboard/library', '/dashboard/explore', '/dashboard/search?q=book', '/dashboard/interests',
-          '/dashboard/highlight', '/user/settings', '/user/settings?tab=device', '/dashboard/free', '/shelves/', '/contact', '/category/', '/category/psychology', '/book/shown', '/', '/nothing-here')
+          '/dashboard/highlight', '/user/settings', '/user/settings?tab=device', '/dashboard/free', '/shelves/',
+          '/contact', '/category/', '/category/psychology', '/book/shown', '/nothing-here')
 
 
 def frame(page):
     return page.count('class="site-header"'), page.count('فهرست کتابچ را ببینید')
+
+
+def small_frame(page):
+    return page.count('class="site-header"'), page.count('small-footer'), page.count('فهرست کتابچ را ببینید')
 
 
 @pytest.mark.parametrize('path', PUBLIC + ('/book/shown', '/category/psychology'))
@@ -23,17 +28,21 @@ def test_every_public_page_has_the_header_and_footer(app, client, path):
 
 
 @pytest.mark.parametrize('path', MEMBER)
-def test_every_member_page_has_the_header_and_footer(app, reader, member, path):
+def test_every_member_page_has_the_header_and_the_small_footer(app, reader, member, path):
     with app.app_context():
         make_book('shown')
         db.session.commit()
     text = member.get(path, follow_redirects=True).text
-    assert frame(text) == (1, 1)
+    assert small_frame(text) == (1, 1, 0)
     assert 'data-door-dialog' not in text and 'کتابخانهٔ من' in text
 
 
 def test_the_panel_has_them_too(admin):
-    assert frame(admin.get('/admin/').text) == (1, 1)
+    assert small_frame(admin.get('/admin/').text) == (1, 1, 0)
+
+
+def test_a_member_still_sees_the_large_footer_on_the_home_page(reader, member):
+    assert frame(member.get('/').text) == (1, 1)
 
 
 def test_the_offline_page_says_nothing_about_its_reader(reader, member):

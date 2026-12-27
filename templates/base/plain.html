@@ -18,6 +18,6 @@
 <body{% block body_attributes %}{% endblock %}>
     {% block header %}{% include 'components/header.html' %}{% endblock %}
     {% block content %}{% endblock %}
-    {% block footer %}{% include 'components/footer.html' %}{% endblock %}
+    {% block footer %}{% include 'components/footer.html' if bare or not current_user.is_authenticated else 'components/footer_small.html' %}{% endblock %}
 </body>
 </html>

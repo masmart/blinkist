@@ -1,0 +1,11 @@
+{# The one-line footer of the pages behind the log-in. Visitors' pages have footer.html. #}
+<footer class="site-footer small-footer">
+    <a href="{{ url_for('main') }}" class="site-logo"><img src="{{ url_for('static', filename='images/logo.png') }}" alt="">کتابچ</a>
+    <nav aria-label="پیوندهای پایین صفحه">
+        {% set ready = site_pages() %}
+        <a href="{{ url_for('category_bp.category_list_view') }}">دسته‌بندی‌ها</a>
+        {% for slug, label in (('terms', 'قوانین استفاده'), ('privacy', 'حریم خصوصی')) if slug in ready %}<a href="{{ url_for('site_bp.' ~ slug) }}">{{ label }}</a>{% endfor %}
+        <a href="{{ url_for('site_bp.contact_view') }}">تماس با ما</a>
+    </nav>
+    <p>تمامی حقوق متعلق به شرکت پردازش موازی افرا می‌باشد</p>
+</footer>
