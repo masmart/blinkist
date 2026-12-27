@@ -5,7 +5,7 @@ from tests.conftest import make_book
 
 PUBLIC = ('/', '/category/', '/topic/', '/author/', '/contact', '/subscription/', '/user/login', '/user/register', '/nothing-here')
 MEMBER = ('/dashboard/', '/dashboard/library', '/dashboard/explore', '/dashboard/search?q=book', '/dashboard/interests',
-          '/dashboard/highlight', '/user/settings', '/category/', '/category/psychology', '/book/shown', '/', '/nothing-here')
+          '/dashboard/highlight', '/user/settings', '/user/settings?tab=device', '/dashboard/free', '/shelves/', '/contact', '/category/', '/category/psychology', '/book/shown', '/', '/nothing-here')
 
 
 def frame(page):

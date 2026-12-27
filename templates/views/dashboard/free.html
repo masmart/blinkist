@@ -1,0 +1,50 @@
+{% extends 'base/dashboard/base.html' %}
+{% from 'components/icon.html' import icon %}
+
+{% block title %}کتابچ - کتاب رایگان امروز{% endblock %}
+
+{% block content %}
+<section class="member-page">
+    <h1 class="text-h2 font-bold">کتاب رایگان امروز</h1>
+    <p class="text-dark-grey mt-2 mb-10">هر ۲۴ ساعت یک کتاب، باز برای همه.</p>
+    {% if book %}
+    <article class="free">
+        <p class="free-clock">رایگان، <time data-left="{{ left }}">{{ '%02d:%02d:%02d'|format(left // 3600, left // 60 % 60, left % 60)|fa }}</time> مانده</p>
+        <div class="free-book">
+            <img src="{{ book.cover_image|cover }}" alt="{{ book.title }}">
+            <div>
+                <h2>{{ book.title }}</h2>
+                <p class="font-bold">{{ book.author_name }}</p>
+                <p class="my-4">{{ book.tagline }}</p>
+                <ul>
+                    {% if book.total_rating %}<li>{{ icon('star') }}{{ book.rating|rating }} ({{ book.total_rating|fa }} امتیاز)</li>{% endif %}
+                    <li>{{ icon('clock') }}{{ book.read_time|fa }} دقیقه</li>
+                    <li>{{ icon('idea') }}{{ book.ideas|fa }} ایدهٔ کلیدی</li>
+                </ul>
+                <a class="pill pill-green" href="{{ url_for('book_bp.book_view', book_slug=book.slug) }}">{{ icon('book') }}شروع کنید</a>
+            </div>
+        </div>
+        <div class="free-foot">
+            {% if locks %}
+            <p><strong>با تمام شدن زمان، این کتاب قفل می‌شود</strong>با اشتراک، همهٔ کتاب‌ها همیشه باز می‌مانند.</p>
+            <a class="pill pill-navy" href="{{ url_for('subscription_bp.plans_view') }}">{{ icon('lock') }}باز کردن همهٔ کتاب‌ها</a>
+            {% else %}
+            <p><strong>فردا کتاب دیگری اینجا می‌نشیند</strong>برای شما همهٔ کتاب‌ها باز است؛ این یکی را هم می‌توانید نگه دارید.</p>
+            <a class="pill pill-navy" href="{{ url_for('shelf_bp.pick_view', book_slug=book.slug, next=request.path) }}">{{ icon('shelf') }}گذاشتن در قفسه</a>
+            {% endif %}
+        </div>
+    </article>
+
+    <h2 class="text-h35 font-bold mt-12 mb-4">این کتاب دربارهٔ چیست؟</h2>
+    <div class="flex flex-wrap gap-3 mb-4">{% for item in book.categories %}<a class="chip" href="{{ url_for('category_bp.category_view', category_slug=item.slug) }}">{{ item.name }}</a>{% endfor %}</div>
+    <div class="rich-text leading-8 text-dark-grey max-w-[45rem]">{{ book.description|safe }}</div>
+
+    {% if popular %}
+    <h2 class="text-h35 font-bold mt-12 mb-6">محبوب‌ها در <a class="text-blue" href="{{ url_for('category_bp.category_view', category_slug=category.slug) }}">{{ category.name }}</a></h2>
+    <div class="card-grid">{% for item in popular %}{% include 'components/items/horizontal_book_item.html' %}{% endfor %}</div>
+    {% endif %}
+    {% else %}
+    <div class="empty">هنوز کتابی با متن کامل در کتابچ نیست.</div>
+    {% endif %}
+</section>
+{% endblock %}

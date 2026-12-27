@@ -363,3 +363,11 @@ def test_media_backup_copies_new_files_and_restores(app, admin, storage, tmp_pat
     storage.objects.clear()
     assert '1 files' in runner.invoke(args=['restore-media', folder]).output
     assert list(storage.objects.values()) == [b'sound']
+
+
+def test_the_free_page_says_the_book_will_lock(app, member, reader, shop, book):
+    from services.subscriptions import subscription_service
+    assert 'قفل می‌شود' in member.get('/dashboard/free').text
+    with app.app_context():
+        subscription_service.grant(reader, 5, None)
+    assert 'قفل می‌شود' not in member.get('/dashboard/free').text

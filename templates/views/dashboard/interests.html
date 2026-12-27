@@ -10,16 +10,16 @@
 {% endmacro %}
 
 {% block content %}
-<section class="w-full max-w-[60rem] mx-auto pt-6 m:pt-16 px-4 m:px-12 pb-16">
-    {% with heading='به چه چیزهایی علاقه دارید؟', subheading='پیشنهادها را بر این اساس می‌چینیم. هر وقت خواستید عوضش کنید.' %}
-    {% include 'components/navigations/page_header.html' %}
-    {% endwith %}
+<section class="member-page">
+    {% with tab='interests' %}{% include 'components/settings_tabs.html' %}{% endwith %}
+    <h2 class="text-h35 font-bold mb-2">به چه چیزهایی علاقه دارید؟</h2>
+    <p class="text-dark-grey mb-8">پیشنهادها را بر این اساس می‌چینیم. هر وقت خواستید عوضش کنید.</p>
     <form method="post">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <h2 class="font-bold text-midnight mb-4">دسته‌بندی‌ها</h2>
+        <h3 class="font-bold text-midnight mb-4">دسته‌بندی‌ها</h3>
         <div class="flex flex-wrap gap-3 mb-8">{% for item in categories %}{{ choice('category', item, item.id in chosen_categories) }}{% endfor %}</div>
         {% if topics %}
-        <h2 class="font-bold text-midnight mb-4">موضوع‌ها</h2>
+        <h3 class="font-bold text-midnight mb-4">موضوع‌ها</h3>
         <div class="flex flex-wrap gap-3 mb-8">{% for item in topics %}{{ choice('topic', item, item.id in chosen_topics) }}{% endfor %}</div>
         {% endif %}
         <button class="rounded bg-midnight text-white px-6 py-3 font-medium">ذخیره</button>

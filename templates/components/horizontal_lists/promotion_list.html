@@ -1,9 +1,11 @@
-{% if promoted %}
-<div class="mx-4 mb-12 m:mb-16">
-    <h3 class="text-midnight mb-2 font-bold text-h35">کتاب رایگان امروز</h3>
-    <p class="text-dark-grey mb-6">هر روز یک کتاب، باز برای همه</p>
-    {% with item = promoted %}
-    {% include 'components/items/promotion_item.html' %}
-    {% endwith %}
-</div>
+{% if picked %}
+{% from 'components/icon.html' import play %}
+<section class="mx-4 mb-12 m:mb-16 text-midnight">
+    <h2 class="font-bold text-h35 mb-6">انتخاب امروز برای شما</h2>
+    <a href="{{ url_for('book_bp.book_view', book_slug=picked.slug) }}" class="picked">
+        <span class="picked-line">{{ picked.tagline }}</span>
+        <img src="{{ picked.cover_image|cover }}" alt="" loading="lazy">
+        <span class="picked-words"><strong>{{ picked.title }}</strong>{{ picked.author_name }}<span>{{ play() }}<b>{{ picked.read_time|fa }} دقیقه</b></span></span>
+    </a>
+</section>
 {% endif %}

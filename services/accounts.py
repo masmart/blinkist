@@ -3,6 +3,7 @@ from datetime import datetime
 from secrets import token_urlsafe
 
 from models.Activity import Highlight, ReadingProgress
+from models.Shelf import ShelfBooks, Shelves
 from models.User import Bookmarks
 from services.auth import hash_password
 from services.unit_of_work import transaction
@@ -15,7 +16,9 @@ def close_account(user):
     it and records of payments have to be kept.
     """
     with transaction() as session:
-        for model in (Highlight, ReadingProgress, Bookmarks):
+        own = session.query(Shelves.id).filter_by(user_id=user.id)
+        session.query(ShelfBooks).filter(ShelfBooks.shelf_id.in_(own)).delete(synchronize_session=False)
+        for model in (Highlight, ReadingProgress, Bookmarks, Shelves):
             session.query(model).filter_by(user_id=user.id).delete()
         user.interests, user.followed_topics = [], []
         user.full_name = user.first_name = user.last_name = None

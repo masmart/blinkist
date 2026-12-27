@@ -1,0 +1,17 @@
+{% extends 'base/dashboard/base.html' %}
+{% from 'components/icon.html' import heading %}
+
+{% block title %}قفسه‌های {{ book.title }} - کتابچ{% endblock %}
+
+{% block content %}
+<section class="member-page">
+    {{ heading('shelf', 'این کتاب در کدام قفسه باشد؟', book.title) }}
+    <form method="post" data-turbo="true" class="pick">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="next" value="{{ request.args.get('next', '') }}">
+        {% for shelf in shelves %}<label class="pick-row"><input type="checkbox" name="shelf" value="{{ shelf.id }}" {% if shelf.id in holding %}checked{% endif %}>{{ shelf.name }}</label>{% endfor %}
+        <label>قفسهٔ تازه<input name="name" maxlength="80" placeholder="{{ 'اگر لازم است' if shelves else 'نام اولین قفسه' }}" {{ '' if shelves else 'required' }}></label>
+        <button class="pill pill-green">ذخیره</button>
+    </form>
+</section>
+{% endblock %}

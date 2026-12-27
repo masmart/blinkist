@@ -3,12 +3,12 @@
 function openReader(signal) {
     'use strict';
 
-    const body = document.body;
+    const { body } = document;
     const { Player } = window;
-    const read = (root, id) => JSON.parse(root.getElementById(id).textContent);
-    // These describe the idea on screen and change when a page is turned.
-    let state = read(document, 'state');
-    let text = document.getElementById('text');
+    const { say } = Player;
+    const state = JSON.parse(document.getElementById('state').textContent);
+    const isMember = body.dataset.member === '1';
+    const sections = [...document.querySelectorAll('.idea')];
     const token = document.querySelector('meta[name="csrf-token"]').content;
 
     // Settings live in this browser only; private windows may refuse storage.
@@ -19,40 +19,53 @@ function openReader(signal) {
         try { localStorage.setItem('reader.' + key, value); } catch (error) { /* keep the default next time */ }
     }
 
-    const sizes = [16, 18, 20, 23, 26];
-    let size = Math.min(sizes.length - 1, Math.max(0, parseInt(load('size', '1'), 10) || 0));
-    const applySize = () => body.style.setProperty('--size', sizes[size] + 'px');
-    applySize();
-    document.querySelectorAll('[data-size]').forEach((button) => button.addEventListener('click', () => {
-        size = Math.min(sizes.length - 1, Math.max(0, size + Number(button.dataset.size)));
-        save('size', size);
-        applySize();
-    }));
-
-    const themes = ['light', 'sepia', 'dark'];
-    body.dataset.theme = themes.includes(load('theme', 'light')) ? load('theme', 'light') : 'light';
-    document.querySelector('[data-theme-toggle]').addEventListener('click', () => {
-        body.dataset.theme = themes[(themes.indexOf(body.dataset.theme) + 1) % themes.length];
-        save('theme', body.dataset.theme);
-    });
-
-    const list = document.getElementById('idea-list');
-    const toggle = document.querySelector('[data-list-toggle]');
-    function showList(open) {
-        list.hidden = !open;
-        toggle.setAttribute('aria-expanded', String(open));
+    // A row of buttons, one of which is on.
+    function choice(key, attribute, options) {
+        const buttons = [...document.querySelectorAll(`[${attribute}]`)];
+        const apply = (value) => {
+            body.dataset[key] = value;
+            buttons.forEach((button) => button.setAttribute('aria-pressed', String(button.getAttribute(attribute) === value)));
+        };
+        const set = (value) => { save(key === 'size' ? 'text' : key, value); apply(value); };
+        const kept = load(key === 'size' ? 'text' : key, options[0]);
+        apply(options.includes(kept) ? kept : options[0]);
+        buttons.forEach((button) => button.addEventListener('click', () => set(button.getAttribute(attribute))));
+        return () => set(options[0]);
     }
-    toggle.addEventListener('click', () => showList(list.hidden));
-    document.addEventListener('click', (event) => {
-        if (!list.contains(event.target) && event.target !== toggle) showList(false);
-    }, { signal });
+    const resets = [
+        choice('size', 'data-size', ['small', 'medium', 'large']),
+        choice('theme', 'data-theme-pick', ['light', 'sepia', 'dark']),
+    ];
+    document.querySelector('[data-reset]').addEventListener('click', () => resets.forEach((reset) => reset()));
 
-    const { say } = Player;
+    // Tools beside the page. On a small screen they lie over the text, closed at first.
+    const wide = window.matchMedia('(min-width: 1024px)');
+    const toggle = document.querySelector('.tools-toggle');
+    function fold(isFolded) {
+        body.classList.toggle('is-folded', isFolded);
+        toggle.setAttribute('aria-expanded', String(!isFolded));
+    }
+    const settle = () => fold(!wide.matches || load('tools', 'open') === 'closed');
+    settle();
+    wide.addEventListener('change', settle, { signal });
+    document.querySelectorAll('[data-tools-toggle]').forEach((button) => button.addEventListener('click', () => {
+        fold(!body.classList.contains('is-folded'));
+        if (wide.matches) save('tools', body.classList.contains('is-folded') ? 'closed' : 'open');
+    }));
+    const folds = [...document.querySelectorAll('[data-fold]')];
+    folds.forEach((button) => button.addEventListener('click', () => folds.forEach((item) => {
+        const isOpen = item === button && item.getAttribute('aria-expanded') !== 'true';
+        item.setAttribute('aria-expanded', String(isOpen));
+        document.getElementById(item.getAttribute('aria-controls')).hidden = !isOpen;
+    })));
 
     // Highlights ---------------------------------------------------------
     // A saved highlight is plain text, so find it again by comparing letters
     // with every run of whitespace ignored, then wrap the matching nodes.
+    const texts = new Map([...document.querySelectorAll('.text')].map((item) => [Number(item.dataset.idea), item]));
     function paint(highlight) {
+        const text = texts.get(highlight.idea);
+        if (!text) return;
         const walker = document.createTreeWalker(text, NodeFilter.SHOW_TEXT);
         const letters = [];
         let joined = '';
@@ -93,16 +106,19 @@ function openReader(signal) {
         return response.json();
     }
 
-    if (body.dataset.member === '1') {
+    if (isMember) {
         state.highlights.forEach(paint);
 
         const button = document.getElementById('mark');
         let picked = '';
+        let pickedIdea = 0;
         document.addEventListener('selectionchange', () => {
             const selection = window.getSelection();
-            const inside = selection.rangeCount && !selection.isCollapsed
-                && text.contains(selection.anchorNode) && text.contains(selection.focusNode);
-            picked = inside ? selection.toString().trim() : '';
+            const parent = (node) => node && (node.nodeType === Node.TEXT_NODE ? node.parentElement : node).closest('.text');
+            const text = selection.rangeCount && !selection.isCollapsed ? parent(selection.anchorNode) : null;
+            // One highlight belongs to one idea.
+            picked = text && text === parent(selection.focusNode) ? selection.toString().trim() : '';
+            pickedIdea = text ? Number(text.dataset.idea) : 0;
             button.hidden = !picked;
             if (!picked) return;
             const box = selection.getRangeAt(0).getBoundingClientRect();
@@ -113,23 +129,23 @@ function openReader(signal) {
         button.addEventListener('pointerdown', (event) => event.preventDefault());
         button.addEventListener('click', async () => {
             const chosen = picked;
-            const idea = state.idea;
+            const idea = pickedIdea;
             if (chosen.length > 2000) { say('این بخش طولانی است. کوتاه‌تر انتخاب کنید.'); return; }
             try {
                 const saved = await send(body.dataset.highlightUrl, { idea_id: idea, text: chosen });
-                if (state.idea !== idea) { say('هایلایت شد'); return; }
                 window.getSelection().removeAllRanges();
-                if (!text.querySelector(`mark[data-id="${saved.id}"]`)) paint(saved);
+                if (!document.querySelector(`mark[data-id="${saved.id}"]`)) paint({ ...saved, idea });
                 say('هایلایت شد');
             } catch (error) {
                 say('ذخیره نشد. دوباره تلاش کنید.');
             }
         });
         document.addEventListener('click', async (event) => {
-            const mark = event.target.closest('#text mark');
+            const mark = event.target.closest('.text mark');
             if (!mark || !window.getSelection().isCollapsed || !window.confirm('این هایلایت حذف شود؟')) return;
             try {
                 await send(`/book/highlight/${mark.dataset.id}/remove`);
+                const text = mark.closest('.text');
                 text.querySelectorAll(`mark[data-id="${mark.dataset.id}"]`).forEach((item) => {
                     item.replaceWith(...item.childNodes);
                 });
@@ -140,73 +156,96 @@ function openReader(signal) {
         }, { signal });
     }
 
-    // Turning pages ------------------------------------------------------
-    function show(page, url, quiet) {
-        state = read(page, 'state');
-        document.title = page.title;
-        ['.page', '.bar-progress', '.idea-list ol', '#state'].forEach((selector) => {
-            document.querySelector(selector).replaceWith(document.adoptNode(page.querySelector(selector)));
+    // Moving through the page ---------------------------------------------
+    let order = state.order;
+    let quietUntil = 0; // while the page scrolls by itself
+
+    function show(next) {
+        if (next === order) return;
+        order = next;
+        const chapter = state.chapters.find((item) => item.order === order);
+        document.title = `${chapter.title} - ${state.book.title}`;
+        document.querySelectorAll('.idea-list a').forEach((link) => {
+            if (Number(link.dataset.go) === order) link.setAttribute('aria-current', 'true');
+            else link.removeAttribute('aria-current');
         });
-        text = document.getElementById('text');
-        document.getElementById('mark').hidden = true;
-        showList(false);
-        state.highlights.forEach(paint);
-        window.scrollTo(0, 0);
-        window.Turbo.navigator.history.push(new URL(url, window.location.href));
-        if (!quiet) document.querySelector('.page h1').focus({ preventScroll: true });
-        Player.render();
+        // So that a reload, or a shared address, opens the same idea.
+        window.Turbo.navigator.history.replace(new URL(chapter.url, window.location.href));
+    }
+    function scrollTo(next, smooth) {
+        const section = document.getElementById('idea-' + next);
+        if (!section) return;
+        quietUntil = Date.now() + (smooth ? 1200 : 200);
+        const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        section.scrollIntoView({ behavior: smooth && !calm ? 'smooth' : 'instant' });
+        show(next);
+    }
+    function go(next) {
+        scrollTo(next, true);
+        // Sound that belongs to this book moves along with the text.
+        if (Player.order(state) !== null) Player.play(next);
+        report();
+        document.querySelector(`#idea-${next} h1`).focus({ preventScroll: true });
     }
 
-    let turns = 0;
-    async function go(item) {
-        // Sound that belongs to this page moves along with the text.
-        if (Player.attached()) { Player.advance(item); return; }
-        turns += 1;
-        const turn = turns;
-        let page;
-        try {
-            page = await Player.fetchPage(item.url);
-        } catch (error) {
-            if (turn === turns) say('صفحه باز نشد. اتصال اینترنت را بررسی کنید.');
-            return;
-        }
-        if (turn !== turns || signal.aborted) return;
-        if (page) show(page, item.url);
-        else window.location.href = item.url;
+    let timer;
+    function report() {
+        clearTimeout(timer);
+        if (!isMember) return;
+        // While this book plays, the player says where the reader is.
+        if (Player.order(state) !== null && !Player.audio.paused) return;
+        timer = setTimeout(() => Player.mark(state.book, order), 1500);
     }
+    window.addEventListener('scroll', () => {
+        if (Date.now() < quietUntil) return;
+        const line = window.innerHeight * 0.4;
+        const above = sections.filter((section) => section.getBoundingClientRect().top <= line);
+        const next = Number((above.pop() || sections[0]).dataset.order);
+        if (next !== order) { show(next); report(); }
+    }, { signal, passive: true });
+    signal.addEventListener('abort', () => clearTimeout(timer));
 
-    document.addEventListener('click', (event) => {
-        const link = event.target.closest('a[rel="next"], a[rel="prev"], .idea-list a');
+    document.querySelector('.idea-list').addEventListener('click', (event) => {
+        const link = event.target.closest('a');
         if (!link || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
-        const known = { next: state.following, prev: state.previous }[link.rel];
-        if (link.hasAttribute('aria-current')) showList(false);
-        else go(known || { url: link.href });
-    }, { signal, capture: true });
+        if (!wide.matches) fold(true);
+        go(Number(link.dataset.go));
+    });
 
     document.addEventListener('keydown', (event) => {
-        if (event.ctrlKey || event.metaKey || event.altKey || event.target.closest('input, button, a, select')) return;
+        if (event.key === 'Escape' && !wide.matches) fold(true);
+        if (event.ctrlKey || event.metaKey || event.altKey || event.target.closest('input, button, a, select, summary')) return;
+        const place = state.chapters.findIndex((item) => item.order === order);
         // Persian pages turn from right to left.
-        if (event.key === 'ArrowLeft' && state.following) go(state.following);
-        if (event.key === 'ArrowRight' && state.previous) go(state.previous);
-        if (event.key === ' ' && Player.track() && Player.track().audio) {
+        const next = { ArrowLeft: state.chapters[place + 1], ArrowRight: state.chapters[place - 1] }[event.key];
+        if (next) go(next.order);
+        if (event.key === ' ' && Player.order(state) !== null) {
             event.preventDefault();
             if (Player.audio.paused) Player.start();
             else Player.audio.pause();
         }
-        if (event.key === 'Escape') showList(false);
     }, { signal });
 
     // Sound --------------------------------------------------------------
-    Player.setViewer({ state: () => state, show });
+    Player.setViewer({
+        state,
+        order: () => order,
+        // The next idea started: turn to it, unless the reader has scrolled elsewhere.
+        follow(from, to) { if (from === order) scrollTo(to, true); },
+    });
+    if (isMember) Player.mark(state.book, state.order, true);
     const play = new URLSearchParams(window.location.search).has('play');
-    const track = Player.track();
-    const elsewhere = track && track.url !== state.url && !Player.audio.paused;
-    // Another idea that is playing keeps playing until this one is asked for.
-    if (body.dataset.member === '1' && !(track && track.url === state.url) && (play || !elsewhere)) {
-        Player.load(state, state.second);
+    const playing = Player.order(state);
+    if (playing !== null && !Player.audio.paused && !play) {
+        // This very book is being played: the sound says where we are.
+        Player.mark(state.book, playing);
+    } else if (isMember && playing !== state.order && (play || playing !== null || Player.audio.paused)) {
+        // Another book that is playing keeps playing until this one is asked for.
+        Player.load(state, state.order, state.second);
     }
-    if (play && state.audio && Player.audio.paused) Player.start();
+    if (play && Player.order(state) !== null && Player.audio.paused) Player.start();
+    if (state.order !== state.chapters[0].order) scrollTo(state.order, false);
 }
 
 (function () {

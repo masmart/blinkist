@@ -118,7 +118,9 @@ def test_highlights_belong_to_their_owner(app, member, book):
     assert member.post(url, json={'idea_id': foreign, 'text': 'متن'}).status_code == 400
     assert member.post(url, json={'idea_id': idea, 'text': '  '}).status_code == 400
     assert member.post(url, json=[]).status_code == 400
-    assert 'متن کامل' in member.get('/dashboard/highlight').text
+    assert '۱ هایلایت' in member.get('/dashboard/highlight').text
+    assert 'متن کامل' in member.get('/dashboard/highlight/atomic').text
+    assert member.get('/dashboard/highlight/other').status_code == 404
     remove = f"/book/highlight/{saved.json['id']}/remove"
     assert sign_up(app, 'other@example.com').post(remove, json={}).status_code == 404
     assert member.post(remove, json={}).status_code == 200
@@ -189,3 +191,30 @@ def test_reader_knows_the_audio_of_its_neighbours(app, member, book):
     page = member.get('/book/atomic/reader/1').text
     assert '"audio": "/upload/media/next.mp3"' in page
     assert 'id="player"' in page
+
+
+def test_reader_holds_the_whole_book_and_follows_the_reader(app, member, reader, book):
+    page = member.get('/book/atomic/reader/0').text
+    assert all(f'متن کامل ایده {order}' in page for order in range(3))
+    assert member.post('/book/atomic/progress', json={'order': 2}).status_code == 204
+    for data in ({'order': 9}, {'order': '1'}, {'order': True}, {}, []):
+        assert member.post('/book/atomic/progress', json=data).status_code == 400
+    with app.app_context():
+        entry = library_service.progress(reader, book)
+        assert (entry.last_order, entry.percent) == (2, 67)
+
+
+def test_progress_needs_access(client, book):
+    assert client.post('/book/atomic/progress', json={'order': 1}).status_code == 302
+
+
+def test_the_free_book_has_a_clock(member, book):
+    page = member.get('/dashboard/free').text
+    assert 'data-left="' in page and '/book/atomic' in page
+
+
+def test_seconds_left_ends_at_midnight_in_tehran():
+    from datetime import datetime
+    from services.books import TEHRAN, book_service
+    assert book_service.seconds_left(datetime(2026, 1, 1, 23, 59, 50, tzinfo=TEHRAN)) == 10
+    assert book_service.seconds_left(datetime(2026, 1, 1, tzinfo=TEHRAN)) == 86400

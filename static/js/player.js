@@ -1,5 +1,6 @@
 // The one audio player of the site. It lives outside the page, so it keeps
 // going while Turbo swaps pages; each page only shows controls for it.
+// A track is a whole book: {book, chapters}, as the reader page describes it.
 (function () {
     'use strict';
     if (window.Player) return;
@@ -10,23 +11,23 @@
     const speeds = [1, 1.25, 1.5, 1.75, 2, 0.75];
     const fa = (value) => String(value).replace(/\d/g, (digit) => '۰۱۲۳۴۵۶۷۸۹'[digit]);
     const meta = (name) => (document.querySelector(`meta[name="${name}"]`) || {}).content || '';
-    const wait = (time) => new Promise((resolve) => {
-        // Until some time has passed, or sooner if the connection comes back.
-        setTimeout(resolve, time);
-        window.addEventListener('online', resolve, { once: true });
-    });
 
-    let track = null; // the server's description of the idea being played
+    let track = null;
+    let parts = []; // the chapters that have a recording
+    let index = 0; // the one being played, in ``parts``
     let startAt = 0;
     let savedAt = 0;
-    let turns = 0;
+    let marked = ''; // the last idea the server was told about
     let sleep = null; // a time in milliseconds, or 'idea'
     let root = null; // the controls on the current page
     let viewer = null; // the reader page, when one is open
+    let scrub = null; // where the slider is while it is being dragged
+    const lengths = new Map(); // seconds, by the address of a recording
 
-    const same = (one, other) => Boolean(one && other && one.url === other.url);
+    const same = (one, other) => Boolean(one && other && one.book.page === other.book.page);
     // A saved book plays from this device even when there is a connection.
     const source = (url) => (window.Offline && window.Offline.hasMedia(url) ? url + '?offline=1' : url);
+    const current = () => parts[index];
 
     function say(message) {
         const toast = document.getElementById('toast');
@@ -37,132 +38,172 @@
         say.timer = setTimeout(() => { toast.hidden = true; }, 2500);
     }
 
+    // What the server and this tab remember ---------------------------------
+    function post(url, data) {
+        return fetch(url, {
+            method: 'POST',
+            keepalive: true,
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': meta('csrf-token') },
+            body: JSON.stringify(data),
+        });
+    }
+
     function remember() {
         try {
-            if (track && !track.provisional) {
-                sessionStorage.setItem('player', JSON.stringify({ member: meta('member'), track, second: audio.currentTime || startAt }));
+            if (track) {
+                sessionStorage.setItem('player', JSON.stringify({
+                    member: meta('member'), track, order: current().order, second: startAt || audio.currentTime,
+                }));
             }
         } catch (error) { /* a reload will then start without the player */ }
     }
 
-    function savePosition() {
-        if (!track || track.provisional || !audio.duration || startAt) return;
-        savedAt = audio.currentTime;
-        remember();
-        fetch(track.book.position, {
-            method: 'POST',
-            keepalive: true,
-            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': meta('csrf-token') },
-            body: JSON.stringify({ order: track.order, second: Math.floor(audio.currentTime) }),
-        }).catch(() => { /* the next report will do */ });
+    // ``known`` is set when the page itself has just told the server.
+    function mark(book, order, known) {
+        const key = `${book.page} ${order}`;
+        if (key === marked) return;
+        marked = key;
+        if (!known) post(book.progress, { order }).catch(() => { marked = ''; });
     }
 
+    function savePosition() {
+        if (!track || !audio.duration || startAt) return;
+        savedAt = audio.currentTime;
+        remember();
+        // The server keeps a second for the idea it knows to be the last one.
+        if (marked !== `${track.book.page} ${current().order}`) return;
+        post(track.book.position, { order: current().order, second: Math.floor(audio.currentTime) })
+            .catch(() => { /* the next report will do */ });
+    }
+
+    // Lengths ---------------------------------------------------------------
+    // Nobody stored them, so the browser asks each recording in turn. Until
+    // the answer is there, the size of the text gives a fair guess.
+    let probing = 0;
+    async function measure() {
+        probing += 1;
+        const turn = probing;
+        for (const part of parts) {
+            if (!lengths.has(part.audio)) {
+                await new Promise((resolve) => {
+                    const probe = new Audio();
+                    const done = () => { probe.removeAttribute('src'); probe.load(); resolve(); };
+                    const timer = setTimeout(done, 8000);
+                    probe.preload = 'metadata';
+                    probe.onloadedmetadata = () => {
+                        clearTimeout(timer);
+                        if (Number.isFinite(probe.duration)) lengths.set(part.audio, probe.duration);
+                        done();
+                    };
+                    probe.onerror = () => { clearTimeout(timer); resolve(); };
+                    probe.src = source(part.audio);
+                });
+                if (turn !== probing) return;
+                render();
+            }
+        }
+    }
+    function sizes() {
+        const known = parts.filter((part) => lengths.has(part.audio));
+        const letters = known.reduce((sum, part) => sum + part.size, 0);
+        const rate = letters ? known.reduce((sum, part) => sum + lengths.get(part.audio), 0) / letters : 1 / 14;
+        return parts.map((part) => lengths.get(part.audio) || Math.max(1, part.size * rate));
+    }
+    const total = (list, end = list.length) => list.slice(0, end).reduce((sum, length) => sum + length, 0);
+    const elapsed = (list) => total(list, index) + (startAt || audio.currentTime);
+
+    // Playing ---------------------------------------------------------------
     function start() {
+        if (!track) return undefined;
         // A dropped connection leaves the element broken until it reloads.
         if (audio.error) {
             startAt = audio.currentTime || startAt;
             audio.load();
         }
+        mark(track.book, current().order);
         return audio.play().catch(() => { /* the browser wants a tap first */ });
     }
 
-    function load(state, second) {
-        track = state;
+    function open(place, second) {
+        index = place;
         startAt = second || 0;
         savedAt = startAt;
-        if (state && state.audio) {
-            audio.src = source(state.audio);
-        } else {
-            audio.pause();
-            audio.removeAttribute('src');
-            audio.load();
-        }
+        audio.src = source(current().audio);
         describe();
         render();
     }
 
+    // Start with a book at one of its ideas, or at the next one with sound.
+    function load(state, order, second) {
+        const chapters = state.chapters.filter((item) => item.audio);
+        if (!chapters.length) return false;
+        const fresh = !same(state, track);
+        track = { book: state.book, chapters: state.chapters };
+        parts = chapters;
+        const place = Math.max(0, parts.findIndex((item) => item.order >= order));
+        open(place, parts[place].order === order ? second : 0);
+        if (fresh) measure();
+        return true;
+    }
+
     function close() {
         savePosition();
-        turns += 1;
+        probing += 1;
         sleep = null;
-        load(null);
+        track = null;
+        parts = [];
+        index = 0;
+        startAt = 0;
+        audio.pause();
+        audio.removeAttribute('src');
+        audio.load();
+        describe();
+        render();
         try { sessionStorage.removeItem('player'); } catch (error) { /* nothing was kept */ }
     }
 
-    const jump = (seconds) => { audio.currentTime = Math.max(0, Math.min(audio.duration || 0, seconds)); };
-
-    // Moving through a book ------------------------------------------------
-    const read = (page) => JSON.parse(page.getElementById('state').textContent);
-
-    async function fetchPage(url) {
-        const response = await fetch(url, { cache: 'no-store' });
-        const page = new DOMParser().parseFromString(await response.text(), 'text/html');
-        // Signed out, or the subscription ended: this is some other page.
-        return response.ok && page.getElementById('state') ? page : null;
-    }
-
-    // ``item`` is {url, order, audio}; a neighbour's audio address is known, so
-    // its sound starts at once, even on a locked phone, while the text follows.
-    async function advance(item, play) {
-        turns += 1;
-        const turn = turns;
+    function go(place, second, play) {
+        if (!parts[place]) return;
         const playing = play || !audio.paused;
-        const reader = viewer && same(viewer.state(), track) ? viewer : null;
+        const left = current().order;
         savePosition();
-        if (playing) {
-            if (item.audio) {
-                load({ ...track, ...item, title: track.book.title, provisional: true }, 0);
-                start();
-            } else {
-                audio.pause();
-            }
-        }
-        let page;
-        for (let attempt = 0; page === undefined; attempt += 1) {
-            try {
-                page = await fetchPage(item.url);
-            } catch (error) {
-                if (turn !== turns) return;
-                // With sound already moving on, keep it and try the text again.
-                if (!playing || !item.audio) {
-                    say('صفحه باز نشد. اتصال اینترنت را بررسی کنید.');
-                    return;
-                }
-                if (attempt === 0) say('اتصال قطع است؛ متن بعدی کمی دیرتر می‌آید.');
-                await wait(Math.min(15000, 3000 * (attempt + 1)));
-            }
-            if (turn !== turns) return;
-        }
-        if (page === null) { window.location.href = item.url; return; }
-        const state = read(page);
-        if (track.order !== state.order) {
-            load(state, state.second);
-            if (playing && state.audio) start();
-        } else {
-            track = state;
-            if (playing && audio.error) start();
-            describe();
-            render();
-        }
+        open(place, second);
+        if (playing) start();
+        else mark(track.book, current().order);
         remember();
-        if (reader && reader === viewer) reader.show(page, item.url, playing);
+        if (viewer && same(viewer.state, track)) viewer.follow(left, current().order);
     }
 
-    // Lock screen ----------------------------------------------------------
+    // Jump to a moment of the whole book.
+    function seek(second) {
+        const list = sizes();
+        let place = 0;
+        let rest = Math.max(0, second);
+        while (place < parts.length - 1 && rest >= list[place]) { rest -= list[place]; place += 1; }
+        rest = Math.min(rest, Math.max(0, list[place] - 1));
+        if (place !== index) go(place, rest);
+        else if (audio.duration) audio.currentTime = Math.min(rest, audio.duration);
+        else startAt = rest;
+        render();
+    }
+    function step(way) {
+        // Like every player: first back to the start of this one.
+        if (way < 0 && (audio.currentTime > 5 || !index)) audio.currentTime = 0;
+        else go(index + way);
+    }
+
+    // Lock screen -----------------------------------------------------------
     function control(action, handler) {
         try { session.setActionHandler(action, handler); } catch (error) { /* not offered by this browser */ }
     }
     function describe() {
         if (!session || typeof MediaMetadata === 'undefined') return;
-        session.metadata = track && track.audio ? new MediaMetadata({
-            title: track.title, artist: track.book.author, album: track.book.title,
+        session.metadata = track ? new MediaMetadata({
+            title: current().title, artist: track.book.author, album: track.book.title,
             artwork: [{ src: new URL(track.book.cover, window.location.href).href }],
         }) : null;
-        control('previoustrack', track && (() => {
-            if (audio.currentTime > 5 || !track.previous) jump(0);
-            else advance(track.previous);
-        }));
-        control('nexttrack', track && track.following && (() => { advance(track.following); }));
+        control('previoustrack', track && (() => step(-1)));
+        control('nexttrack', track && parts[index + 1] ? () => step(1) : null);
     }
     function report() {
         if (!session) return;
@@ -176,15 +217,18 @@
     if (session) {
         control('play', start);
         control('pause', () => audio.pause());
-        control('seekto', (details) => jump(details.seekTime));
+        control('seekto', (details) => { audio.currentTime = details.seekTime; });
     }
 
-    // Controls -------------------------------------------------------------
+    // Controls --------------------------------------------------------------
     const clock = (seconds) => {
-        const whole = Math.floor(seconds || 0);
-        return fa(Math.floor(whole / 60) + ':' + String(whole % 60).padStart(2, '0'));
+        const whole = Math.max(0, Math.floor(seconds || 0));
+        const pair = (value) => String(value).padStart(2, '0');
+        const hours = Math.floor(whole / 3600);
+        return fa((hours ? hours + ':' : '') + pair(Math.floor(whole / 60) % 60) + ':' + pair(whole % 60));
     };
     const part = (name) => root.querySelector(`[data-part="${name}"]`);
+    const label = (item) => (item.order ? 'ایدهٔ ' + fa(item.order) : 'پیش‌گفتار');
 
     function setSpeed(value) {
         audio.defaultPlaybackRate = value;
@@ -195,21 +239,54 @@
 
     function render() {
         if (!root) return;
-        const here = viewer && viewer.state();
-        const attached = same(here, track);
-        root.hidden = !(track && track.audio);
-        document.body.classList.toggle('has-player', !root.hidden);
-        if (root.hidden) return;
-        part('play').textContent = audio.paused ? '▶' : '❚❚';
+        const here = viewer && viewer.state;
+        root.hidden = !track;
+        document.body.classList.toggle('has-player', Boolean(track));
+        if (!track) return;
+        const list = sizes();
+        const whole = total(list);
+        const now = scrub === null ? elapsed(list) : scrub;
+
+        root.classList.toggle('is-playing', !audio.paused);
+        root.classList.toggle('is-mute', audio.muted || !audio.volume);
         part('play').setAttribute('aria-label', audio.paused ? 'پخش' : 'توقف');
-        part('now').textContent = clock(audio.currentTime);
-        part('total').textContent = clock(audio.duration);
-        part('seek').value = audio.duration ? audio.currentTime * 100 / audio.duration : 0;
+        part('now').textContent = clock(now);
+        part('left').textContent = '−' + clock(whole - now);
+
+        const bar = part('parts');
+        if (bar.childElementCount !== parts.length) {
+            bar.replaceChildren(...parts.map(() => {
+                const box = document.createElement('span');
+                box.append(document.createElement('i'));
+                return box;
+            }));
+        }
+        let before = 0;
+        list.forEach((length, place) => {
+            const box = bar.children[place];
+            box.style.flexGrow = length;
+            box.firstChild.style.width = Math.min(100, Math.max(0, (now - before) * 100 / length)) + '%';
+            before += length;
+        });
+        const slider = part('seek');
+        slider.max = Math.ceil(whole);
+        if (scrub === null) slider.value = now;
+        slider.setAttribute('aria-valuetext', `${label(current())}، ${clock(now)} از ${clock(whole)}`);
+
+        const { book } = track;
+        part('title').href = current().url;
+        part('title').querySelector('strong').textContent = book.title;
+        part('title').querySelector('span span').textContent = book.author;
+        if (part('cover').getAttribute('src') !== book.cover && !part('cover').dataset.tried) {
+            part('cover').src = book.cover;
+            part('cover').dataset.tried = '1';
+        }
+        part('saved').setAttribute('aria-pressed', String(book.saved));
+        part('here').hidden = !here || same(here, track) || !here.chapters.some((item) => item.audio);
         part('speed').textContent = fa(audio.defaultPlaybackRate).replace('.', '٫') + '×';
-        part('title').hidden = attached;
-        part('title').href = track.url;
-        part('title').textContent = `${track.title} · ${track.book.title}`;
-        part('here').hidden = attached || !here || !here.audio;
+        root.querySelector('[data-step="1"]').disabled = !parts[index + 1];
+        part('mute').setAttribute('aria-pressed', String(audio.muted));
+        part('volume').value = audio.muted ? 0 : audio.volume;
         if (document.activeElement !== part('sleep')) {
             const left = typeof sleep === 'number' ? Math.max(1, Math.ceil((sleep - Date.now()) / 60000)) : 0;
             part('sleep').value = sleep === 'idea' ? 'idea' : '';
@@ -217,17 +294,73 @@
         }
     }
 
+    // The little window above the time line: which idea is under the pointer.
+    function point(event) {
+        const box = part('line').getBoundingClientRect();
+        const list = sizes();
+        let rest = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width)) * total(list);
+        let place = 0;
+        while (place < list.length - 1 && rest >= list[place]) { rest -= list[place]; place += 1; }
+        [...part('parts').children].forEach((item, order) => item.classList.toggle('is-near', order === place));
+        const tip = part('tip');
+        const [name, title, length] = tip.children;
+        name.textContent = label(parts[place]);
+        title.textContent = parts[place].title;
+        length.textContent = lengths.has(parts[place].audio) ? clock(list[place]) : '';
+        length.hidden = !length.textContent;
+        tip.hidden = false;
+        const target = part('parts').children[place].getBoundingClientRect();
+        const middle = target.left + target.width / 2;
+        const half = tip.offsetWidth / 2;
+        const safe = Math.min(window.innerWidth - half - 8, Math.max(half + 8, middle));
+        tip.style.left = safe - box.left + 'px';
+        tip.style.setProperty('--nudge', middle - safe + 'px');
+    }
+    function unpoint() {
+        part('tip').hidden = true;
+        part('parts').querySelectorAll('.is-near').forEach((item) => item.classList.remove('is-near'));
+    }
+
+    async function toggleSaved() {
+        const { book } = track;
+        try {
+            const response = await post(book.bookmark, {});
+            if (!response.ok) throw new Error(String(response.status));
+            book.saved = (await response.json()).bookmark;
+            remember();
+            render();
+            say(book.saved ? 'در کتابخانه ذخیره شد' : 'از کتابخانه برداشته شد');
+        } catch (error) {
+            say('ذخیره نشد. دوباره تلاش کنید.');
+        }
+    }
+
     function bind(element) {
         root = element;
+        scrub = null;
         if (!root) return;
         part('play').addEventListener('click', () => (audio.paused ? start() : audio.pause()));
-        part('seek').addEventListener('input', (event) => jump(event.target.value * (audio.duration || 0) / 100));
+        part('seek').addEventListener('input', (event) => { scrub = Number(event.target.value); render(); });
+        part('seek').addEventListener('change', (event) => { scrub = null; seek(Number(event.target.value)); });
+        part('line').addEventListener('pointermove', point);
+        part('line').addEventListener('pointerleave', unpoint);
+        part('line').addEventListener('pointerup', (event) => { if (event.pointerType !== 'mouse') unpoint(); });
+        part('line').addEventListener('pointercancel', unpoint);
+        part('saved').addEventListener('click', toggleSaved);
         part('speed').addEventListener('click', () => setSpeed(speeds[(speeds.indexOf(audio.defaultPlaybackRate) + 1) % speeds.length]));
+        part('mute').addEventListener('click', () => {
+            audio.muted = !audio.muted && audio.volume > 0;
+            if (!audio.volume) audio.volume = 1;
+        });
+        part('volume').addEventListener('input', (event) => {
+            audio.muted = false;
+            audio.volume = Number(event.target.value);
+        });
         part('close').addEventListener('click', close);
         part('here').addEventListener('click', () => {
             savePosition();
-            turns += 1;
-            load(viewer.state(), viewer.state().second);
+            const { state } = viewer;
+            load(state, viewer.order(), viewer.order() === state.order ? state.second : 0);
             start();
         });
         part('sleep').addEventListener('change', (event) => {
@@ -237,19 +370,21 @@
             render();
         });
         root.querySelectorAll('[data-skip]').forEach((button) => button.addEventListener('click', () => {
-            jump(audio.currentTime + Number(button.dataset.skip));
+            seek(elapsed(sizes()) + Number(button.dataset.skip));
         }));
+        root.querySelectorAll('[data-step]').forEach((button) => button.addEventListener('click', () => step(Number(button.dataset.step))));
         render();
     }
 
     audio.addEventListener('loadedmetadata', () => {
+        if (current() && Number.isFinite(audio.duration)) lengths.set(current().audio, audio.duration);
         // Someone who stopped at the very end hears the idea again.
-        if (startAt && startAt < audio.duration - 5) audio.currentTime = startAt;
+        if (startAt && startAt < audio.duration - 1) audio.currentTime = startAt;
         startAt = 0;
         render();
         report();
     });
-    ['play', 'pause', 'emptied', 'timeupdate'].forEach((name) => audio.addEventListener(name, render));
+    ['play', 'pause', 'emptied', 'timeupdate', 'volumechange'].forEach((name) => audio.addEventListener(name, render));
     ['play', 'pause', 'seeked', 'ratechange'].forEach((name) => audio.addEventListener(name, report));
     ['pause', 'seeked'].forEach((name) => audio.addEventListener(name, savePosition));
     audio.addEventListener('timeupdate', () => {
@@ -260,14 +395,13 @@
         }
         if (audio.currentTime - savedAt >= 10) savePosition();
     });
-    audio.addEventListener('error', () => { if (track && track.audio) say('صوت بارگذاری نشد.'); });
+    audio.addEventListener('error', () => { if (track) say('صوت بارگذاری نشد.'); });
     audio.addEventListener('ended', () => {
         if (sleep === 'idea') {
             sleep = null;
             render();
-        // While the text is still on its way, the neighbours are not known.
-        } else if (track && !track.provisional && track.following) {
-            advance(track.following, true);
+        } else if (track) {
+            go(index + 1, 0, true);
         }
     });
     window.addEventListener('pagehide', savePosition);
@@ -283,16 +417,22 @@
     setSpeed(speeds.includes(speed) ? speed : 1);
 
     window.Player = {
-        audio, advance, fetchPage, read, load, start, close, say, bind, render,
-        track: () => track,
-        attached: () => Boolean(viewer) && same(viewer.state(), track),
+        audio, load, start, close, say, bind, render, mark,
+        // The idea of this book that is loaded now, if the book is.
+        order: (state) => (same(state, track) ? current().order : null),
+        play(order) {
+            const place = parts.findIndex((item) => item.order === order);
+            if (place >= 0 && place !== index) go(place);
+        },
         setViewer: (reader) => { viewer = reader; },
         restore() {
             // After a full page load the player comes back paused where it was.
             if (track) return;
             try {
                 const kept = JSON.parse(sessionStorage.getItem('player'));
-                if (kept && kept.member && kept.member === meta('member')) load(kept.track, kept.second);
+                if (kept && kept.member && kept.member === meta('member') && kept.track.chapters) {
+                    load(kept.track, kept.order, kept.second);
+                }
             } catch (error) { /* start without it */ }
         },
     };

@@ -1,51 +1,84 @@
 {% extends 'base/dashboard/base.html' %}
+{% from 'components/icon.html' import icon %}
 
 {% block title %}کتابچ - تنظیمات{% endblock %}
 
+{% macro action(name) %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="{{ name }}">{% endmacro %}
+
 {% block content %}
-<section class="w-full max-w-[40rem] mx-auto pt-6 m:pt-16 px-4 m:px-12 pb-16">
-    {% with heading='تنظیمات', subheading=current_user.email %}{% include 'components/navigations/page_header.html' %}{% endwith %}
+<section class="member-page settings">
+    {% include 'components/settings_tabs.html' %}
+    {% if tab == 'account' %}
     {% if subscription_required or until or orders %}
-    <section class="mb-10 rounded bg-pale-mint-grey p-4">
-        <h2 class="font-bold text-midnight mb-2">اشتراک</h2>
-        <p class="text-dark-grey">{% if until %}تا {{ until|jalali }} فعال است.{% else %}اشتراک فعالی ندارید.{% endif %}</p>
-        {% if subscription_required %}<a class="inline-block mt-2 text-blue font-bold" href="{{ url_for('subscription_bp.plans_view') }}">{{ 'تمدید' if until else 'دیدن طرح‌ها' }}</a>{% endif %}
+    <section>
+        <h2>اشتراک شما</h2>
+        <div class="plan"><strong>{{ 'اشتراک کامل' if until else 'رایگان' }}</strong>{% if until %}تا {{ until|jalali }} فعال است.{% else %}اشتراک فعالی ندارید؛ هر روز یک کتاب برای شما باز است.{% endif %}</div>
+        {% if subscription_required %}<a class="small-button is-green" href="{{ url_for('subscription_bp.plans_view') }}">{{ 'تمدید' if until else 'دیدن طرح‌ها' }}</a>{% endif %}
         {% if orders %}
-        <details class="mt-4"><summary class="cursor-pointer text-midnight">پرداخت‌ها</summary>
-            <ul class="mt-2 divide-y divide-gray-200 text-sm">
+        <details class="mt-6"><summary class="cursor-pointer text-blue">پرداخت‌ها</summary>
+            <ul class="mt-2 divide-y divide-lightest-grey text-sm">
                 {% for order in orders %}<li><a class="flex flex-wrap justify-between gap-2 py-2" href="{{ url_for('subscription_bp.result_view', token=order.token) }}"><span>{{ order.plan_name }} · {{ order.created_at|jalali }}</span><span>{{ order.amount|toman }} · {{ {'paid': 'پرداخت‌شده', 'pending': 'در انتظار', 'failed': 'ناموفق'}[order.status] }}</span></a></li>{% endfor %}
             </ul>
         </details>
         {% endif %}
     </section>
     {% endif %}
-    <form method="post" class="space-y-4 mb-10">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="name">
-        <h2 class="font-bold text-midnight">نام</h2>
-        <input name="full_name" aria-label="نام" maxlength="255" value="{{ current_user.full_name or '' }}" class="w-full h-12 rounded border-2 border-light-grey px-3 focus:border-green focus:ring-0">
-        <button class="rounded bg-midnight text-white px-6 py-3 font-medium">ذخیرهٔ نام</button>
-    </form>
-    <form method="post" class="space-y-4 mb-10">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="password">
-        <h2 class="font-bold text-midnight">تغییر رمز عبور</h2>
-        <label class="block"><span class="block mb-1 text-sm text-dark-grey">رمز فعلی</span><input name="current_password" type="password" autocomplete="current-password" required dir="ltr"  class="w-full h-12 rounded border-2 border-light-grey px-3 focus:border-green focus:ring-0"></label>
-        <label class="block"><span class="block mb-1 text-sm text-dark-grey">رمز تازه (حداقل ۸ نویسه)</span><input name="new_password" type="password" autocomplete="new-password" required dir="ltr" minlength="8" maxlength="128" class="w-full h-12 rounded border-2 border-light-grey px-3 focus:border-green focus:ring-0"></label>
-        <button class="rounded bg-midnight text-white px-6 py-3 font-medium">تغییر رمز</button>
-    </form>
-    <section class="mb-10">
-        <h2 class="font-bold text-midnight mb-2">نصب روی گوشی</h2>
-        <p class="text-dark-grey mb-4 leading-7">در اندروید دکمهٔ نصب یا گزینهٔ «Install app» در منوی مرورگر را بزنید. در آیفون، سایت را در Safari باز کنید و از منوی اشتراک‌گذاری «Add to Home Screen» را انتخاب کنید.</p>
-        <button type="button" hidden data-install class="rounded bg-midnight text-white px-6 py-3 font-medium">نصب کتابچ</button>
+    <section>
+        <h2>ورود به حساب</h2>
+        <div class="setting"><p><strong>ایمیل</strong><span dir="ltr">{{ current_user.email }}</span></p></div>
+        <details class="setting">
+            <summary><p><strong>نام</strong>{{ current_user.full_name or 'هنوز نوشته نشده' }}</p><span class="small-button">تغییر</span></summary>
+            <form method="post">
+                {{ action('name') }}
+                <label>نام<input name="full_name" maxlength="255" autocomplete="name" value="{{ current_user.full_name or '' }}"></label>
+                <button class="small-button is-green">ذخیرهٔ نام</button>
+            </form>
+        </details>
+        <details class="setting">
+            <summary><p><strong>رمز عبور</strong><span dir="ltr">••••••••</span></p><span class="small-button">تغییر</span></summary>
+            <form method="post">
+                {{ action('password') }}
+                <label>رمز فعلی<input name="current_password" type="password" autocomplete="current-password" required dir="ltr"></label>
+                <label>رمز تازه (حداقل ۸ نویسه)<input name="new_password" type="password" autocomplete="new-password" required dir="ltr" minlength="8" maxlength="128"></label>
+                <button class="small-button is-green">تغییر رمز</button>
+            </form>
+        </details>
+        <form method="post" class="mt-6">
+            {{ action('sessions') }}
+            <p><strong>خروج از همهٔ دستگاه‌ها</strong>همهٔ گوشی‌ها و مرورگرهای دیگری که با این حساب وارد شده‌اند خارج می‌شوند. این مرورگر وارد می‌ماند.</p>
+            <button class="small-button">خروج از دستگاه‌های دیگر</button>
+        </form>
     </section>
-    <section class="mb-10">
-        <h2 class="font-bold text-midnight mb-2">کتاب‌های آفلاین</h2>
-        <p class="text-dark-grey"><a class="text-blue" href="{{ url_for('site_bp.offline_view') }}" data-turbo="false">کتاب‌های ذخیره‌شده روی این دستگاه</a></p>
+    <section>
+        <h2>کمک</h2>
+        <p>صوت یا متن باز نمی‌شود، یا پیشنهادی دارید؟ برایمان بنویسید.</p>
+        <a class="small-button" href="{{ url_for('site_bp.contact_view') }}">پیام به پشتیبانی</a>
     </section>
-    <form method="post">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="sessions">
-        <h2 class="font-bold text-midnight mb-2">دستگاه‌ها</h2>
-        <p class="text-dark-grey mb-4">از همهٔ دستگاه‌های دیگری که با این حساب وارد شده‌اند خارج می‌شوید.</p>
-        <button class="rounded border-2 border-midnight text-midnight px-6 py-2 font-medium">خروج از دستگاه‌های دیگر</button>
-    </form>
+    {% if not current_user.is_admin %}
+    <section>
+        <h2 class="text-raspberry">بخش حساس</h2>
+        <p>این کار برگشت ندارد.</p>
+        <details class="danger">
+            <summary><p><strong>حذف حساب</strong>کتابخانه، قفسه‌ها، هایلایت‌ها و پیشرفت شما پاک می‌شود. سابقهٔ پرداخت بدون نام و ایمیل می‌ماند.</p><span class="small-button is-red">حذف حساب</span></summary>
+            <form method="post" data-confirm="حساب و همهٔ داده‌های آن برای همیشه پاک شود؟">
+                {{ action('close') }}
+                <label>برای تأیید، رمز عبورتان را بنویسید<input name="current_password" type="password" autocomplete="current-password" required dir="ltr"></label>
+                <button class="small-button is-red">حساب مرا حذف کن</button>
+            </form>
+        </details>
+    </section>
+    {% endif %}
+    {% else %}
+    <section>
+        <h2>نصب روی گوشی</h2>
+        <p>در اندروید دکمهٔ نصب یا گزینهٔ «Install app» در منوی مرورگر را بزنید. در آیفون، سایت را در Safari باز کنید و از منوی اشتراک‌گذاری «Add to Home Screen» را انتخاب کنید.</p>
+        <button type="button" hidden data-install class="small-button is-green">نصب کتابچ</button>
+    </section>
+    <section>
+        <h2>کتاب‌های آفلاین</h2>
+        <p>کتاب‌هایی که با دکمهٔ «ذخیره برای آفلاین» نگه داشته‌اید، بدون اینترنت هم باز می‌شوند.</p>
+        <a class="small-button" href="{{ url_for('site_bp.offline_view') }}" data-turbo="false">کتاب‌های ذخیره‌شده روی این دستگاه</a>
+    </section>
+    {% endif %}
 </section>
 {% endblock %}

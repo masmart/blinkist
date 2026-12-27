@@ -51,6 +51,7 @@ def register_blueprints(app):
     from routes.collection_bp import collection_bp
     from routes.category_bp import category_bp
     from routes.topic_bp import topic_bp
+    from routes.shelf_bp import shelf_bp
     from routes.start_bp import start_bp
     from routes.user_bp import user_bp
     from routes.dashboard_bp import dashboard_bp
@@ -71,6 +72,7 @@ def register_blueprints(app):
         (user_bp, '/user'),
         (start_bp, '/start'),
         (dashboard_bp, '/dashboard'),
+        (shelf_bp, '/shelves'),
         (api_bp, '/api'),
         (app_bp, '/api/v1'),
         (upload_bp, '/upload'),

@@ -1,0 +1,23 @@
+{# A book with a menu. ``view``: bookmark, finished or shelf (then ``shelf`` is set). #}
+{% from 'components/icon.html' import icon %}
+<div class="menu-card flex-shrink-0 snap-start">
+    {% include 'components/items/horizontal_book_item.html' %}
+    <details class="more" data-more>
+        <summary aria-label="کارهای بیشتر برای {{ item.title }}">{{ icon('more') }}</summary>
+        <div>
+            <a href="{{ url_for('shelf_bp.pick_view', book_slug=item.slug, next=request.path) }}">{{ icon('shelf') }}قفسه‌ها</a>
+            {% if view == 'shelf' %}
+            <form data-turbo="true" method="post" action="{{ url_for('shelf_bp.show_view', shelf_id=shelf.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="remove"><input type="hidden" name="book" value="{{ item.slug }}">
+                <button>{{ icon('close') }}حذف از این قفسه</button>
+            </form>
+            {% else %}
+            <form data-turbo="true" method="post" action="{{ url_for('book_bp.bookmark_view' if view == 'bookmark' else 'book_bp.forget_view', book_slug=item.slug) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ request.path }}">
+                <button>{{ icon('close') }}حذف از کتابخانه</button>
+            </form>
+            {% endif %}
+        </div>
+    </details>
+</div>

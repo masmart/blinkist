@@ -1,0 +1,30 @@
+{% extends 'base/dashboard/base.html' %}
+{% from 'components/icon.html' import heading, icon %}
+
+{% block title %}{{ shelf.name }} - کتابچ{% endblock %}
+
+{% macro start(name) %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="{{ name }}">{% endmacro %}
+
+{% block content %}
+<section class="member-page">
+    {% with referer='قفسه‌ها', page_title=shelf.name, root_dir=url_for('shelf_bp.index_view') %}{% include 'components/navigations/breadcrumb.html' %}{% endwith %}
+    {{ heading('shelf', shelf.name, books|length|fa ~ ' عنوان') }}
+    <div class="shelf-tools">
+        {% if shelf.token %}
+        <label>لینک قفسه<input readonly dir="ltr" data-link value="{{ url_for('shelf_bp.shared_view', token=shelf.token, _external=True) }}"></label>
+        <button type="button" class="small-button is-green" data-copy-link>کپی لینک</button>
+        {% endif %}
+        <form method="post" data-turbo="true">{{ start('unshare' if shelf.token else 'share') }}<button class="small-button {{ '' if shelf.token else 'is-green' }}">{{ 'بستن لینک' if shelf.token else 'گرفتن لینک' }}</button></form>
+        <details>
+            <summary class="small-button">تغییر نام</summary>
+            <form method="post" data-turbo="true">{{ start('rename') }}<input name="name" required maxlength="80" aria-label="نام قفسه" value="{{ shelf.name }}"><button class="small-button is-green">ذخیره</button></form>
+        </details>
+        <form method="post" data-turbo="true" data-confirm="این قفسه حذف شود؟ کتاب‌ها در کتابخانه می‌مانند.">{{ start('delete') }}<button class="small-button text-raspberry">حذف قفسه</button></form>
+    </div>
+    {% if books %}
+    <div class="card-grid">{% with view='shelf' %}{% for item in books %}{% include 'components/items/menu_book_item.html' %}{% endfor %}{% endwith %}</div>
+    {% else %}
+    <div class="empty">این قفسه خالی است. از <a class="text-blue font-bold" href="{{ url_for('dashboard_bp.explore_view') }}">کاوش</a> کتابی باز کنید و دکمهٔ «قفسه‌ها» را بزنید.</div>
+    {% endif %}
+</section>
+{% endblock %}

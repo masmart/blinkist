@@ -85,6 +85,7 @@
                     {{ 'در کتابخانه ذخیره شده' if bookmark else 'افزودن به کتابخانه' }}
                   </button>
                 </form>
+                <a href="{{ url_for('shelf_bp.pick_view', book_slug=book.slug, next=request.path) }}" class="font-bold text-blue hover:text-blue-1">قفسه‌ها</a>
                 {% if ideas and can_read %}<button type="button" hidden data-offline-book="{{ url_for('book_bp.offline_view', book_slug=book.slug) }}" class="font-bold text-blue hover:text-blue-1">ذخیره برای آفلاین</button>{% endif %}
               </div>
               {% if progress %}

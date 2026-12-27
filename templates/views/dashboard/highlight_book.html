@@ -1,0 +1,29 @@
+{% extends 'base/dashboard/base.html' %}
+
+{% block title %}هایلایت‌های {{ book.title }} - کتابچ{% endblock %}
+
+{% block content %}
+<section class="member-page">
+    {% with referer='هایلایت‌ها', page_title=book.title, root_dir=url_for('dashboard_bp.highlight_view') %}{% include 'components/navigations/breadcrumb.html' %}{% endwith %}
+    <a href="{{ url_for('book_bp.book_view', book_slug=book.slug) }}" class="flex items-center gap-4 mb-8">
+        <img src="{{ book.cover_image|cover }}" alt="" class="w-24 h-24 rounded object-contain">
+        <span><strong class="block text-h3">{{ book.title }}</strong><span class="text-mid-grey">{{ book.author_name }}</span></span>
+    </a>
+    <ul class="space-y-3 max-w-[45rem]">
+        {% for highlight in highlights %}
+        <li class="bg-background-yellow rounded-2xl p-5">
+            <p class="leading-8" data-copy-source>{{ highlight.text }}</p>
+            <div class="flex flex-wrap items-center gap-4 mt-3 text-caption">
+                <a class="text-blue" href="{{ url_for('book_bp.reader_view', book_slug=book.slug, idea=highlight.idea.order) }}">{{ highlight.idea.title }}</a>
+                <button type="button" data-copy>کپی</button>
+                <form data-turbo="true" method="post" action="{{ url_for('book_bp.highlight_remove', highlight_id=highlight.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="next" value="{{ url_for('dashboard_bp.highlight_view') if highlights|length == 1 else request.path }}">
+                    <button type="submit" class="text-raspberry">حذف</button>
+                </form>
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+</section>
+{% endblock %}

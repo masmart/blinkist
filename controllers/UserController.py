@@ -7,6 +7,7 @@ from wtforms import EmailField, PasswordField
 from wtforms.validators import InputRequired, Length, Regexp
 from werkzeug.security import check_password_hash
 
+from services.accounts import close_account
 from services.auth import MIN_PASSWORD_LENGTH, AuthService
 from services.limits import allow, forgive
 from services.mail import mail_enabled, site_url, try_mail
@@ -192,10 +193,23 @@ def settings_view():
             auth_service.end_all_sessions(user)
             login_user(user, remember=True)
             flash('از همهٔ دستگاه‌های دیگر خارج شدید.', 'success')
+        elif action == 'close':
+            if not allow(('login-account', user.email)):
+                flash('تلاش‌ها زیاد شد. کمی بعد دوباره امتحان کنید.', 'error')
+            elif not check_password_hash(user.password, request.form.get('current_password', '')):
+                flash('رمز عبور درست نیست؛ حساب حذف نشد.', 'error')
+            elif user.is_admin:
+                flash('حساب مدیر از این صفحه حذف نمی‌شود.', 'error')
+            else:
+                close_account(user)
+                logout_user()
+                flash('حساب شما حذف شد.', 'success')
+                return redirect(url_for('user_bp.login_view'))
         else:
             abort(400)
         return redirect(url_for('user_bp.settings_view'))
     return render_template(
-        'views/user/settings.html', until=subscription_service.access_until(current_user.id),
+        'views/user/settings.html', tab='device' if request.args.get('tab') == 'device' else 'account',
+        until=subscription_service.access_until(current_user.id),
         orders=subscription_service.orders_of(current_user.id),
     )

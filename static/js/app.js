@@ -117,6 +117,32 @@
             }
         }));
 
+        document.querySelectorAll('[data-copy-link]').forEach((button) => button.addEventListener('click', () => {
+            copy(document.querySelector('[data-link]').value, button);
+        }));
+
+        // One book menu at a time; a click elsewhere closes it.
+        const menus = [...document.querySelectorAll('[data-more]')];
+        if (menus.length) {
+            const close = (inside) => menus.forEach((menu) => { if (menu !== inside) menu.open = false; });
+            document.body.addEventListener('click', (event) => close(event.target.closest('[data-more]')));
+            document.body.addEventListener('keydown', (event) => { if (event.key === 'Escape') close(); });
+        }
+
+        // The clock of the day's free book. The server says how much is left.
+        const clock = document.querySelector('[data-left]');
+        if (clock) {
+            const end = Date.now() + Number(clock.dataset.left) * 1000;
+            const digits = new Intl.NumberFormat('fa', { minimumIntegerDigits: 2 });
+            const timer = setInterval(() => {
+                const left = Math.max(0, Math.round((end - Date.now()) / 1000));
+                if (!clock.isConnected || !left) clearInterval(timer);
+                if (!clock.isConnected) return;
+                clock.textContent = [left / 3600, left / 60 % 60, left % 60].map((part) => digits.format(Math.floor(part))).join(':');
+                if (!left) window.location.reload();
+            }, 1000);
+        }
+
         // Admin helpers.
         document.querySelectorAll('[data-confirm]').forEach((form) => form.addEventListener('submit', (event) => {
             if (!window.confirm(form.dataset.confirm)) event.preventDefault();

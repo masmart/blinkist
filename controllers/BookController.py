@@ -20,6 +20,10 @@ def _book_or_404(slug):
     return book
 
 
+def _percent(position, ideas):
+    return round(position * 100 / len(ideas))
+
+
 def book_view(book_slug):
     book = _book_or_404(book_slug)
     category_id = book.primary_category.id if book.primary_category else None
@@ -66,48 +70,39 @@ def reader_view(book_slug, idea):
     position = next((index for index, item in enumerate(ideas) if item.order == idea), None)
     if position is None:
         abort(404)
-    current = ideas[position]
-    highlights, second = [], 0
+    highlights, files, second = [], {}, 0
     if not guest:
         # The last page counts as read only when the reader finishes the book.
         if 'X-Offline-Copy' not in request.headers:
             # Saving a book for later is not reading it.
-            entry = library_service.record(
-                current_user.id, book.id, current.order, round(position * 100 / len(ideas))
-            )
-            second = entry.audio_second
-        highlights = library_service.idea_highlights(current_user.id, current.id)
-    previous = ideas[position - 1] if position else None
-    following = ideas[position + 1] if position + 1 < len(ideas) else None
+            second = library_service.record(current_user.id, book.id, idea, _percent(position, ideas)).audio_second
+        highlights = library_service.book_highlights(current_user.id, book.id)
+        files = book_service.audio_files(book.id)
 
-    def sound(item):
-        audio = None if guest or item is None else book_service.audio_for(item.id)
-        return media_url(audio.file) if audio else None
-
-    def neighbour(item):
-        return item and {
-            'url': url_for('book_bp.reader_view', book_slug=book.slug, idea=item.order),
-            'order': item.order, 'audio': sound(item),
-        }
+    def address(endpoint, **values):
+        return url_for(f'book_bp.{endpoint}', book_slug=book.slug, **values)
 
     return render_template(
         'views/book/reader.html',
         book=book,
         ideas=ideas,
-        idea=current,
-        position=position,
-        previous=previous,
-        following=following,
+        current=ideas[position],
         state={
-            'url': url_for('book_bp.reader_view', book_slug=book.slug, idea=current.order),
+            'order': idea,
+            'second': second,
             'book': {
                 'title': book.title, 'author': book.author_name, 'cover': cover_url(book.cover_image),
-                'position': url_for('book_bp.position_view', book_slug=book.slug),
+                'page': address('book_view'), 'position': address('position_view'),
+                'progress': address('progress_view'), 'bookmark': address('bookmark_view'),
+                'saved': not guest and bookmark_service.is_bookmarked(current_user.id, book.id),
             },
-            'idea': current.id, 'order': current.order, 'title': current.title,
-            'audio': sound(current), 'second': second,
-            'previous': neighbour(previous), 'following': neighbour(following),
-            'highlights': [{'id': item.id, 'text': item.text} for item in highlights],
+            # The size of the text stands in for a length that is not known yet.
+            'chapters': [{
+                'id': item.id, 'order': item.order, 'title': item.title, 'size': len(item.text),
+                'url': address('reader_view', idea=item.order),
+                'audio': media_url(files[item.id]) if item.id in files else None,
+            } for item in ideas],
+            'highlights': [{'id': item.id, 'idea': item.idea_id, 'text': item.text} for item in highlights],
         },
     )
 
@@ -174,6 +169,22 @@ def finish_view(book_slug):
 
 
 @login_required
+def progress_view(book_slug):
+    """Remember the idea on screen, or the one being played."""
+    book = _book_or_404(book_slug)
+    if not subscription_service.can_read(current_user, book.id):
+        abort(403)
+    data = request.get_json(silent=True)
+    order = data.get('order') if isinstance(data, dict) else None
+    ideas = book_service.ideas(book.id)
+    position = next((index for index, item in enumerate(ideas) if item.order == order), None)
+    if type(order) is not int or position is None:
+        abort(400)
+    library_service.record(current_user.id, book.id, order, _percent(position, ideas))
+    return '', 204
+
+
+@login_required
 def position_view(book_slug):
     book = _book_or_404(book_slug)
     if not subscription_service.can_read(current_user, book.id):
@@ -223,4 +234,4 @@ def highlight_remove(highlight_id):
         abort(404)
     if request.is_json:
         return jsonify({'status': 'success'})
-    return redirect(url_for('dashboard_bp.highlight_view'))
+    return redirect(safe_next('dashboard_bp.highlight_view'))

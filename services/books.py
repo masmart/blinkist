@@ -31,6 +31,10 @@ class BookService:
     def audio_for(self, idea_id):
         return Audios.active().filter_by(idea_id=idea_id).order_by(Audios.id.desc()).first()
 
+    def audio_files(self, book_id):
+        """The newest recording of each idea, by idea id."""
+        return {audio.idea_id: audio.file for audio in Audios.active().filter_by(book_id=book_id).order_by(Audios.id)}
+
     def sample_audio(self, book_id):
         return Audios.active().filter(
             Audios.book_id == book_id, Audios.sample_file.isnot(None), Audios.sample_file != ''
@@ -88,6 +92,12 @@ class BookService:
         if not total:
             return None
         return readable.order_by(Books.id).offset(today.toordinal() % total).first()
+
+    def seconds_left(self, now=None):
+        """How long today's free title stays open: until midnight in Tehran."""
+        now = now or datetime.now(TEHRAN)
+        midnight = now.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)
+        return int((midnight - now).total_seconds())
 
     def search(self, text, sort='relevant'):
         pattern = like_pattern(text)

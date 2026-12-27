@@ -126,6 +126,11 @@ class LibraryService:
     def idea_highlights(self, user_id, idea_id):
         return Highlight.query.filter_by(user_id=user_id, idea_id=idea_id).order_by(Highlight.id).all()
 
+    def book_highlights(self, user_id, book_id):
+        return Highlight.query.join(Ideas, Ideas.id == Highlight.idea_id).filter(
+            Highlight.user_id == user_id, Ideas.book_id == book_id, Ideas.deleted_at.is_(None)
+        ).order_by(Highlight.id).all()
+
     def highlights_by_book(self, user_id):
         """Return [(book, [highlight, ...])], most recent book first."""
         rows = Highlight.query.join(Ideas, Ideas.id == Highlight.idea_id).join(

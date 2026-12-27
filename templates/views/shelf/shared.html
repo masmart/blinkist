@@ -1,0 +1,16 @@
+{% extends 'base/dashboard/base.html' if current_user.is_authenticated else 'base/base.html' %}
+
+{% block title %}{{ shelf.name }} - کتابچ{% endblock %}
+{% block description %}یک قفسهٔ کتاب در کتابچ.{% endblock %}
+{% block structured %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block content %}
+<section class="w-full max-w-[80rem] mx-auto pt-6 m:pt-16 px-4 m:px-12 pb-16 text-midnight">
+    <p class="text-mid-grey mb-2">قفسه‌ای که یکی از خوانندگان کتابچ چیده است</p>
+    <h1 class="text-h2 font-bold mb-2">{{ shelf.name }}</h1>
+    <p class="text-dark-grey mb-8">{{ books|length|fa }} عنوان</p>
+    <div class="grid grid-cols-2 m:grid-cols-3 l:grid-cols-4 gap-4">
+        {% for item in books %}{% include 'components/items/horizontal_book_item.html' %}{% endfor %}
+    </div>
+</section>
+{% endblock %}

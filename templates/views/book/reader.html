@@ -1,47 +1,70 @@
 <!DOCTYPE html>
+{% from 'components/icon.html' import icon %}
 <html lang="fa" dir="rtl">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     {% include 'components/head.html' %}
     <meta name="robots" content="noindex">
-    <title>{{ idea.title }} - {{ book.title }}</title>
+    <title>{{ current.title }} - {{ book.title }}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <link rel="stylesheet" data-turbo-track="dynamic" href="{{ url_for('static', filename='css/reader.css') }}">
     {% include 'components/live.html' %}
 </head>
 <body class="reader" data-member="{{ 1 if current_user.is_authenticated else 0 }}" data-highlight-url="{{ url_for('book_bp.highlight_add', book_slug=book.slug) }}">
-    <header class="bar">
-        <a href="{{ url_for('book_bp.book_view', book_slug=book.slug) }}" aria-label="برگشت به صفحهٔ کتاب">→</a>
-        <strong class="bar-title">{{ book.title }}</strong>
-        <button type="button" data-size="-1" aria-label="متن کوچک‌تر">الف−</button>
-        <button type="button" data-size="1" aria-label="متن بزرگ‌تر">الف+</button>
-        <button type="button" data-theme-toggle aria-label="تغییر رنگ صفحه">رنگ</button>
-        <button type="button" data-list-toggle aria-expanded="false" aria-controls="idea-list">فهرست</button>
-        <div class="bar-progress" role="progressbar" aria-label="پیشرفت" aria-valuemin="0" aria-valuemax="{{ ideas|length }}" aria-valuenow="{{ position + 1 }}"><span style="width: {{ (position + 1) * 100 / ideas|length }}%"></span></div>
-    </header>
-
-    <nav id="idea-list" class="idea-list" aria-label="ایده‌های کلیدی" hidden>
-        <ol>
-            {% for item in ideas %}
-            <li><a href="{{ url_for('book_bp.reader_view', book_slug=book.slug, idea=item.order) }}" {% if item.id == idea.id %}aria-current="page"{% endif %}><span>{{ item.order|fa if item.order else '•' }}</span>{{ item.title }}</a></li>
-            {% endfor %}
-        </ol>
-    </nav>
+    {% set back = url_for('book_bp.book_view', book_slug=book.slug) %}
+    <aside class="tools" id="tools" aria-label="ابزار مطالعه">
+        <button type="button" class="tools-toggle" data-tools-toggle aria-expanded="true" aria-controls="tools-body" aria-label="بستن یا باز کردن ابزار مطالعه">{{ icon('back') }}</button>
+        <div class="tools-body" id="tools-body">
+            <a class="tools-logo" href="{{ url_for('dashboard_bp.dashboard_view') if current_user.is_authenticated else url_for('main') }}"><img src="{{ url_for('static', filename='images/logo.png') }}" alt="کتابچ"></a>
+            <a href="{{ back }}">{{ icon('back') }}برگشت به کتاب</a>
+            <hr>
+            <button type="button" data-fold aria-expanded="false" aria-controls="idea-list">{{ icon('idea') }}ایده‌های کلیدی{{ icon('down', 'fold') }}</button>
+            <nav id="idea-list" class="idea-list" aria-label="ایده‌های کلیدی" hidden>
+                <ol>
+                    {% for item in ideas %}
+                    <li><a href="{{ url_for('book_bp.reader_view', book_slug=book.slug, idea=item.order) }}" data-go="{{ item.order }}" {% if item.id == current.id %}aria-current="true"{% endif %}><span>{{ item.order|fa if item.order else '•' }}</span>{{ item.title }}</a></li>
+                    {% endfor %}
+                </ol>
+            </nav>
+            <button type="button" data-fold aria-expanded="false" aria-controls="text-settings"><b class="icon" aria-hidden="true">الف</b>تنظیمات متن{{ icon('down', 'fold') }}</button>
+            <div class="text-settings" id="text-settings" hidden>
+                <div role="group" aria-label="اندازهٔ متن">
+                    {% for key, label in (('small', 'کوچک'), ('medium', 'متوسط'), ('large', 'بزرگ')) %}<button type="button" class="size is-{{ key }}" data-size="{{ key }}" aria-pressed="false" aria-label="{{ label }}">الف</button>{% endfor %}
+                </div>
+                <div role="group" aria-label="رنگ صفحه">
+                    {% for key, label in (('light', 'سفید'), ('sepia', 'کرم'), ('dark', 'تیره')) %}<button type="button" class="shade is-{{ key }}" data-theme-pick="{{ key }}" aria-pressed="false" aria-label="{{ label }}"></button>{% endfor %}
+                </div>
+                <button type="button" class="reset" data-reset>برگشت به حالت اول</button>
+            </div>
+            <div class="tools-end">
+                <hr>
+                {% if current_user.is_authenticated %}
+                <a href="{{ url_for('dashboard_bp.dashboard_view') }}">{{ icon('home') }}برای شما</a>
+                <a href="{{ url_for('dashboard_bp.explore_view') }}">{{ icon('search') }}کاوش</a>
+                {% else %}
+                <a href="{{ url_for('main') }}">{{ icon('home') }}صفحهٔ اصلی</a>
+                {% endif %}
+            </div>
+        </div>
+    </aside>
+    <div class="tools-shade" data-tools-toggle></div>
 
     <main class="page">
-        <p class="eyebrow">{% if idea.order == 0 %}پیش‌گفتار{% else %}ایدهٔ {{ idea.order|fa }} از {{ ideas[-1].order|fa }}{% endif %}</p>
-        <h1 tabindex="-1">{{ idea.title }}</h1>
-        <article class="text" id="text">{{ idea.text|safe }}</article>
+        <a class="page-back" href="{{ back }}">{{ icon('back') }}{{ book.title }}</a>
+        {% for item in ideas %}
+        <section class="idea" id="idea-{{ item.order }}" data-order="{{ item.order }}">
+            <p class="eyebrow">{% if item.order == 0 %}پیش‌گفتار{% else %}ایدهٔ {{ item.order|fa }} از {{ ideas[-1].order|fa }}{% endif %}</p>
+            <h1 tabindex="-1">{{ item.title }}</h1>
+            <article class="text" data-idea="{{ item.id }}">{{ item.text|safe }}</article>
+        </section>
+        {% endfor %}
 
         <footer class="turn">
-            {% if previous %}<a rel="prev" href="{{ url_for('book_bp.reader_view', book_slug=book.slug, idea=previous.order) }}">قبلی</a>{% else %}<span></span>{% endif %}
-            {% if following %}
-            <a rel="next" class="primary" href="{{ url_for('book_bp.reader_view', book_slug=book.slug, idea=following.order) }}">ایدهٔ بعدی</a>
-            {% elif current_user.is_authenticated %}
+            {% if current_user.is_authenticated %}
             <form method="post" id="finish" data-turbo="true" action="{{ url_for('book_bp.finish_view', book_slug=book.slug) }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button class="primary">تمام شد</button>
+                <button class="primary">کتاب را تمام کردم</button>
             </form>
             {% else %}
             <a class="primary" href="{{ url_for('user_bp.register_view') }}">ثبت‌نام و خواندن کتاب‌های بیشتر</a>

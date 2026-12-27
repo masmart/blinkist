@@ -1,4 +1,4 @@
-from flask import flash, redirect, render_template, request, url_for
+from flask import abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
 from models.Category import Categories
@@ -6,6 +6,7 @@ from models.Collection import Collections
 from models.Topic import Topics
 from services.books import SORTS, book_service
 from services.library import library_service
+from services.subscriptions import subscription_service
 from services.text import normalize_query
 from services.unit_of_work import transaction
 
@@ -16,12 +17,25 @@ def _collections():
 
 @login_required
 def dashboard_view():
+    recommended = library_service.recommend(current_user, 21)
     return render_template(
         'views/dashboard/dashboard.html',
         last_reads=library_service.continue_reading(current_user.id, 4),
-        promoted=book_service.daily(),
-        recommended=library_service.recommend(current_user, 20),
+        picked=recommended[0] if recommended else None,
+        recommended=recommended[1:],
         collections=_collections(),
+    )
+
+
+@login_required
+def free_view():
+    """The free title of the day, with the time left until the next one."""
+    book = book_service.daily()
+    category = book.primary_category if book else None
+    return render_template(
+        'views/dashboard/free.html', book=book, category=category, left=book_service.seconds_left(),
+        locks=not subscription_service.is_subscriber(current_user.id) and subscription_service.required(),
+        popular=book_service.trending(category.id, 8, exclude_id=book.id) if category else [],
     )
 
 
@@ -29,7 +43,7 @@ def dashboard_view():
 def explore_view():
     return render_template(
         'views/dashboard/explore.html',
-        recommended=library_service.recommend(current_user, 20),
+        trending=book_service.popular(20),
         categories=Categories.active().order_by(Categories.name).all(),
         topics=Topics.active().order_by(Topics.name).limit(20).all(),
         latest=book_service.newest(20),
@@ -52,6 +66,15 @@ def highlight_view():
     return render_template(
         'views/dashboard/highlight.html', groups=library_service.highlights_by_book(current_user.id)
     )
+
+
+@login_required
+def highlight_book_view(book_slug):
+    book = book_service.get_by_slug(book_slug)
+    highlights = library_service.book_highlights(current_user.id, book.id) if book else []
+    if not highlights:
+        abort(404)
+    return render_template('views/dashboard/highlight_book.html', book=book, highlights=highlights)
 
 
 @login_required

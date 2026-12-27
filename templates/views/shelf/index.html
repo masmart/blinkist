@@ -1,0 +1,39 @@
+{% extends 'base/dashboard/base.html' %}
+{% from 'components/icon.html' import heading, icon %}
+
+{% block title %}کتابچ - قفسه‌ها{% endblock %}
+
+{% block content %}
+<section class="member-page">
+    {{ heading('shelf', 'قفسه‌های شما', 'کتاب‌ها را کنار هم بچینید و اگر خواستید با یک لینک بفرستید.') }}
+    {% if shelves %}
+    <div class="card-grid mb-10">
+        {% for shelf, books in shelves %}
+        <a class="plain-card" href="{{ url_for('shelf_bp.show_view', shelf_id=shelf.id) }}">
+            <span class="stack">{% for book in books[:3]|reverse %}<img src="{{ book.cover_image|cover }}" alt="" loading="lazy">{% else %}{{ icon('shelf') }}{% endfor %}</span>
+            <strong>{{ shelf.name }}</strong>
+            <small>{{ icon('book') }}{{ books|length|fa }} عنوان{% if shelf.token %} · با لینک باز است{% endif %}</small>
+        </a>
+        {% endfor %}
+    </div>
+    {% endif %}
+    <div class="shelf-start">
+        {% if not shelves %}
+        <h2>قفسه‌ای بسازید که ارزش فرستادن دارد</h2>
+        <p>مثلاً «برای شروع کار تازه» یا «کتاب‌هایی که باید با هم بخوانیم».</p>
+        {% endif %}
+        <form method="post" data-turbo="true">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input name="name" required maxlength="80" aria-label="نام قفسه" placeholder="نام قفسهٔ تازه">
+            <button class="pill pill-green">{{ icon('plus') }}ساختن قفسه</button>
+        </form>
+    </div>
+    {% if not shelves %}
+    <ul class="shelf-steps">
+        <li>{{ icon('book') }}<strong>کتاب‌ها را بچینید</strong>از منوی سه‌نقطهٔ هر کتاب یا صفحهٔ خودش، آن را در قفسه بگذارید.</li>
+        <li>{{ icon('link') }}<strong>با یک لینک بفرستید</strong>هر کس لینک را داشته باشد قفسه را می‌بیند؛ نام و ایمیل شما نشان داده نمی‌شود.</li>
+        <li>{{ icon('clock') }}<strong>هر وقت خواستید عوضش کنید</strong>لینک همان می‌ماند و قفسه تازه می‌شود. می‌توانید لینک را هم ببندید.</li>
+    </ul>
+    {% endif %}
+</section>
+{% endblock %}
