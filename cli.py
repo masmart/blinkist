@@ -2,7 +2,7 @@
 import click
 
 from models.User import Users  # noqa: F401  (registers the model)
-from services import limits
+from services import images, limits
 from services.auth import MIN_PASSWORD_LENGTH, AuthService
 from services.storage import storage_service
 from services.subscriptions import subscription_service
@@ -45,6 +45,22 @@ def register_commands(app):
         if app.config['MAIL_SERVER'] and not app.config['SITE_URL']:
             raise click.ClickException('Set SITE_URL so that reminders can link to the site.')
         click.echo(f'{subscription_service.send_reminders()} reminders sent.')
+
+    @app.cli.command('fetch-covers')
+    @click.option('--limit', type=int, help='Stop after this many, to try it out.')
+    def fetch_covers(limit):
+        """Copy covers hosted on other sites into the storage."""
+        def report(done, total, failed):
+            click.echo(f'{done} of {total} ({failed} failed)')
+
+        saved, failed = images.fetch_covers(app.config['MINIO_BOOK_COVER_BUCKET'], limit, report=report)
+        for row, url, reason in failed[:20]:
+            click.echo(f'FAILED {row}: {url} ({reason})', err=True)
+        if len(failed) > 20:
+            click.echo(f'... and {len(failed) - 20} more', err=True)
+        click.echo(f'{saved} covers copied, {len(failed)} failed.')
+        if failed:
+            raise click.ClickException('Run the command again to retry the failed ones.')
 
     @app.cli.command('backup-media')
     @click.argument('folder')
