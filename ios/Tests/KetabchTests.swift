@@ -55,6 +55,20 @@ final class TextTests: XCTestCase {
         XCTAssertNil(drawn.range(ofHighlight: "  "))
     }
 
+    func testBookTimeline() {
+        let guess = Timeline(known: [nil, nil], sizes: [140, 280])
+        XCTAssertEqual(guess.lengths, [10, 20])
+        // What is measured sets the pace for the rest.
+        let line = Timeline(known: [30, nil, 12], sizes: [100, 50, 20])
+        XCTAssertEqual(line.lengths, [30, 17.5, 12])
+        XCTAssertEqual(line.start(of: 2), 47.5)
+        XCTAssertEqual(line.place(at: 31).index, 1)
+        XCTAssertEqual(line.place(at: 31).second, 1)
+        XCTAssertEqual(line.place(at: 999).index, 2)
+        XCTAssertEqual(line.place(at: -5).second, 0)
+        XCTAssertEqual(Timeline(known: [], sizes: []).place(at: 3).index, 0)
+    }
+
     func testPersianNumbers() {
         XCTAssertEqual(75.0.clock, "۱:۱۵")
         XCTAssertEqual(3725.0.clock, "۱:۰۲:۰۵")

@@ -28,22 +28,15 @@ struct SearchView: View {
                 VStack(alignment: .leading, spacing: 28) {
                     VStack(alignment: .leading, spacing: 12) {
                         SectionTitle(title: "دسته‌ها")
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 158), spacing: 12)], spacing: 12) {
-                            ForEach(home.categories) { item in
-                                NavigationLink(value: Route.books(.category(item))) {
-                                    Label(item.name, systemImage: item.symbol)
-                                        .font(.subheadline.weight(.medium))
-                                        .lineLimit(2)
-                                        .multilineTextAlignment(.leading)
-                                        .padding(.horizontal, 14)
-                                        .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
-                                        .background(Color.card, in: .rect(cornerRadius: 14))
-                                }
-                                .buttonStyle(.plain)
-                                .hoverEffect()
+                        if let groups = home.groups, groups.count > 1 {
+                            ForEach(groups) { group in
+                                Text(group.name).font(.headline).foregroundStyle(Color.ink).padding(.horizontal).padding(.top, 8)
+                                    .accessibilityAddTraits(.isHeader)
+                                grid(group.categories)
                             }
+                        } else {
+                            grid(home.categories)
                         }
-                        .padding(.horizontal)
                     }
                     if !home.topics.isEmpty {
                         VStack(alignment: .leading, spacing: 12) {
@@ -58,6 +51,47 @@ struct SearchView: View {
                     }
                 }
                 .padding(.vertical)
+            }
+        }
+    }
+
+    private func grid(_ categories: [Category]) -> some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 158), spacing: 12)], spacing: 12) {
+            ForEach(categories) { item in
+                NavigationLink(value: Route.books(.category(item))) {
+                    Label(item.name, systemImage: item.symbol)
+                        .font(.subheadline.weight(.medium))
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                        .padding(.horizontal, 14)
+                        .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
+                        .background(Color.card, in: .rect(cornerRadius: 14))
+                }
+                .buttonStyle(.plain)
+                .hoverEffect()
+            }
+        }
+        .padding(.horizontal)
+    }
+}
+
+/// Collections whose name matches a search, above the books.
+struct FoundCollections: View {
+    let items: [BookSet]
+
+    var body: some View {
+        if !items.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
+                SectionTitle(title: "مجموعه‌ها")
+                ScrollView(.horizontal) {
+                    LazyHStack(alignment: .top, spacing: 18) {
+                        ForEach(items) { item in
+                            NavigationLink(value: Route.collection(item)) { CollectionCard(item: item).frame(width: 160) }.buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.horizontal)
+                }
+                .scrollIndicators(.hidden)
             }
         }
     }

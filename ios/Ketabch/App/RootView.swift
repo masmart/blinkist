@@ -115,6 +115,9 @@ private struct PlaceView: View {
                     case .books(let list): BookListView(list: list)
                     case .collection(let item): CollectionView(item: item)
                     case .account: AccountView()
+                    case .library(let part): LibraryPartView(part: part)
+                    case .shelf(let shelf): ShelfView(shelf: shelf)
+                    case .highlights(let group): BookHighlightsView(group: group)
                     }
                 }
                 .withMiniPlayer()

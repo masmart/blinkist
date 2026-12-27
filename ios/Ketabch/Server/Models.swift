@@ -24,6 +24,14 @@ struct Category: Codable, Hashable, Identifiable {
     var chosen: Bool?
 }
 
+/// Categories that belong together. One category can be in several groups.
+struct CategoryGroup: Codable, Hashable, Identifiable {
+    var name: String
+    var categories: [Category]
+
+    var id: String { name }
+}
+
 struct Topic: Codable, Hashable, Identifiable {
     var id: Int
     var name: String
@@ -48,6 +56,24 @@ struct BookSetDetails: Codable {
     var books: [Book]
 }
 
+/// A list of books that a member put together and may share by link.
+struct BookShelf: Codable, Hashable, Identifiable {
+    var id: Int
+    var name: String
+    var count: Int
+    /// All of them for one shelf, and only a few in a list of shelves.
+    var books: [Book]
+    var link: URL?
+}
+
+struct SocialLink: Codable, Hashable, Identifiable {
+    var key: String
+    var name: String
+    var url: URL
+
+    var id: String { key }
+}
+
 struct Progress: Codable, Hashable {
     var order: Int
     var second: Int
@@ -64,11 +90,14 @@ struct Reading: Codable, Hashable, Identifiable {
 
 struct Home: Codable {
     var daily: Book?
+    /// When the next free book takes its place; missing on older servers.
+    var dailyUntil: Date?
     var reading: [Reading]
     var recommended: [Book]
     var popular: [Book]
     var latest: [Book]
     var categories: [Category]
+    var groups: [CategoryGroup]?
     var topics: [Topic]
     var collections: [BookSet]
     /// Days a new reader can try everything; missing on older servers.
@@ -79,6 +108,8 @@ struct BookPage: Codable {
     var items: [Book]
     var total: Int
     var next: Int?
+    /// Collections that match a search; only on its first page.
+    var collections: [BookSet]?
 }
 
 struct Writer: Codable, Hashable {
@@ -131,7 +162,7 @@ struct Highlight: Codable, Hashable, Identifiable {
     var idea: String?
 }
 
-struct BookHighlights: Codable, Identifiable {
+struct BookHighlights: Codable, Hashable, Identifiable {
     var book: Book
     var items: [Highlight]
 
@@ -151,6 +182,9 @@ struct Library: Codable {
     var reading: [Reading]
     var saved: [Book]
     var finished: [Book]
+    /// How many there are; missing on older servers, like the shelves.
+    var highlights: Int?
+    var shelves: [BookShelf]?
 }
 
 struct Interests: Codable {

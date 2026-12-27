@@ -71,7 +71,6 @@ struct PlayerView: View {
     @Environment(Player.self) private var player
     @Environment(Router.self) private var router
     @Environment(\.dismiss) private var dismiss
-    @State private var dragged: Double?
 
     var body: some View {
         NavigationStack {
@@ -97,6 +96,7 @@ struct PlayerView: View {
             }
         }
         .modifier(WideSheet())
+        .task(id: player.book?.slug) { if let book = player.book { await player.measure(book.slug, player.ideas) } }
         .onChange(of: player.book == nil) { _, isGone in if isGone { dismiss() } }
     }
 
@@ -112,7 +112,7 @@ struct PlayerView: View {
                 if let problem = player.problem {
                     Label(problem, systemImage: "exclamationmark.circle").font(.subheadline).foregroundStyle(.red)
                 }
-                timeline
+                BookTimeline(slug: book.slug, ideas: player.ideas)
                 buttons
                 options(book)
             }
@@ -120,25 +120,6 @@ struct PlayerView: View {
         .padding(24)
         .frame(maxWidth: 480)
         .frame(maxWidth: .infinity)
-    }
-
-    // Time runs from left to right in every media player, in Persian too.
-    private var timeline: some View {
-        let length = max(player.duration, 1), time = min(dragged ?? player.time, length)
-        return VStack(spacing: 4) {
-            Slider(value: Binding { time } set: { dragged = $0 }, in: 0...length) { isEditing in
-                if !isEditing, let dragged { player.seek(dragged); self.dragged = nil }
-            }
-            .accessibilityLabel("زمان").accessibilityValue("\(time.clock) از \(length.clock)")
-            .disabled(player.duration == 0)
-            HStack {
-                Text(time.clock).accessibilityIdentifier("time")
-                Spacer()
-                Text("-" + (length - time).clock)
-            }
-            .font(.caption).monospacedDigit().foregroundStyle(.secondary)
-        }
-        .environment(\.layoutDirection, .leftToRight)
     }
 
     private var buttons: some View {
@@ -163,10 +144,10 @@ struct PlayerView: View {
         HStack {
             Menu {
                 Picker("سرعت", selection: Bindable(player).speed) {
-                    ForEach(Player.speeds, id: \.self) { Text(Self.name($0)).tag($0) }
+                    ForEach(Player.speeds, id: \.self) { Text(Player.name($0)).tag($0) }
                 }
-            } label: { option(Self.name(player.speed), "speedometer") }
-                .accessibilityLabel("سرعت، \(Self.name(player.speed))")
+            } label: { option(Player.name(player.speed), "speedometer") }
+                .accessibilityLabel("سرعت، \(Player.name(player.speed))")
             Menu {
                 Button("پایان همین ایده") { player.sleep = .endOfIdea }
                 ForEach([5, 10, 15, 30, 45, 60], id: \.self) { minutes in
@@ -199,9 +180,130 @@ struct PlayerView: View {
         .frame(maxWidth: .infinity, minHeight: 52)
         .contentShape(.rect)
     }
+}
 
-    private static func name(_ speed: Double) -> String {
-        speed.formatted(.number.precision(.fractionLength(0...2)).locale(persian)) + "×"
+/// The line of the book that is loaded in the player.
+private struct BookTimeline: View {
+    let slug: String
+    let ideas: [Idea]
+    @Environment(Player.self) private var player
+
+    var body: some View {
+        let line = player.timeline(slug, ideas)
+        TimelineBar(timeline: line, elapsed: line.start(of: ideas.firstIndex { $0.order == player.order } ?? 0) + player.time) { moment in
+            player.seek(to: line.place(at: moment))
+        }
+    }
+}
+
+/// The controls at the foot of the reader. They belong to the open book, also
+/// before it plays: then they start where the reader is.
+struct PlayerPanel: View {
+    let content: BookContent
+    /// Where the voice would begin if it is not on this book yet.
+    let start: (order: Int, second: Double)
+    let next: () -> Void
+    let open: () -> Void
+    @Environment(Player.self) private var player
+
+    private var ideas: [Idea] { content.ideas.filter(\.hasAudio) }
+    private var isHere: Bool { player.book?.slug == content.book.slug }
+
+    var body: some View {
+        let line = player.timeline(content.book.slug, ideas)
+        let order = isHere ? player.order : start.order
+        let index = ideas.firstIndex { $0.order == order } ?? 0
+        let second = isHere ? player.time : start.second
+        VStack(spacing: 6) {
+            Button {
+                if !isHere { player.load(content, order: start.order, at: start.second) }
+                open()
+            } label: {
+                Capsule().fill(Color.ink.opacity(0.5)).frame(width: 36, height: 5).frame(width: 120, height: 24).contentShape(.rect)
+            }
+            .accessibilityLabel("پلیر کامل")
+            .accessibilityIdentifier("open-player")
+            if isHere, let problem = player.problem {
+                Label(problem, systemImage: "exclamationmark.circle").font(.caption).foregroundStyle(.red)
+            }
+            TimelineBar(timeline: line, elapsed: line.start(of: index) + second) { moment in
+                let place = line.place(at: moment)
+                if isHere { player.seek(to: place) } else { player.load(content, order: ideas[place.index].order, at: place.second) }
+            }
+            HStack {
+                Menu {
+                    Picker("سرعت", selection: Bindable(player).speed) {
+                        ForEach(Player.speeds, id: \.self) { Text(Player.name($0)).tag($0) }
+                    }
+                } label: { Text(Player.name(player.speed)).font(.headline).monospacedDigit().frame(minWidth: 52, minHeight: 48) }
+                    .accessibilityLabel("سرعت، \(Player.name(player.speed))")
+                Spacer()
+                button("۱۵ ثانیه عقب", "gobackward.15") { player.move(by: -Player.skip) }.disabled(!isHere)
+                Spacer()
+                play
+                Spacer()
+                button("۱۵ ثانیه جلو", "goforward.15") { player.move(by: Player.skip) }.disabled(!isHere)
+                Spacer()
+                button("ایدهٔ بعدی", "forward.end.fill", action: next).accessibilityIdentifier("next")
+            }
+            .environment(\.layoutDirection, .leftToRight)
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(Color.ink)
+        .padding(.horizontal, 18)
+        .padding(.bottom, 12)
+        .modifier(GlassPanel())
+        .frame(maxWidth: 560)
+        .padding(.horizontal, 10)
+        .padding(.bottom, 6)
+        .contentShape(.rect)
+        .simultaneousGesture(DragGesture(minimumDistance: 30).onEnded { move in
+            // Pulling the panel up opens the whole player.
+            if isHere, move.translation.height < -40, abs(move.translation.width) < 40 { open() }
+        })
+        .task { await player.measure(content.book.slug, ideas) }
+    }
+
+    private var play: some View {
+        let isPlaying = isHere && player.isPlaying, isWaiting = isHere && player.isWaiting
+        return Button {
+            isHere ? player.toggle() : player.play(content, order: start.order, from: start.second)
+        } label: {
+            Image(systemName: isPlaying ? "pause.fill" : "play.fill")
+                .font(.title2)
+                .foregroundStyle(Color.page)
+                .opacity(isWaiting ? 0.3 : 1)
+                .overlay { if isWaiting { ProgressView().tint(Color.page) } }
+                .frame(width: 62, height: 62)
+                .background(Color.ink, in: .circle)
+        }
+        .keyboardShortcut(.space, modifiers: [])
+        .accessibilityLabel(isPlaying ? "مکث" : "گوش بده")
+        .accessibilityIdentifier("listen")
+    }
+
+    private func button(_ title: String, _ symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) { Image(systemName: symbol).font(.title2).frame(width: 48, height: 48).contentShape(.rect) }
+            .accessibilityLabel(title)
+            .hoverEffect()
+    }
+}
+
+private struct GlassPanel: ViewModifier {
+    func body(content: Content) -> some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26, *) {
+            content.glassEffect(.regular, in: .rect(cornerRadius: 34))
+        } else {
+            plain(content)
+        }
+        #else
+        plain(content)
+        #endif
+    }
+
+    private func plain(_ content: Content) -> some View {
+        content.background(.regularMaterial, in: .rect(cornerRadius: 34)).shadow(color: .black.opacity(0.14), radius: 14, y: 4)
     }
 }
 

@@ -9,6 +9,7 @@ struct AccountView: View {
     @State private var problem: String?
     @State private var asksToSignOut = false
     @State private var asksToClear = false
+    @State private var links: [SocialLink] = []
 
     var body: some View {
         Form {
@@ -26,12 +27,14 @@ struct AccountView: View {
                 Link(destination: session.server.site.appending(path: "terms")) { Label("قوانین استفاده", systemImage: "doc.text") }
                 Link(destination: session.server.site.appending(path: "privacy")) { Label("حریم خصوصی", systemImage: "hand.raised") }
                 Link(destination: session.server.site.appending(path: "contact")) { Label("تماس با ما", systemImage: "envelope") }
+                ForEach(links) { item in Link(destination: item.url) { Label(item.name, systemImage: "link") } }
                 LabeledContent("نسخه", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
             }
         }
         .navigationTitle("حساب")
         .alert($problem)
         .task { await session.refresh() }
+        .task { links = (try? await session.server.get("links")) ?? links }
     }
 
     private var guest: some View {

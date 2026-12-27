@@ -37,6 +37,14 @@ enum Route: Hashable {
     case books(BookList)
     case collection(BookSet)
     case account
+    case library(LibraryPart)
+    case shelf(BookShelf)
+    case highlights(BookHighlights)
+}
+
+/// The pages that the library leads to.
+enum LibraryPart: Hashable {
+    case saved, copies, highlights, history
 }
 
 /// Which books a list shows.

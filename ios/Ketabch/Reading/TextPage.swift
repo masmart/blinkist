@@ -13,7 +13,7 @@ extension BookText {
             let paragraph = NSMutableParagraphStyle()
             paragraph.baseWritingDirection = .rightToLeft
             paragraph.alignment = .right
-            paragraph.lineHeightMultiple = 1.3
+            paragraph.lineHeightMultiple = 1.45
             paragraph.paragraphSpacing = size * 0.8
             var blockSize = size, weight = UIFont.Weight.regular
             switch block.kind {
@@ -125,6 +125,7 @@ struct TextPage: UIViewRepresentable {
         // Setting the text again would drop the reader's selection.
         guard coordinator.isNew || old.text != text || old.size != size || old.color != color || old.highlights != highlights else { return }
         coordinator.isNew = false
+        coordinator.measured = nil
         let drawn = text.attributed(size: size, color: color)
         coordinator.marked = highlights.compactMap { item in drawn.range(ofHighlight: item.text).map { (item, $0) } }
         for (_, range) in coordinator.marked { drawn.addAttribute(.backgroundColor, value: mark, range: range) }
@@ -134,12 +135,17 @@ struct TextPage: UIViewRepresentable {
 
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextView, context: Context) -> CGSize? {
         guard let width = proposal.width, width > 0, width.isFinite else { return nil }
-        return CGSize(width: width, height: ceil(uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height))
+        // Every idea of the book is on one page, so measure each text once.
+        if let measured = context.coordinator.measured, measured.width == width { return measured }
+        let size = CGSize(width: width, height: ceil(uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height))
+        context.coordinator.measured = size
+        return size
     }
 
     final class Coordinator: NSObject, UITextViewDelegate {
         var page: TextPage
         var isNew = true
+        var measured: CGSize?
         var marked: [(Highlight, NSRange)] = []
 
         init(_ page: TextPage) { self.page = page }

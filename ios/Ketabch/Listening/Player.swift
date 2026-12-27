@@ -25,6 +25,8 @@ final class Player {
     private(set) var time = 0.0
     private(set) var duration = 0.0
     private(set) var problem: String?
+    /// Seconds of each recording measured so far.
+    private var lengths: [String: Double] = [:]
     var sleep: Sleep?
     var speed: Double {
         didSet {
@@ -67,9 +69,34 @@ final class Player {
 
     func isOn(_ slug: String, _ order: Int) -> Bool { book?.slug == slug && self.order == order }
 
+    // The whole book ----------------------------------------------------------
+
+    private static func key(_ slug: String, _ order: Int) -> String { "\(slug)/\(order)" }
+
+    /// The recordings of a book on one line. Nobody stored their lengths, so
+    /// until a recording is measured the size of its text gives a fair guess.
+    func timeline(_ slug: String, _ ideas: [Idea]) -> Timeline {
+        Timeline(known: ideas.map { lengths[Self.key(slug, $0.order)] }, sizes: ideas.map(\.html.count))
+    }
+
+    /// Asks every recording for its length, one after another.
+    func measure(_ slug: String, _ ideas: [Idea]) async {
+        for idea in ideas where lengths[Self.key(slug, idea.order)] == nil {
+            guard let address = try? await shelf.audio(slug, idea.order),
+                  let length = try? await AVURLAsset(url: address).load(.duration).seconds,
+                  length.isFinite, length > 0 else { if Task.isCancelled { return } else { continue } }
+            lengths[Self.key(slug, idea.order)] = length
+        }
+    }
+
     // Controls ----------------------------------------------------------------
 
     func play(_ content: BookContent, order: Int, from second: Double = 0) {
+        load(content, order: order, at: second, playing: true)
+    }
+
+    /// Takes a book in, ready to play from this place.
+    func load(_ content: BookContent, order: Int, at second: Double, playing: Bool = false) {
         if isPlaying { report() }
         if book?.slug != content.book.slug {
             artwork = nil
@@ -79,7 +106,7 @@ final class Player {
         book = content.book
         ideas = content.ideas.filter(\.hasAudio)
         guard ideas.contains(where: { $0.order == order }) else { return }
-        isPlaying = true
+        isPlaying = playing
         retried = false
         open(order, at: second)
     }
@@ -124,7 +151,18 @@ final class Player {
         showNowPlaying()
     }
 
-    func move(by seconds: Double) { seek(time + seconds) }
+    /// Goes on into the idea before or after when this one is too short.
+    func move(by seconds: Double) {
+        let target = time + seconds
+        if target < 0, let book, let previous = ideas.last(where: { $0.order < order }),
+           let length = lengths[Self.key(book.slug, previous.order)] {
+            go(previous.order, at: max(0, length + target), playing: isPlaying)
+        } else if duration > 0, target >= duration, let next = ideas.first(where: { $0.order > order }) {
+            go(next.order, at: target - duration, playing: isPlaying)
+        } else {
+            seek(target)
+        }
+    }
 
     func next() {
         guard let next = ideas.first(where: { $0.order > order }) else { return }
@@ -137,11 +175,12 @@ final class Player {
         go(previous.order)
     }
 
-    func go(_ order: Int) {
+    func go(_ order: Int, at second: Double = 0, playing: Bool = true) {
         guard ideas.contains(where: { $0.order == order }) else { return }
-        isPlaying = true
+        isPlaying = playing
         retried = false
-        open(order, at: 0)
+        open(order, at: second)
+        if !playing { report() }
     }
 
     func stop() {
@@ -153,6 +192,17 @@ final class Player {
         (book, ideas, order, isPlaying, isWaiting, time, duration, problem, sleep, artwork) = (nil, [], 0, false, false, 0, 0, nil, nil, nil)
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+    }
+
+    /// Moves to a place on the book's line, whether it plays or not.
+    func seek(to place: (index: Int, second: Double)) {
+        guard ideas.indices.contains(place.index) else { return }
+        let wanted = ideas[place.index].order
+        if wanted == order, player.currentItem != nil { seek(place.second) } else { go(wanted, at: place.second, playing: isPlaying) }
+    }
+
+    static func name(_ speed: Double) -> String {
+        speed.formatted(.number.precision(.fractionLength(1...2)).locale(persian)) + "×"
     }
 
     // Loading -----------------------------------------------------------------
@@ -196,6 +246,7 @@ final class Player {
         case .readyToPlay:
             let length = item.duration.seconds
             duration = length.isFinite ? length : 0
+            if duration > 0, let book { lengths[Self.key(book.slug, order)] = duration }
             checkWaiting()
             showNowPlaying()
         case .failed:

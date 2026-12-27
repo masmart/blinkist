@@ -27,6 +27,7 @@ private struct BookPageView: View {
     @State private var part = Part.about
     @State private var tint: Color?
     @State private var showsWholeBio = false
+    @State private var showsShelves = false
     @State private var problem: String?
 
     private var panel: Color { tint ?? Tint.start(book.title) }
@@ -73,7 +74,14 @@ private struct BookPageView: View {
         // Pulling down shows the panel's colour, not a gap above it.
         .background(alignment: .top) { panel.frame(height: 300).ignoresSafeArea() }
         .coversTop(with: panel)
-        .toolbar { if session.isSignedIn, details.canRead { downloadButton } }
+        .toolbar {
+            if session.isSignedIn {
+                Button { showsShelves = true } label: { Label("گذاشتن در قفسه", systemImage: "books.vertical") }
+                    .accessibilityIdentifier("shelves")
+                if details.canRead { downloadButton }
+            }
+        }
+        .sheet(isPresented: $showsShelves) { ShelfPicker(book: book) }
         .task(id: book.cover) { tint = await Tint.of(book) }
         .alert($problem)
     }

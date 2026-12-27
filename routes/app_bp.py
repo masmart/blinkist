@@ -21,6 +21,10 @@ for path, view, *methods in (
     ('/me/interests', api.interests, 'GET', 'PUT'),
     ('/home', api.home, 'GET'),
     ('/library', api.library, 'GET'),
+    ('/links', api.links, 'GET'),
+    ('/shelves', api.shelves, 'GET', 'POST'),
+    ('/shelves/<int:shelf_id>', api.shelf, 'GET', 'PUT', 'DELETE'),
+    ('/shelves/<int:shelf_id>/books/<slug>', api.shelf_book, 'PUT', 'DELETE'),
     ('/highlights', api.highlights, 'GET'),
     ('/highlights/<int:highlight_id>', api.remove_highlight, 'DELETE'),
     ('/collections/<slug>', api.collection, 'GET'),
@@ -32,5 +36,6 @@ for path, view, *methods in (
     ('/books/<slug>/saved', api.saved, 'PUT', 'DELETE'),
     ('/books/<slug>/rating', api.rate, 'PUT'),
     ('/books/<slug>/highlights', api.add_highlight, 'POST'),
+    ('/books/<slug>/shelves', api.book_shelves, 'GET'),
 ):
     app_bp.add_url_rule(path, view_func=view, methods=methods)

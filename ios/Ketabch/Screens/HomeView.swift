@@ -19,7 +19,7 @@ struct HomeView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 40) {
                     if !session.isSignedIn, !hidesInvitation { invitation }
-                    if let daily = home.daily { DailyBook(book: daily) }
+                    if let daily = home.daily { DailyBook(book: daily, until: home.dailyUntil) }
                     if !home.reading.isEmpty { continueReading(home.reading) }
                     BookRow(title: "برای شما", hint: "با توجه به علاقه‌هایتان، فکر می‌کنیم این‌ها را بپسندید.", books: home.recommended)
                     BookRow(title: "پرطرفدارها", hint: "کتاب‌هایی که دیگران بیشتر پسندیده‌اند", books: home.popular, more: BookList(title: "پرطرفدارها"))
@@ -31,9 +31,7 @@ struct HomeView: View {
                 // Room for the gift button over the last row.
                 .padding(.bottom, 90)
             }
-            .overlay(alignment: .bottom) {
-                if (session.user?.trialDays ?? home.trialDays ?? 0) > 0 { gift }
-            }
+            .overlay(alignment: .bottom) { GiftButton(guestDays: home.trialDays ?? 0) }
         }
         .background(Color.page)
         .navigationTitle("خانه")
@@ -43,19 +41,6 @@ struct HomeView: View {
             } label: { Label("حساب و تنظیمات", systemImage: "gearshape") }
                 .accessibilityIdentifier("settings")
         }
-    }
-
-    private var gift: some View {
-        Button { router.sheet = .journey } label: {
-            Label("هدیهٔ شما", systemImage: "gift")
-                .font(.headline).foregroundStyle(Color.navy)
-                .padding(.horizontal, 24).frame(minHeight: 54)
-                .background(Color.leaf, in: .capsule)
-                .shadow(color: .black.opacity(0.2), radius: 8, y: 3)
-        }
-        .buttonStyle(.plain)
-        .padding(.bottom, 14)
-        .accessibilityIdentifier("gift")
     }
 
     private func continueReading(_ items: [Reading]) -> some View {
@@ -148,12 +133,49 @@ struct HomeView: View {
     }
 }
 
+/// Offers the free days, as long as there are any.
+struct GiftButton: View {
+    var guestDays = 0
+    @Environment(Session.self) private var session
+    @Environment(Router.self) private var router
+
+    var body: some View {
+        if (session.user?.trialDays ?? guestDays) > 0 {
+            Button { router.sheet = .journey } label: {
+                Label("هدیهٔ شما", systemImage: "gift")
+                    .font(.headline).foregroundStyle(Color.navy)
+                    .padding(.horizontal, 24).frame(minHeight: 54)
+                    .background(Color.leaf, in: .capsule)
+                    .shadow(color: .black.opacity(0.2), radius: 8, y: 3)
+            }
+            .buttonStyle(.plain)
+            .padding(.bottom, 14)
+            .accessibilityIdentifier("gift")
+        }
+    }
+}
+
+/// Turns the daily reminder of the free book on and off.
+struct ReminderButton: View {
+    @Environment(Reminder.self) private var reminder
+    @State private var problem: String?
+
+    var body: some View {
+        Button {
+            if reminder.isOn { reminder.turnOff() } else { Task { if !(await reminder.turnOn()) { problem = Reminder.refused } } }
+        } label: {
+            Label(reminder.isOn ? "خاموش کردن یادآوری هر روز" : "یادآوری هر روز", systemImage: reminder.isOn ? "bell.fill" : "bell")
+        }
+        .labelStyle(.iconOnly)
+        .alert($problem)
+    }
+}
+
 /// The book anyone can read today.
 private struct DailyBook: View {
     let book: Book
+    let until: Date?
     @Environment(Session.self) private var session
-    @Environment(Reminder.self) private var reminder
-    @State private var problem: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -161,14 +183,10 @@ private struct DailyBook: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("کتاب رایگان امروز").font(.title2.bold()).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
                     Text("هر روز یک کتاب، باز برای همه").font(.subheadline).foregroundStyle(Color.ink.opacity(0.8))
+                    if let until { countdown(until) }
                 }
                 Spacer()
-                Button {
-                    if reminder.isOn { reminder.turnOff() } else { Task { if !(await reminder.turnOn()) { problem = Reminder.refused } } }
-                } label: {
-                    Image(systemName: reminder.isOn ? "bell.fill" : "bell").font(.title3).frame(width: 44, height: 44)
-                }
-                .accessibilityLabel(reminder.isOn ? "خاموش کردن یادآوری هر روز" : "یادآوری هر روز")
+                ReminderButton().font(.title3).frame(width: 44, height: 44)
             }
             NavigationLink(value: Route.book(book)) {
                 VStack(alignment: .leading, spacing: 14) {
@@ -198,12 +216,23 @@ private struct DailyBook: View {
             }
         }
         .padding(.horizontal)
-        .alert($problem)
+    }
+
+    private func countdown(_ end: Date) -> some View {
+        TimelineView(.periodic(from: .now, by: 1)) { now in
+            let left = end.timeIntervalSince(now.date)
+            if left > 0 {
+                Label { Text(verbatim: "رایگان، \(left.clock) مانده").monospacedDigit() } icon: { Image(systemName: "clock") }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.ink)
+                    .padding(.top, 2)
+            }
+        }
     }
 }
 
 /// A pile of books under one name.
-private struct CollectionCard: View {
+struct CollectionCard: View {
     let item: BookSet
 
     var body: some View {

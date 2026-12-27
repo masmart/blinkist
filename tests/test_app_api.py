@@ -4,6 +4,7 @@ from config import db
 from models.Book import Audios, Books, Ideas
 from models.Object import Objects
 from models.User import Bookmarks, Users
+from services import settings
 from services.books import book_service
 from tests.conftest import PASSWORD, make_book
 
@@ -73,6 +74,9 @@ def test_home_and_lists(app, guest, phone, book):
     assert guest('GET', '/home').json['daily']['slug'] == 'atomic'
     assert guest('GET', '/home').json['recommended'] == []
     assert phone('GET', '/home').json['recommended']
+    home = guest('GET', '/home').json
+    assert home['daily_until'].endswith('Z')
+    assert {item['id'] for group in home['groups'] for item in group['categories']} == {item['id'] for item in home['categories']}
     first = guest('GET', '/books?category=1').json
     assert (first['total'], len(first['items']), first['next']) == (31, 24, 2)
     assert guest('GET', '/books?category=1&page=2').json['next'] is None
@@ -152,6 +156,39 @@ def test_saving_rating_and_highlights(app, phone, book):
     path = f"/highlights/{made.json['id']}"
     assert phone('DELETE', path).status_code == 204
     assert phone('DELETE', path).status_code == 404
+
+
+def test_shelves(app, guest, phone, book):
+    assert guest('GET', '/shelves').status_code == 401
+    assert phone('POST', '/shelves', {'name': '  '}).status_code == 400
+    made = phone('POST', '/shelves', {'name': ' سفر '})
+    assert (made.status_code, made.json['name'], made.json['link']) == (201, 'سفر', None)
+    path = f"/shelves/{made.json['id']}"
+    assert phone('PUT', path + '/books/atomic').status_code == 204
+    assert phone('PUT', path + '/books/none').status_code == 404
+    assert phone('GET', '/books/atomic/shelves').json == [made.json['id']]
+    assert phone('GET', path).json['books'][0]['slug'] == 'atomic'
+    assert phone('GET', '/library').json['shelves'][0]['count'] == 1
+    changed = phone('PUT', path, {'name': 'کار', 'shared': True}).json
+    assert changed['name'] == 'کار'
+    assert guest.client.get('/' + changed['link'].split('/', 3)[3]).status_code == 200
+    assert phone('PUT', path, {'shared': False}).json['link'] is None
+    assert phone('PUT', path, {'name': ' '}).status_code == 400
+    other = Phone(app, guest('POST', '/register', {'email': 'other@example.com', 'password': PASSWORD}).json['token'])
+    for method, address, data in (('GET', path, None), ('PUT', path, {'name': 'x'}), ('DELETE', path, None),
+                                  ('PUT', path + '/books/atomic', None)):
+        assert other(method, address, data).status_code == 404
+    assert phone('DELETE', path + '/books/atomic').status_code == 204
+    assert phone('GET', path).json['books'] == []
+    assert phone('DELETE', path).status_code == 204
+    assert phone('GET', '/shelves').json == []
+
+
+def test_links_come_from_the_panel(app, guest):
+    assert guest('GET', '/links').json == []
+    with app.app_context():
+        settings.save({'telegram': 'https://t.me/ketabch'})
+    assert guest('GET', '/links').json[0]['url'] == 'https://t.me/ketabch'
 
 
 def test_interests(phone, book):

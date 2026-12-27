@@ -27,7 +27,9 @@ from services.books import SORTS, book_service
 from services.library import library_service
 from services.limits import allow, forgive
 from services.mail import mail_enabled, site_url, try_mail
+from services.onboarding import grouped
 from services.seo import plain
+from services.shelves import shelf_service
 from services.storage import media_url, object_name_from, storage_service
 from services.subscriptions import subscription_service
 from services.text import normalize_query
@@ -152,6 +154,18 @@ def _progress(entry):
 
 def _highlight(item):
     return {'id': item.id, 'idea_id': item.idea_id, 'text': item.text}
+
+
+def _shelf(shelf, books, limit=None):
+    return {
+        'id': shelf.id, 'name': shelf.name, 'count': len(books), 'books': [_book(book) for book in books[:limit]],
+        'link': site_url('shelf_bp.shared_view', token=shelf.token) if shelf.token else None,
+    }
+
+
+def _shelves():
+    """The member's shelves, each with the few covers that a small picture shows."""
+    return [_shelf(shelf, shelf_service.books(shelf), 3) for shelf in shelf_service.of(current_user.id)]
 
 
 def _user(user):
@@ -334,8 +348,10 @@ def interests():
 def home():
     signed_in = current_user.is_authenticated
     daily = book_service.daily()
+    categories = Categories.active().order_by(Categories.name).all()
     return jsonify({
         'daily': _book(daily) if daily else None,
+        'daily_until': _moment(datetime.utcnow() + timedelta(seconds=book_service.seconds_left())),
         'reading': [
             {'book': _book(entry.book), 'progress': _progress(entry)}
             for entry in library_service.continue_reading(current_user.id, 10)
@@ -343,7 +359,10 @@ def home():
         'recommended': [_book(book) for book in library_service.recommend(current_user, 20)] if signed_in else [],
         'popular': [_book(book) for book in book_service.popular(20)],
         'latest': [_book(book) for book in book_service.newest(20)],
-        'categories': [_category(item) for item in Categories.active().order_by(Categories.name)],
+        'categories': [_category(item) for item in categories],
+        'groups': [
+            {'name': name, 'categories': [_category(item) for item in items]} for name, items in grouped(categories)
+        ],
         'topics': [_topic(item) for item in Topics.active().order_by(Topics.name)],
         'collections': [
             _collection(item) for item in Collections.active().order_by(Collections.created_at.desc()).limit(20)
@@ -367,7 +386,15 @@ def books():
     return jsonify({
         'items': [_book(book) for book in page.items], 'total': page.total,
         'next': page.next_num if page.has_next else None,
+        'collections': [
+            _collection(item) for item in book_service.search_collections(text).limit(10)
+        ] if text and page.page == 1 else [],
     })
+
+
+def links():
+    """The site's pages on social networks, as an admin has set them."""
+    return jsonify([{'key': key, 'name': name, 'url': address} for key, name, address in settings.socials()])
 
 
 def collection(slug):
@@ -534,4 +561,59 @@ def library():
         ],
         'saved': [_book(item) for item in library_service.bookmarked(current_user.id, size=200).items],
         'finished': [_book(item) for item in library_service.finished(current_user.id, size=200).items],
+        'highlights': sum(len(items) for _, items in library_service.highlights_by_book(current_user.id)),
+        'shelves': _shelves(),
     })
+
+
+# Shelves --------------------------------------------------------------------
+def _own_shelf(shelf_id):
+    shelf = shelf_service.find(current_user.id, shelf_id)
+    if shelf is None:
+        raise ApiError(404, 'not_found', 'این قفسه پیدا نشد.')
+    return shelf
+
+
+def _whole_shelf(shelf):
+    return jsonify(_shelf(shelf, shelf_service.books(shelf)))
+
+
+@member
+def shelves():
+    if request.method == 'POST':
+        shelf = shelf_service.create(current_user.id, body(name=str)['name'])
+        if shelf is None:
+            raise ApiError(400, 'invalid', 'قفسه ساخته نشد. نامی بنویسید، یا اگر قفسه‌های زیادی دارید یکی را حذف کنید.')
+        return _whole_shelf(shelf), 201
+    return jsonify(_shelves())
+
+
+@member
+def shelf(shelf_id):
+    found = _own_shelf(shelf_id)
+    if request.method == 'DELETE':
+        shelf_service.delete(found)
+        return _done()
+    if request.method == 'PUT':
+        data = body()
+        if 'name' in data and not (isinstance(data['name'], str) and shelf_service.rename(found, data['name'])):
+            raise ApiError(400, 'invalid', 'نام قفسه خالی است.')
+        if isinstance(data.get('shared'), bool):
+            shelf_service.share(found, data['shared'])
+    return _whole_shelf(found)
+
+
+@member
+def shelf_book(shelf_id, slug):
+    found, item = _own_shelf(shelf_id), _book_or_404(slug)
+    if request.method == 'DELETE':
+        shelf_service.remove(found, item.id)
+    elif not shelf_service.add(found, item.id):
+        raise ApiError(400, 'full', 'این قفسه پر است.')
+    return _done()
+
+
+@member
+def book_shelves(slug):
+    """Ids of the member's shelves that hold this book."""
+    return jsonify(sorted(shelf_service.holding(current_user.id, _book_or_404(slug).id)))

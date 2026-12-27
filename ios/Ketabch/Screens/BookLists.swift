@@ -218,6 +218,7 @@ struct BookListView: View {
     @Environment(Session.self) private var session
     @State private var sort = "relevant"
     @State private var books: [Book] = []
+    @State private var collections: [BookSet] = []
     @State private var next: Int? = 1
     @State private var problem: Error?
     @State private var loaded: BookList?
@@ -228,12 +229,14 @@ struct BookListView: View {
         Group {
             if let problem, books.isEmpty {
                 Problem(error: problem) { await load(from: 1) }
-            } else if books.isEmpty, next == nil {
+            } else if books.isEmpty, collections.isEmpty, next == nil {
                 ContentUnavailableView("کتابی پیدا نشد", systemImage: "book.closed")
-            } else if books.isEmpty {
+            } else if books.isEmpty, collections.isEmpty {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollView {
+                    FoundCollections(items: collections).padding(.top)
+                    if !collections.isEmpty, !books.isEmpty { SectionTitle(title: "کتاب‌ها").padding(.top, 20) }
                     BookGrid(books: books) {
                         if problem != nil, let next {
                             Button("تلاش دوباره") { Task { await load(from: next) } }.padding()
@@ -275,6 +278,7 @@ struct BookListView: View {
             // The same book can come twice if the list moved between pages.
             let known = page == 1 ? [] : Set(books.map(\.slug))
             books = (page == 1 ? [] : books) + answer.items.filter { !known.contains($0.slug) }
+            if page == 1 { collections = answer.collections ?? [] }
             next = answer.next
             loaded = key
             problem = nil

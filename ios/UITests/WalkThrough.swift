@@ -43,6 +43,14 @@ final class WalkThrough: XCTestCase {
         }
     }
 
+    /// The system names the button after the page before, or just "Back".
+    private func back(to title: String) {
+        let bar = app.navigationBars.buttons
+        let named = bar.matching(NSPredicate(format: "identifier == 'BackButton' OR label IN %@", [title, "Back", "بازگشت"])).firstMatch
+        find(named).tap()
+        Thread.sleep(forTimeInterval: 0.8)
+    }
+
     func testReaderJourney() {
         XCUIDevice.shared.orientation = isPad ? .landscapeLeft : .portrait
         app.launch()
@@ -143,49 +151,80 @@ final class WalkThrough: XCTestCase {
         app.buttons["دانلود برای مطالعهٔ آفلاین"].tap()
         find(app.buttons["حذف از دستگاه"], 30)
 
-        app.buttons["read"].tap()
-        find(app.textViews["idea-text"])
-        shot("08-reader")
-        app.buttons["next"].tap()
-        find(app.staticTexts["ایدهٔ ۱"])
+        // A shelf of one's own, with this book on it.
+        app.buttons["shelves"].firstMatch.tap()
+        find(app.buttons["add-shelf"]).tap()
+        let shelf = find(app.alerts.textFields.firstMatch)
+        shelf.typeText("برای تعطیلات")
+        app.alerts.buttons["ساختن"].tap()
+        let chosen = find(app.buttons.matching(NSPredicate(format: "label CONTAINS 'برای تعطیلات'")).firstMatch)
+        XCTAssertTrue(chosen.isSelected, "A new shelf takes the book at once")
+        shot("07-book-shelves")
+        app.buttons["close-shelves"].tap()
 
+        find(app.buttons["read"]).tap()
+        let text = app.textViews.matching(identifier: "idea-text")
+        find(text.firstMatch)
+        shot("08-reader")
         // Select a word and keep it.
-        app.textViews["idea-text"].press(forDuration: 1.2)
+        text.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0)).withOffset(CGVector(dx: 0, dy: 16)).press(forDuration: 1.2)
         let mark = app.descendants(matching: .any)["هایلایت"].firstMatch
         find(mark)
         shot("09-selection")
         mark.tap()
+        app.buttons["text-settings"].firstMatch.tap()
+        shot("09-settings")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6)).tap()
 
-        find(app.buttons["listen"]).tap()
-        find(app.buttons["open-player"]).tap()
-        let time = find(app.staticTexts["time"])
+        app.buttons["next"].tap()
+        shot("09-reader-next")
+        app.buttons["listen"].tap()
+        let time = find(app.staticTexts["time"].firstMatch)
         let moved = expectation(for: NSPredicate(format: "label != '۰:۰۰'"), evaluatedWith: time)
         wait(for: [moved], timeout: 20)
+        shot("10-reader-playing")
+        app.buttons["open-player"].tap()
+        find(app.staticTexts["part"])
         shot("10-player")
         // The recordings are short; the next idea starts by itself.
         let next = expectation(for: NSPredicate(format: "label CONTAINS 'ایدهٔ ۲'"), evaluatedWith: app.staticTexts["part"])
         wait(for: [next], timeout: 40)
         app.buttons["close-player"].tap()
-        find(app.staticTexts["ایدهٔ ۲"])
+        // Otherwise the voice would finish the short demo book meanwhile.
+        app.buttons["listen"].tap()
+        shot("10-reader-followed")
         app.buttons["close-reader"].tap()
 
         find(app.buttons["mini-player"])
         shot("11-mini-player")
-        // Otherwise the voice would finish the short demo book meanwhile.
-        app.buttons["play"].firstMatch.tap()
 
         open("کتابخانه")
+        find(app.buttons["continue"].firstMatch)
         shot("12-library")
         // The book liked in the welcome came along.
-        app.buttons["ذخیره‌شده"].tap()
+        app.buttons["library-saved"].tap()
         find(app.buttons["برداشتن از کتابخانه"].firstMatch)
         shot("12-saved")
-        // On a phone the row of parts is wider than the screen.
-        if !app.buttons["هایلایت‌ها"].isHittable { app.buttons["تمام‌شده"].swipeRight() }
-        app.buttons["هایلایت‌ها"].tap()
+        back(to: "کتابخانه")
+        find(app.buttons["library-highlights"]).tap()
+        find(app.buttons["highlighted"].firstMatch).tap()
         shot("13-highlights")
-        app.buttons["دانلودها"].tap()
+        back(to: "هایلایت‌ها")
+        back(to: "کتابخانه")
+        find(app.buttons["library-copies"]).tap()
         shot("14-downloads")
+        back(to: "کتابخانه")
+        find(app.buttons["history"]).tap()
+        shot("14-history")
+        back(to: "کتابخانه")
+        let mine = app.buttons.matching(NSPredicate(format: "label CONTAINS 'برای تعطیلات'")).firstMatch
+        find(mine)
+        if !mine.isHittable { app.swipeUp() }
+        mine.tap()
+        find(app.buttons["share-shelf"]).tap()
+        find(app.buttons["send-shelf"])
+        shot("14-shelf")
+        back(to: "کتابخانه")
 
         open("خانه")
         shot("15-home")
@@ -209,7 +248,7 @@ final class WalkThrough: XCTestCase {
         find(app.buttons["read"])
         shot("20-dark-book")
         app.buttons["read"].tap()
-        find(app.textViews["idea-text"])
+        find(app.textViews["idea-text"].firstMatch)
         shot("21-dark-reader")
     }
 }
