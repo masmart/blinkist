@@ -79,7 +79,7 @@ struct PlayerView: View {
                     HStack(spacing: 0) {
                         ScrollView { main(cover: 230).frame(minHeight: place.size.height) }
                         Divider()
-                        IdeaList(ideas: player.ideas, current: player.order, choose: player.go).frame(width: 270)
+                        IdeaList(ideas: player.ideas, current: player.order) { player.go($0) }.frame(width: 270)
                     }
                 } else {
                     ScrollView { main(cover: min(290, place.size.height * 0.36)).frame(minHeight: place.size.height) }
