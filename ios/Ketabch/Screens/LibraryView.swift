@@ -50,7 +50,7 @@ struct LibraryView: View {
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
                 ReminderButton()
-                NavigationLink(value: Route.library(.highlights)) { Label("هایلایت‌ها", systemImage: "highlighter") }
+                Button { open(.library(.highlights)) } label: { Label("هایلایت‌ها", systemImage: "highlighter") }
             }
             if library?.shelves != nil {
                 ToolbarItem(placement: .primaryAction) {

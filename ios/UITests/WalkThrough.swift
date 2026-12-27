@@ -178,6 +178,8 @@ final class WalkThrough: XCTestCase {
 
         app.buttons["next"].tap()
         shot("09-reader-next")
+        // On an iPad the list beside the page has the same words.
+        if !isPad { XCTAssertTrue(app.staticTexts["ایدهٔ ۱"].firstMatch.isHittable, "The page moves to the next idea") }
         app.buttons["listen"].tap()
         let time = find(app.staticTexts["time"].firstMatch)
         let moved = expectation(for: NSPredicate(format: "label != '۰:۰۰'"), evaluatedWith: time)

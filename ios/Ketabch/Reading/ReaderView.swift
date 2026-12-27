@@ -85,6 +85,8 @@ private struct ReaderPages: View {
     private static let usualSize = 19
     private static let sizes = 15...30
     private static let end = "end"
+    /// Not the bare number: that could be the database id of another idea.
+    private static func anchor(_ order: Int) -> String { "idea-\(order)" }
 
     private var index: Int { content.ideas.firstIndex { $0.order == order } ?? 0 }
     private var idea: Idea { content.ideas[index] }
@@ -141,7 +143,7 @@ private struct ReaderPages: View {
                                     Color.clear.preference(key: IdeaFrames.self, value: [idea.order: part.frame(in: .named("reader"))])
                                 }
                             }
-                            .id(idea.order)
+                            .id(Self.anchor(idea.order))
                     }
                     ending(pages).id(Self.end)
                 }
@@ -311,7 +313,7 @@ private struct ReaderPages: View {
         if first != orders[0] {
             // The page must be laid out before it can scroll that far.
             try? await Task.sleep(for: .milliseconds(80))
-            pages.scrollTo(first, anchor: .top)
+            pages.scrollTo(Self.anchor(first), anchor: .top)
         }
     }
 
@@ -331,7 +333,7 @@ private struct ReaderPages: View {
     private func scroll(to order: Int, _ pages: ScrollViewProxy) {
         self.order = order
         place.quiet(for: 0.9)
-        withAnimation { pages.scrollTo(order, anchor: .top) }
+        withAnimation { pages.scrollTo(Self.anchor(order), anchor: .top) }
     }
 
     private func go(_ order: Int, _ pages: ScrollViewProxy) {
@@ -363,8 +365,8 @@ private struct ReaderPages: View {
             place.quiet(for: 0.6)
             Task {
                 try? await Task.sleep(for: .milliseconds(120))
-                guard let height = place.frames[order]?.height, height > screen.height else { return pages.scrollTo(order, anchor: .top) }
-                pages.scrollTo(order, anchor: UnitPoint(x: 0.5, y: place.part * height / (height - screen.height)))
+                guard let height = place.frames[order]?.height, height > screen.height else { return pages.scrollTo(Self.anchor(order), anchor: .top) }
+                pages.scrollTo(Self.anchor(order), anchor: UnitPoint(x: 0.5, y: place.part * height / (height - screen.height)))
             }
         }
         place.frames = frames

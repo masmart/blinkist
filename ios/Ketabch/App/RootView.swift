@@ -86,7 +86,9 @@ private struct SidebarLayout: View {
                 categories = home.categories
             }
         } detail: {
-            PlaceView(place: router.place).id(router.place)
+            // One stack for every place: replacing a stack that has pages open
+            // makes the next one drop the first page it is given.
+            PlaceView(place: router.place)
         }
     }
 }
@@ -107,6 +109,7 @@ private struct PlaceView: View {
                 case .category(let category): BookListView(list: .category(category))
                 }
             }
+            .id(place)
             .withMiniPlayer()
             .navigationDestination(for: Route.self) { route in
                 Group {
