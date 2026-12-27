@@ -562,7 +562,9 @@ def import_template_view():
         books = Books.active().filter(
             ~Books.id.in_(Ideas.active().with_entities(Ideas.book_id))
         ).order_by(Books.total_rating.desc().nullslast(), Books.id)
-    return send_file(importer.template(books), as_attachment=True, download_name='ketabch-books.xlsx')
+    elif request.args.get('covers'):
+        books = Books.kept().filter(func.coalesce(Books.cover_image, '') == '').order_by(Books.id)
+    return send_file(importer.template(books, ideas='covers' not in request.args), as_attachment=True, download_name='ketabch-books.xlsx')
 
 
 # Site pages and messages --------------------------------------------------

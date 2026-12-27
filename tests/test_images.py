@@ -1,12 +1,15 @@
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from io import BytesIO
 from threading import Thread
 
+from openpyxl import load_workbook
 import pytest
 
 from config import db
 from models.Author import Authors
 from models.Book import Books
 from models.Object import Objects
+from services import importer
 from services.images import BLINKIST, addresses, read_page
 from tests.conftest import make_book
 
@@ -102,6 +105,38 @@ def page(title, author, cover='/a.jpg', site=''):
 def test_a_page_is_read():
     assert read_page(page('Q&amp;A', 'Ann Lee &amp; Bo').decode()) == ('Q&A', 'Ann Lee & Bo', '/images/books/1/a.jpg')
     assert read_page('<title>Not found</title>')[2] == ''
+
+
+def test_the_picture_itself_will_do():
+    html = (
+        '<title>One Summary of Key Ideas and Review | A - Blinkist</title><img src="https://x.io/images/books/9/1_1/250.jpg" alt="">'
+        '<img src="https://x.io/images/books/1/1_1/470.jpg" alt="One Book Summary - One Book explained in key points">'
+    )
+    assert read_page(html)[2] == 'https://x.io/images/books/1/1_1/470.jpg'
+
+
+def test_cover_addresses_come_in_with_excel(app, admin, storage, site):
+    with app.app_context():
+        make_book('bare')
+        make_book('has', cover_image='mine.png')
+    data = admin.get('/admin/import/template?covers=1').data
+    book = load_workbook(BytesIO(data))
+    sheet = book[importer.BOOK_SHEET]
+    assert [row[0] for row in sheet.iter_rows(min_row=2, values_only=True)] == ['bare']
+    column = list(importer.BOOK_COLUMNS).index('نشانی کاور') + 1
+
+    def send(address):
+        sheet.cell(2, column, address)
+        stream = BytesIO()
+        book.save(stream)
+        stream.seek(0)
+        return admin.post('/admin/import', data={'file': (stream, 'a.xlsx'), 'action': 'save'}).status_code
+
+    assert send('javascript:x') == 400 and send(f'{site[0]}/a.jpg') == 200
+    assert '1 covers copied, 0 failed' in app.test_cli_runner().invoke(args=['fetch-covers']).output
+    with app.app_context():
+        assert Books.query.filter_by(slug='bare').one().cover_image.endswith('.jpg')
+    assert list(storage.objects.values()) == [JPG]
 
 
 def test_missing_covers_are_found_by_title(app, storage, site):

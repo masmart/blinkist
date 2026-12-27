@@ -147,6 +147,12 @@ def read_page(html):
             if value and '/images/books/' in value.group(1):
                 cover = unescape(value.group(1))
                 break
+    for tag in [] if cover else re.findall(r'<img\b[^>]*>', html, re.IGNORECASE):
+        # The page shows other books too; only the main one is called a summary.
+        value = re.search(r'src=["\']([^"\']+/images/books/[^"\']+)', tag, re.IGNORECASE)
+        if value and 'Book Summary' in tag:
+            cover = unescape(value.group(1))
+            break
     return title.strip(), re.sub(r'\s*-\s*Blinkist\s*$', '', author).strip(), cover
 
 
@@ -170,6 +176,8 @@ def find_cover(title, authors):
         reached = reached or data is not None or status in (404, 410)
         if data is None:
             if status not in (404, 410):
+                if status in (401, 403):
+                    trouble = f'the site refuses this server ({trouble})'
                 return None, None, f'{url}: {trouble}', reached
             continue
         page_title, page_author, cover = read_page(data.decode('utf-8', 'replace'))

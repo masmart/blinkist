@@ -31,6 +31,7 @@ BOOK_COLUMNS = {
     'نشانی': 'slug', 'عنوان': 'title', 'عنوان اصلی': 'original_title', 'نویسنده': 'author',
     'دسته‌بندی': 'category', 'زیرنویس': 'tagline', 'توضیحات': 'description', 'زمان مطالعه': 'read_time',
     'بهترین جمله': 'best_quote', 'لینک خرید': 'purchase_url',
+    'نشانی کاور': 'cover_image',
 }
 IDEA_COLUMNS = {
     'نشانی کتاب': 'slug', 'شماره': 'order', 'عنوان ایده': 'title', 'متن': 'text', 'متن نمونه': 'sample_text',
@@ -44,11 +45,12 @@ GUIDE = (
     'هر کتاب یک ردیف در برگهٔ «کتاب‌ها» و هر ایده یک ردیف در برگهٔ «ایده‌ها» است.',
     '«نشانی» کتاب را از ایده‌ها به کتاب وصل می‌کند. فقط حرف، عدد و خط تیره.',
     'اگر نشانی از قبل در سایت باشد، همان کتاب به‌روز می‌شود. خانهٔ خالی چیزی را عوض نمی‌کند.',
-    'برای کتاب تازه، همهٔ ستون‌ها جز «بهترین جمله» و «لینک خرید» لازم است.',
+    'برای کتاب تازه، همهٔ ستون‌ها جز «بهترین جمله»، «لینک خرید» و «نشانی کاور» لازم است.',
     'شمارهٔ ۰ پیش‌گفتار است و ایده‌ها از ۱ شروع می‌شوند.',
     'در متن، یک خط خالی پاراگراف تازه می‌سازد و خطی که با - شروع شود یک مورد فهرست است.',
     'دسته‌بندی باید از قبل ساخته شده باشد. نویسنده اگر نباشد ساخته می‌شود.',
-    'کاور و صوت را بعد از ورود، از صفحهٔ هر کتاب اضافه کنید.',
+    '«نشانی کاور» نشانی خود عکس است (مثلاً آخرش jpg.)، نه صفحه‌ای که عکس در آن است.',
+    'صوت را بعد از ورود، از صفحهٔ هر کتاب اضافه کنید.',
 )
 
 
@@ -175,6 +177,10 @@ def run(stream, save, as_drafts=False):
             errors.append(where + f'دسته‌بندی «{row["category"]}» وجود ندارد.')
         if 'purchase_url' in row and not row['purchase_url'].startswith(('http://', 'https://')):
             errors.append(where + 'لینک خرید باید با http یا https شروع شود.')
+        if 'cover_image' in row:
+            row['cover_image'] = str(row['cover_image'])
+            if not re.match(r'https?://[^\s/]+/\S+$', row['cover_image']) or len(row['cover_image']) > 2000:
+                errors.append(where + 'نشانی کاور باید نشانی کامل یک عکس باشد و با http یا https شروع شود.')
         report['updated_books' if book else 'new_books'] += 1
 
     taken = {(idea.book_id, idea.order) for idea in Ideas.active()}
@@ -217,7 +223,7 @@ def _store(session, book_rows, idea_rows, known, categories, as_drafts):
                 slug=row['slug'], type='book', ideas=0, has_audio=False, published_at=datetime.utcnow(),
                 is_draft=as_drafts,
             )
-        for field in ('title', 'original_title', 'tagline', 'read_time', 'best_quote', 'purchase_url'):
+        for field in ('title', 'original_title', 'tagline', 'read_time', 'best_quote', 'purchase_url', 'cover_image'):
             if field in row:
                 setattr(book, field, row[field])
         if 'tagline' in row:
@@ -266,8 +272,8 @@ def _let_go(session, ideas):
     ideas.clear()
 
 
-def template(books=()):
-    """Build the Excel template, listing ``books`` that still need text."""
+def template(books=(), ideas=True):
+    """Build the Excel template, listing ``books`` to complete."""
     workbook = Workbook()
     guide = workbook.active
     guide.title = 'راهنما'
@@ -282,8 +288,9 @@ def template(books=()):
             cell.font = Font(bold=True)
             sheet.column_dimensions[cell.column_letter].width = 26
     for book in books:
-        workbook[BOOK_SHEET].append([book.slug, book.title])
-        workbook[IDEA_SHEET].append([book.slug, 0])
+        workbook[BOOK_SHEET].append([book.slug, book.title, book.original_title])
+        if ideas:
+            workbook[IDEA_SHEET].append([book.slug, 0])
     for sheet in workbook:
         sheet.sheet_view.rightToLeft = True
         # A title that begins with "=" must stay text, not become a formula.
