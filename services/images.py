@@ -1,8 +1,14 @@
 """Bring covers that live on other sites into our own storage."""
 from concurrent.futures import ThreadPoolExecutor
+from html import unescape
+from http.client import HTTPException
 from io import BytesIO
+import re
+import time
+import unicodedata
 from urllib.request import Request, urlopen
 
+from sqlalchemy import or_
 from werkzeug.datastructures import FileStorage
 
 from models.Book import Books
@@ -12,6 +18,8 @@ from services.unit_of_work import transaction
 
 MAX_SIZE = 15 * 1024 * 1024
 BATCH = 40
+PAUSE = 2  # seconds before asking again
+TYPES = {'jpg': 'image/jpeg', 'png': 'image/png', 'webp': 'image/webp'}
 
 
 def _extension(data):
@@ -25,23 +33,40 @@ def _extension(data):
     return None
 
 
-def download(url, attempts=3, timeout=30):
-    """Return ``(bytes, extension, None)`` or ``(None, None, reason)``."""
-    reason = ''
-    for _ in range(attempts):
+def _get(url, attempts=3, timeout=30):
+    """Return ``(bytes, status, reason)``; without an answer the bytes are None."""
+    status, reason = None, ''
+    for attempt in range(attempts):
+        if attempt:
+            time.sleep(PAUSE * attempt)
         try:
             with urlopen(Request(url, headers={'User-Agent': 'Mozilla/5.0'}), timeout=timeout) as answer:
                 data = answer.read(MAX_SIZE + 1)
-        except (OSError, ValueError) as error:  # URLError and timeouts are OSErrors
-            reason = str(error)
-            if getattr(error, 'code', 500) < 500:
+        except (OSError, HTTPException, ValueError) as error:  # URLError and timeouts are OSErrors
+            status, reason = getattr(error, 'code', None), str(error)
+            if status and status < 500 and status != 429:
                 break  # Refused or missing: asking again will not help.
             continue
         if len(data) > MAX_SIZE:
-            return None, None, 'the file is too large'
-        extension = _extension(data)
-        return (data, extension, None) if extension else (None, None, 'the answer is not an image')
-    return None, None, reason or 'no answer'
+            return None, 200, 'the file is too large'
+        return data, 200, ''
+    return None, status, reason
+
+
+def download(url):
+    """Return ``(bytes, extension, None)`` or ``(None, None, reason)``."""
+    data, _, reason = _get(url)
+    if data is None:
+        return None, None, reason
+    extension = _extension(data)
+    return (data, extension, None) if extension else (None, None, 'the answer is not an image')
+
+
+def _store(data, extension, bucket):
+    return storage_service.upload(
+        FileStorage(BytesIO(data), filename=f'cover.{extension}', content_type=TYPES[extension]),
+        bucket, '127.0.0.1', IMAGE_EXTENSIONS,
+    )
 
 
 def outside_covers():
@@ -71,11 +96,7 @@ def fetch_covers(bucket, limit=None, workers=8, report=lambda *_: None):
                 if data is None:
                     failed.append((f'{model.__tablename__} {key}', url, reason))
                     continue
-                name = storage_service.upload(
-                    FileStorage(BytesIO(data), filename=f'cover.{extension}', content_type={
-                        'jpg': 'image/jpeg', 'png': 'image/png', 'webp': 'image/webp',
-                    }[extension]), bucket, '127.0.0.1', IMAGE_EXTENSIONS,
-                )
+                name = _store(data, extension, bucket)
                 with transaction():
                     # Only if nobody chose another cover in the meantime.
                     model.query.filter_by(id=key, cover_image=url).update({'cover_image': name}, synchronize_session=False)
@@ -85,3 +106,106 @@ def fetch_covers(bucket, limit=None, workers=8, report=lambda *_: None):
                 # Nothing has come through: the other site is out of reach.
                 return 0, failed
     return len(rows) - len(failed), failed
+
+
+# Covers found by title ------------------------------------------------------
+BLINKIST = 'https://www.blinkist.com/books/'
+
+
+def _words(text):
+    """Lower-case Latin words, the way Blinkist writes a title in an address."""
+    text = unicodedata.normalize('NFKD', text or '')
+    text = ''.join(letter for letter in text if not unicodedata.combining(letter))
+    text = re.sub(r"['’‘`´]", '', text).replace('%', ' percent ')
+    return re.findall(r'[a-z0-9]+', text.lower())
+
+
+def addresses(title):
+    """Likely pages of a book, best guess first: ``the-great-mental-models-en``."""
+    guesses = []
+    for part in (title, re.split(r'[:(–—]', title)[0]):
+        for text in (part.replace('&', ' and '), part.replace('&', ' ')):
+            words = _words(text)
+            if words:
+                guesses.append(BLINKIST + '-'.join(words) + '-en')
+    return list(dict.fromkeys(guesses))
+
+
+def read_page(html):
+    """Return the title, the author and the cover a Blinkist book page names."""
+    def find(pattern):
+        found = re.search(pattern, html, re.IGNORECASE | re.DOTALL)
+        return unescape(found.group(1)).strip() if found else ''
+
+    heading = find(r'<title[^>]*>(.*?)</title>')
+    title, _, author = heading.partition('|')
+    title = re.split(r'\s*(?:\[Full Summary\]|Summary of Key Ideas)', title)[0]
+    cover = ''
+    for tag in re.findall(r'<meta\b[^>]*>', html, re.IGNORECASE):
+        if re.search(r'(?:property|name)=["\']og:image["\']', tag, re.IGNORECASE):
+            value = re.search(r'content=["\']([^"\']+)', tag, re.IGNORECASE)
+            if value and '/images/books/' in value.group(1):
+                cover = unescape(value.group(1))
+                break
+    return title.strip(), re.sub(r'\s*-\s*Blinkist\s*$', '', author).strip(), cover
+
+
+def _same_book(title, authors, page_title, page_author):
+    """A wrong cover is worse than none, so the page must name the same book."""
+    wanted, found = _words(title.replace('&', ' and ')), _words(page_title.replace('&', ' and '))
+    short = _words(re.split(r'[:(–—]', title)[0].replace('&', ' and '))
+    if not found or found not in (wanted, short):
+        return False
+    known = {word for word in _words(authors) if len(word) > 2}
+    shared = known & set(_words(page_author))
+    # Imported authors may have only a Persian name; then the full title decides.
+    return bool(shared) if known and page_author else found == wanted
+
+
+def find_cover(title, authors):
+    """Return ``(bytes, extension, reason, reached)`` for a book known by its English title."""
+    reason, reached = 'no page with this title', False
+    for url in addresses(title):
+        data, status, trouble = _get(url)
+        reached = reached or data is not None or status in (404, 410)
+        if data is None:
+            if status not in (404, 410):
+                return None, None, f'{url}: {trouble}', reached
+            continue
+        page_title, page_author, cover = read_page(data.decode('utf-8', 'replace'))
+        if not _same_book(title, authors, page_title, page_author):
+            reason = f'{url} is about "{page_title}" by {page_author or "?"}'
+        elif not cover:
+            reason = f'{url} shows no cover'
+        else:
+            image, extension, trouble = download(cover)
+            return image, extension, trouble, reached
+    return None, None, reason, reached
+
+
+def find_missing_covers(bucket, limit=None, workers=4, report=lambda *_: None):
+    """Give books without a cover the one on Blinkist's page of the same title."""
+    books = [
+        (book.id, book.original_title, ' '.join(author.original_name for author in book.authors))
+        for book in Books.kept().filter(or_(Books.cover_image.is_(None), Books.cover_image == '')).order_by(Books.id)
+        if addresses(book.original_title)
+    ][:limit]
+    failed, answered = [], False
+    with ThreadPoolExecutor(workers) as pool:
+        for start in range(0, len(books), BATCH):
+            batch = books[start:start + BATCH]
+            results = pool.map(lambda book: find_cover(book[1], book[2]), batch)
+            for (key, title, _), (data, extension, reason, reached) in zip(batch, results):
+                answered = answered or reached
+                if data is None:
+                    failed.append((f'books {key}', title, reason))
+                    continue
+                name = _store(data, extension, bucket)
+                with transaction():
+                    Books.query.filter(
+                        Books.id == key, or_(Books.cover_image.is_(None), Books.cover_image == '')
+                    ).update({'cover_image': name}, synchronize_session=False)
+            report(start + len(batch), len(books), len(failed))
+            if not answered:
+                return 0, failed
+    return len(books) - len(failed), failed

@@ -59,8 +59,28 @@ class BookService:
 
     def totals(self):
         """Figures shown on the landing page. Every one is counted, never typed in."""
-        count, minutes = Books.active().with_entities(func.count(Books.id), func.avg(Books.read_time)).one()
-        return {'books': count, 'minutes': round(minutes or 0)}
+        count, minutes = Books.active().with_entities(
+            func.count(Books.id), func.avg(func.nullif(Books.read_time, 0))
+        ).one()
+        return {
+            'books': count, 'minutes': round(minutes or 0),
+            'categories': Categories.active().filter(Categories.books.any(
+                Books.deleted_at.is_(None) & Books.is_draft.is_(False)
+            )).count(),
+        }
+
+    def publish_drafts(self):
+        """Put every draft that has what a book page needs on the site; return how many."""
+        ready = [book.id for book in Books.kept().filter(
+            Books.is_draft.is_(True), Books.original_title != '', Books.tagline != '', Books.description != '',
+            Books.read_time > 0, Books.authors.any(), Books.categories.any(),
+        ).with_entities(Books.id)]
+        with transaction():
+            for start in range(0, len(ready), 500):
+                Books.query.filter(Books.id.in_(ready[start:start + 500])).update(
+                    {'is_draft': False, 'published_at': datetime.utcnow()}, synchronize_session=False
+                )
+        return len(ready)
 
     def sync_counts(self, book):
         """Refresh the figures stored on the book after its parts change."""

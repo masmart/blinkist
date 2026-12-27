@@ -8,6 +8,7 @@ from config import db
 from models.Activity import ReadingProgress
 from models.Author import Authors
 from models.Book import Audios, Books, Ideas
+from models.Category import Categories
 from models.Object import Objects
 from models.Shelf import Shelves
 from models.User import Users
@@ -64,6 +65,22 @@ def test_taking_a_book_off_the_site_hides_it_from_shelves_and_libraries(app, adm
     for path in ('/dashboard/', '/dashboard/library', '/shelves/1'):
         assert '/book/atomic' not in member.get(path).text, path
     assert member.get('/').status_code == 200
+
+
+def test_front_page_figures_follow_the_published_books(app, admin, client, book):
+    with app.app_context():
+        for number in range(3):
+            make_book(f'draft-{number}').is_draft = True
+        make_book('unfinished', ideas=0, title='x').is_draft = True
+        Books.query.filter_by(slug='unfinished').one().read_time = 0
+        db.session.add(Categories(name='خالی', original_name='Empty', slug='empty', description='.'))
+        db.session.commit()
+    page = client.get('/').text
+    assert '۱ کتاب</dd>' in page and '۱ دسته</dd>' in page
+    assert 'انتشار همهٔ پیش‌نویس‌ها' in admin.get('/admin/books?drafts=1').text
+    assert '۱ کتاب پیش‌نویس ماند' in admin.post('/admin/books/publish', follow_redirects=True).text
+    page = client.get('/').text
+    assert '۴ کتاب</dd>' in page and '۱۰ دقیقه</dd>' in page
 
 
 # Sound ----------------------------------------------------------------------

@@ -46,21 +46,28 @@ def register_commands(app):
             raise click.ClickException('Set SITE_URL so that reminders can link to the site.')
         click.echo(f'{subscription_service.send_reminders()} reminders sent.')
 
+    def copy_covers(work, limit):
+        saved, failed = work(
+            app.config['MINIO_BOOK_COVER_BUCKET'], limit,
+            report=lambda done, total, missed: click.echo(f'{done} of {total} ({missed} failed)'),
+        )
+        for row, name, reason in failed:
+            click.echo(f'FAILED {row}: {name} ({reason})', err=True)
+        click.echo(f'{saved} covers copied, {len(failed)} failed.')
+        if failed:
+            raise click.ClickException('Run the command again to retry the failed ones.')
+
     @app.cli.command('fetch-covers')
     @click.option('--limit', type=int, help='Stop after this many, to try it out.')
     def fetch_covers(limit):
         """Copy covers hosted on other sites into the storage."""
-        def report(done, total, failed):
-            click.echo(f'{done} of {total} ({failed} failed)')
+        copy_covers(images.fetch_covers, limit)
 
-        saved, failed = images.fetch_covers(app.config['MINIO_BOOK_COVER_BUCKET'], limit, report=report)
-        for row, url, reason in failed[:20]:
-            click.echo(f'FAILED {row}: {url} ({reason})', err=True)
-        if len(failed) > 20:
-            click.echo(f'... and {len(failed) - 20} more', err=True)
-        click.echo(f'{saved} covers copied, {len(failed)} failed.')
-        if failed:
-            raise click.ClickException('Run the command again to retry the failed ones.')
+    @app.cli.command('find-covers')
+    @click.option('--limit', type=int, help='Stop after this many, to try it out.')
+    def find_covers(limit):
+        """Find covers on Blinkist, by English title, for books that have none."""
+        copy_covers(images.find_missing_covers, limit)
 
     @app.cli.command('backup-media')
     @click.argument('folder')

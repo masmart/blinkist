@@ -10,6 +10,13 @@
 {% endblock %}
 
 {% block content %}
+{% if drafts and items.total %}
+<form method="post" action="{{ url_for('admin_bp.books_publish_view') }}" data-confirm="همهٔ پیش‌نویس‌های کامل در سایت منتشر شوند؟" class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded bg-background-yellow p-4 text-sm">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <span>پیش‌نویس‌ها در سایت دیده نمی‌شوند و در عددهای صفحهٔ اول هم نمی‌آیند.</span>
+    <button class="rounded-md bg-midnight px-4 py-2 font-medium text-white">انتشار همهٔ پیش‌نویس‌ها</button>
+</form>
+{% endif %}
 <ul class="divide-y divide-gray-200 bg-white shadow sm:rounded-md mb-6">
     {% for item in items %}
     <li class="flex items-center gap-4 px-4 py-4">

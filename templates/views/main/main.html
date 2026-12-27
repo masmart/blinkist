@@ -53,7 +53,7 @@
                 <li>
                     <img src="{{ url_for('static', filename='images/home/curious.svg') }}" alt="">
                     <h3>کنجکاوی‌تان را دنبال کنید</h3>
-                    <p>{% if totals.books %}{{ totals.books|fa }} کتاب در {{ categories|length|fa }} دسته، با{% else %}با{% endif %} پیشنهادهایی بر اساس علاقه‌های خودتان.</p>
+                    <p>{% if totals.books %}{{ totals.books|fa }} کتاب در {{ totals.categories|fa }} دسته، با{% else %}با{% endif %} پیشنهادهایی بر اساس علاقه‌های خودتان.</p>
                 </li>
                 <li>
                     <img src="{{ url_for('static', filename='images/home/highlight.svg') }}" alt="">
@@ -89,7 +89,7 @@
             </div>
             <div>
                 <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 42V22M24 28c-10 0-14-6-14-14 9 0 14 5 14 14zM24 22c0-9 5-14 14-14 0 9-5 14-14 14zM10 42h28" /></svg>
-                <dd>{{ categories|length|fa }} دسته</dd><dt>برای یاد گرفتن و رشد</dt>
+                <dd>{{ totals.categories|fa }} دسته</dd><dt>برای یاد گرفتن و رشد</dt>
             </div>
         </dl>
         {% endif %}
@@ -248,7 +248,7 @@
         {% endmacro %}
         {% call question('کتابچ به چه کار من می‌آید؟') %}کتابچ ایده‌های اصلی کتاب‌های غیرداستانی را در چند بخش کوتاه خلاصه می‌کند تا بتوانید در زمان کم با آن‌ها آشنا شوید.{% endcall %}
         {% call question('چطور از کتابچ استفاده کنم؟') %}ثبت‌نام کنید، چند موضوع را که دوست دارید انتخاب کنید و خواندن را شروع کنید. کتابچ در مرورگر گوشی و کامپیوتر کار می‌کند و می‌توانید آن را به صفحهٔ اصلی گوشی هم اضافه کنید.{% endcall %}
-        {% call question('چه کتاب‌هایی در کتابچ هست؟') %}{% if totals.books %}{{ totals.books|fa }} کتاب غیرداستانی در {{ categories|length|fa }} دسته؛ {% endif %}همه را در <a href="{{ url_for('category_bp.category_list_view') }}">دسته‌بندی‌ها</a> ببینید.{% endcall %}
+        {% call question('چه کتاب‌هایی در کتابچ هست؟') %}{% if totals.books %}{{ totals.books|fa }} کتاب غیرداستانی در {{ totals.categories|fa }} دسته؛ {% endif %}همه را در <a href="{{ url_for('category_bp.category_list_view') }}">دسته‌بندی‌ها</a> ببینید.{% endcall %}
         {% call question('کتاب رایگان امروز یعنی چه؟') %}هر روز متن کامل یک خلاصه بدون نیاز به ثبت‌نام باز است. فردا کتاب دیگری جای آن را می‌گیرد.{% endcall %}
         {% call question('با ثبت‌نام چه چیزی به دست می‌آورم؟') %}{% if subscription_required %}کتاب رایگان هر روز را می‌خوانید و گوش می‌کنید،{% else %}همهٔ خلاصه‌ها را می‌خوانید،{% endif %} جای مطالعه‌تان حفظ می‌شود، جمله‌ها را هایلایت می‌کنید و پیشنهادهایی بر اساس علاقه‌تان می‌گیرید.{% if subscription_required %} برای خواندن بقیهٔ کتاب‌ها <a href="{{ url_for('subscription_bp.plans_view') }}">اشتراک</a> لازم است.{% endif %}{% endcall %}
         {% call question('بدون اینترنت هم می‌شود خواند؟') %}بله. کتاب را از قبل روی دستگاه خود ذخیره کنید تا بدون اینترنت هم باز شود.{% endcall %}

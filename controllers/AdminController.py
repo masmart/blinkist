@@ -25,7 +25,7 @@ from services.links import save_links
 from services.payments import get_gateway
 from services.storage import AUDIO_EXTENSIONS, IMAGE_EXTENSIONS, storage_service
 from services.subscriptions import subscription_service
-from services.text import normalize_query, unique_slug
+from services.text import fa_digits, normalize_query, unique_slug
 from services.unit_of_work import transaction
 
 PER_PAGE = 20
@@ -146,6 +146,16 @@ def books_view():
     if drafts:
         books = books.filter(Books.is_draft.is_(True))
     return render_template('admin/books.html', items=_page(books), query=query, drafts=drafts)
+
+
+def books_publish_view():
+    count = book_service.publish_drafts()
+    left = Books.kept().filter(Books.is_draft.is_(True)).count()
+    text = f'{fa_digits(count)} کتاب منتشر شد.'
+    if left:
+        text += f' {fa_digits(left)} کتاب پیش‌نویس ماند، چون عنوان اصلی، زیرنویس، توضیحات، زمان مطالعه، نویسنده یا دسته‌بندی ندارد.'
+    flash(text, 'success')
+    return redirect(url_for('admin_bp.books_view', drafts=1 if left else None))
 
 
 def _whole_audio(book):
