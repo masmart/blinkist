@@ -64,6 +64,7 @@ private class MarkableText(context: Context) : TextView(context), ActionMode.Cal
     private var marked = emptyList<Pair<Highlight, IntRange>>()
 
     init {
+        id = R.id.idea_text
         typeface = ResourcesCompat.getFont(context, R.font.vazirmatn_regular)
         textDirection = View.TEXT_DIRECTION_RTL
         textAlignment = View.TEXT_ALIGNMENT_VIEW_START

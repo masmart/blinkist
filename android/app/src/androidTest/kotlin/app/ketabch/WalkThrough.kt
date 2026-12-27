@@ -59,6 +59,9 @@ class WalkThrough {
     private fun find(what: BySelector, seconds: Int = 40): UiObject2 =
         phone.wait(Until.findObject(what), seconds * 1000L) ?: throw AssertionError("$what is missing")
 
+    /** The text of an idea is a view of the system, with an id of its own kind. */
+    private val words = By.res(tools.targetContext.packageName, "idea_text")
+
     private fun tag(name: String) = By.res(name)
     private fun tap(name: String) = tap(tag(name))
 
@@ -178,7 +181,7 @@ class WalkThrough {
         back()
 
         tap("read")
-        val text = find(tag("idea-text"))
+        val text = find(words)
         shot("08-reader")
         // Select a word and keep it.
         val place = text.visibleBounds
@@ -263,7 +266,7 @@ class WalkThrough {
             find(tag("read"))
             shot("20-dark-book")
             tap("read")
-            find(tag("idea-text"))
+            find(words)
             shot("21-dark-reader")
         } finally {
             shell("cmd uimode night no")

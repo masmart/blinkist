@@ -391,7 +391,7 @@ private fun Section(idea: Idea, size: Int, highlights: List<Highlight>, add: (St
     Column(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, top = 32.dp, bottom = 12.dp), Arrangement.spacedBy(12.dp)) {
         Text(partName(idea.order), style = Type.small, color = colors.text.copy(alpha = 0.65f))
         Text(idea.title, Modifier.semantics { heading() }, style = Type.title.copy(fontSize = (size * 1.4f).sp), color = colors.ink)
-        TextPage(text, size, colors.text, MARK, highlights, add, remove, Modifier.testTag("idea-text"))
+        TextPage(text, size, colors.text, MARK, highlights, add, remove)
     }
 }
 

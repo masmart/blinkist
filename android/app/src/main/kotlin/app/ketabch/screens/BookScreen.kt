@@ -129,7 +129,7 @@ private fun Details(app: KetabchApp, book: Book, details: BookDetails, panel: Co
                 }
             }
         }
-        item { Chips(app, details) }
+        item { Centered(760.dp) { Chips(app, details) } }
         item {
             Centered(760.dp) {
                 Column(Modifier.padding(horizontal = 20.dp, vertical = 20.dp), Arrangement.spacedBy(26.dp)) {
