@@ -3,12 +3,14 @@ from concurrent.futures import ThreadPoolExecutor
 from html import unescape
 from http.client import HTTPException
 from io import BytesIO
+from pathlib import PurePosixPath
 import re
 import time
 import unicodedata
 from urllib.request import Request, urlopen
+from zipfile import ZipFile
 
-from sqlalchemy import or_
+from sqlalchemy import func, or_
 from werkzeug.datastructures import FileStorage
 
 from models.Book import Books
@@ -217,3 +219,61 @@ def find_missing_covers(bucket, limit=None, workers=4, report=lambda *_: None):
             if not answered:
                 return 0, failed
     return len(books) - len(failed), failed
+
+
+def _file_key(name):
+    """Compare file names and book addresses alike: a Mac takes letters such as آ apart."""
+    return unicodedata.normalize('NFC', name).strip().casefold()
+
+
+def _zip_name(entry):
+    """Return the real name of a file in a zip; a Mac does not mark its names as UTF-8."""
+    if entry.flag_bits & 0x800:
+        return entry.filename
+    try:
+        return entry.filename.encode('cp437').decode('utf-8')
+    except UnicodeError:
+        return entry.filename
+
+
+def attach_covers(archive, bucket, limit=None, replace=False, report=lambda *_: None):
+    """Give each book the picture in ``archive`` that is named after its address.
+
+    Books that have a cover keep it unless ``replace`` is set, so a later run
+    goes on with what is left. Return the number saved, the number of books
+    that already had a cover and the failures as ``(file name, reason)``.
+    """
+    books = {
+        _file_key(slug): (key, cover or '')
+        for key, slug, cover in Books.kept().with_entities(Books.id, Books.slug, Books.cover_image)
+    }
+    saved, had, failed = 0, 0, []
+    with ZipFile(archive) as files:
+        pictures = []
+        for entry in files.infolist():
+            path = PurePosixPath(_zip_name(entry))
+            if entry.is_dir() or path.name.startswith('.') or '__MACOSX' in path.parts:
+                continue
+            key, cover = books.get(_file_key(path.stem), (None, ''))
+            if key is None:
+                failed.append((path.name, 'no book has this address'))
+            elif cover and not replace:
+                had += 1
+            else:
+                pictures.append((entry, path.name, key, cover))
+        pictures = pictures[:limit]
+        for done, (entry, name, key, cover) in enumerate(pictures, start=1):
+            data = files.read(entry) if entry.file_size <= MAX_SIZE else b''
+            extension = _extension(data)
+            if extension is None:
+                failed.append((name, 'not a JPG, PNG or WebP picture of at most 15 MB'))
+            else:
+                stored = _store(data, extension, bucket)
+                with transaction():
+                    # Only if nobody chose another cover in the meantime.
+                    saved += Books.query.filter(
+                        Books.id == key, func.coalesce(Books.cover_image, '') == cover
+                    ).update({'cover_image': stored}, synchronize_session=False)
+            if done % 100 == 0 or done == len(pictures):
+                report(done, len(pictures))
+    return saved, had, failed

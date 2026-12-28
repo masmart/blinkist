@@ -1,4 +1,6 @@
 """Command line tools: ``flask --app app <command>``."""
+from zipfile import BadZipFile
+
 import click
 
 from models.User import Users  # noqa: F401  (registers the model)
@@ -68,6 +70,23 @@ def register_commands(app):
     def find_covers(limit):
         """Find covers on Blinkist, by English title, for books that have none."""
         copy_covers(images.find_missing_covers, limit)
+
+    @app.cli.command('attach-covers')
+    @click.argument('archive', type=click.Path(exists=True, dir_okay=False))
+    @click.option('--limit', type=int, help='Stop after this many, to try it out.')
+    @click.option('--replace', is_flag=True, help='Also replace the covers that books already have.')
+    def attach_covers(archive, limit, replace):
+        """Give books the pictures in the zip file ARCHIVE, named after each book's address."""
+        try:
+            saved, had, failed = images.attach_covers(
+                archive, app.config['MINIO_BOOK_COVER_BUCKET'], limit, replace,
+                report=lambda done, total: click.echo(f'{done} of {total}'),
+            )
+        except BadZipFile:
+            raise click.ClickException('This is not a zip file.')
+        for name, reason in failed:
+            click.echo(f'SKIPPED {name}: {reason}', err=True)
+        click.echo(f'{saved} covers attached, {had} books already had one, {len(failed)} files skipped.')
 
     @app.cli.command('backup-media')
     @click.argument('folder')

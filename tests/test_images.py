@@ -1,6 +1,8 @@
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from io import BytesIO
 from threading import Thread
+import unicodedata
+from zipfile import ZipFile
 
 from openpyxl import load_workbook
 import pytest
@@ -159,3 +161,40 @@ def test_missing_covers_are_found_by_title(app, storage, site):
         assert covers['Good Book'].endswith('.jpg') and covers['Has One'] == 'mine.png'
         assert not covers['Same Name'] and not covers['Moved'] and not covers['Nowhere']
     assert list(storage.objects.values()) == [JPG]
+
+
+def test_covers_come_from_a_zip(app, storage, tmp_path):
+    with app.app_context():
+        for slug in ('plain', 'آماده', 'last', 'broken'):
+            make_book(slug)
+        make_book('has', cover_image='mine.png')
+    archive = tmp_path / 'covers.zip'
+    # The way a Mac writes it: letters taken apart and no mark for UTF-8.
+    mac_name = unicodedata.normalize('NFD', 'covers/آماده.jpg').encode()
+    with ZipFile(archive, 'w') as files:
+        for name, data in (
+            ('covers/plain.jpg', JPG), ('covers/' + 'x' * (len(mac_name) - 11) + '.jpg', JPG), ('covers/last.jpg', JPG),
+            ('covers/has.jpg', JPG), ('covers/broken.png', b'<html>'), ('covers/unknown.jpg', JPG),
+            ('covers/.addresses.json', b'{}'), ('__MACOSX/covers/._plain.jpg', b'x'),
+        ):
+            files.writestr(name, data)
+    raw = archive.read_bytes()
+    archive.write_bytes(raw.replace(b'covers/' + b'x' * (len(mac_name) - 11) + b'.jpg', mac_name))
+
+    def run(*options):
+        return app.test_cli_runner().invoke(args=['attach-covers', str(archive), *options]).output
+
+    def covers():
+        with app.app_context():
+            return {book.slug: book.cover_image for book in Books.query}
+
+    assert '1 covers attached, 1 books already had one' in run('--limit', '1')
+    output = run()
+    assert '2 covers attached, 2 books already had one, 2 files skipped.' in output
+    assert 'SKIPPED unknown.jpg: no book has this address' in output and 'SKIPPED broken.png' in output
+    found = covers()
+    assert found['has'] == 'mine.png' and not found['broken']
+    assert all(found[slug].endswith('.jpg') for slug in ('plain', 'آماده', 'last'))
+    assert '4 covers attached' in run('--replace') and covers()['has'] != 'mine.png'
+    archive.write_bytes(b'no')
+    assert 'This is not a zip file.' in run()
