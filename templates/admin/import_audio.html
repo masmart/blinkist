@@ -3,23 +3,21 @@
 {% block header %}<h1 class="mx-auto max-w-7xl py-4 px-4 lg:px-8 text-lg font-medium text-dark-grey">ورود گروهی صوت از پوشه</h1>{% endblock %}
 
 {% block content %}
-<div class="px-4 sm:px-0 mb-6 text-sm text-dark-grey">
-    <p class="mb-3">پوشهٔ اصلی Blinks را بدون تغییر نام انتخاب کنید. کتاب‌ها از نام پوشه و بلینک‌ها از عنوان یا شمارهٔ فایل تشخیص داده می‌شوند:</p>
-    <pre dir="ltr" class="overflow-x-auto rounded-md bg-white p-4 text-left shadow">Blinks/Adam Grant - Think Again/00 - Introduction.m4a
-Blinks/Adam Grant - Think Again/01 - A blink title.m4a</pre>
-    <ul class="list-disc pr-6 mt-3 space-y-2">
-        <li>نام پوشه می‌تواند «نویسنده - نام انگلیسی کتاب»، عنوان فارسی یا انگلیسی، یا نشانی کتاب در سایت باشد. تفاوت حروف بزرگ و کوچک، فاصله و علائم نگارشی نادیده گرفته می‌شود.</li>
-        <li>عنوان بلینک، حتی اگر در نام فایل کوتاه شده باشد، با عنوان‌های سایت تطبیق داده می‌شود. فایل‌های شماره‌دار مثل <span dir="ltr">01 - Title.m4a</span> و <span dir="ltr">1.m4a</span> هم پشتیبانی می‌شوند. شمارهٔ ۰ پیش‌گفتار است.</li>
-        <li>فایل <span dir="ltr">book.m4a</span> یا فایلی با عنوان خود کتاب، صوت کامل کتاب محسوب می‌شود.</li>
-        <li>ابتدا نتیجهٔ تشخیص را در فهرست ببینید و «آپلود و اتصال» را بزنید. موارد مبهم یا پیدا‌نشده وارد نمی‌شوند؛ بقیه ادامه پیدا می‌کنند. بلینک باید از قبل در سایت موجود باشد.</li>
-        <li>فایل‌های غیرصوتی و مخفی پوشه نادیده گرفته می‌شوند.</li>
-        <li>می‌توانید یک پوشه یا پوشه‌ای شامل چند کتاب را انتخاب کنید؛ هر بار تا {{ limit|fa }} فایل و هر فایل تا {{ (config.MAX_CONTENT_LENGTH // 1048576)|fa }} مگابایت.</li>
-    </ul>
-</div>
+<details id="audio-completed" class="bg-white shadow sm:rounded-lg mb-6" hidden>
+    <summary class="cursor-pointer px-6 py-4 font-medium">تکمیل‌شده‌ها (۰)</summary>
+    <ul id="audio-completed-files" class="divide-y divide-light-grey text-sm"></ul>
+</details>
+<section class="bg-white p-4 shadow sm:rounded-lg mb-6" id="storage-diagnostics" data-url="{{ url_for('admin_bp.storage_diagnostics_view') }}">
+    <button type="button" class="rounded-md border border-midnight px-4 py-2 text-sm font-medium">بررسی فایل‌سرور</button>
+    <span role="status" class="text-sm mr-3"></span>
+    <details class="mt-3" hidden>
+        <summary class="cursor-pointer text-sm">گزارش قابل ارسال</summary>
+        <textarea readonly dir="ltr" rows="12" aria-label="گزارش فایل‌سرور" class="w-full mt-2 text-xs p-3 border rounded"></textarea>
+    </details>
+</section>
 <form id="audio-import" class="bg-white p-6 shadow sm:rounded-lg space-y-4 mb-6" data-check="{{ url_for('admin_bp.import_audio_check_view') }}" data-upload="{{ url_for('admin_bp.import_audio_upload_view') }}" data-limit="{{ limit }}" data-size="{{ config.MAX_CONTENT_LENGTH }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <label class="block text-sm font-medium">پوشهٔ صوت‌ها<input type="file" webkitdirectory multiple class="mt-2 block max-w-full"></label>
-    <p class="text-sm text-dark-grey">فایل‌های قبلی دوباره آپلود نمی‌شوند و در «تکمیل‌شده‌ها» قرار می‌گیرند. حداکثر ۵ فایل هم‌زمان آپلود می‌شود. توقف، ارسال فایل‌های بعدی را متوقف می‌کند و منتظر پایان فایل‌های جاری می‌ماند.</p>
     <div class="flex gap-3">
         <button disabled class="rounded-md bg-midnight px-4 py-2 text-sm font-medium text-white disabled:opacity-40">آپلود و اتصال</button>
         <button type="button" hidden class="rounded-md border border-midnight px-4 py-2 text-sm font-medium">توقف</button>
@@ -27,9 +25,6 @@ Blinks/Adam Grant - Think Again/01 - A blink title.m4a</pre>
     <p role="status" class="text-sm"></p>
 </form>
 <ul id="audio-files" class="bg-white shadow sm:rounded-lg divide-y divide-light-grey text-sm" hidden></ul>
-<details id="audio-completed" class="bg-white shadow sm:rounded-lg mt-6" hidden>
-    <summary class="cursor-pointer px-6 py-4 font-medium">تکمیل‌شده‌ها (۰)</summary>
-    <ul id="audio-completed-files" class="divide-y divide-light-grey text-sm"></ul>
-</details>
 <script src="{{ url_for('static', filename='js/admin-audio.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/admin-storage.js') }}" defer></script>
 {% endblock %}

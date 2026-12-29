@@ -139,6 +139,11 @@
             request.open('POST', form.dataset.upload);
             request.responseType = 'json';
             request.timeout = 180000;
+            const started = Date.now();
+            let transport = null;
+            request.onerror = () => { transport = 'network'; };
+            request.ontimeout = () => { transport = 'timeout'; };
+            request.onabort = () => { transport = 'aborted'; };
             row.uploadError = '';
             row.percent = 0;
             request.upload.onprogress = (event) => {
@@ -153,7 +158,17 @@
                 delete row.percent;
                 // A 409 means another import already filled this destination.
                 if (request.status === 200 || request.status === 409) complete(row);
-                else row.uploadError = (request.response && request.response.message) || 'آپلود نشد؛ دوباره امتحان کنید.';
+                else {
+                    row.uploadError = (request.response && request.response.message) || `آپلود نشد (HTTP ${request.status || 'بدون پاسخ'})؛ دوباره امتحان کنید.`;
+                    if (window.dispatchEvent && (!request.status || request.status >= 500)) {
+                        window.dispatchEvent(new CustomEvent('storage-upload-error', { detail: {
+                            time: new Date().toISOString(), path: row.path, http_status: request.status,
+                            elapsed_ms: Date.now() - started, bytes: row.file.size,
+                            transport: transport || (request.status ? 'http' : 'no_response'),
+                            diagnostic: request.response && request.response.diagnostic || null,
+                        } }));
+                    }
+                }
                 show(row);
                 resolve(request.status);
             };
@@ -206,9 +221,9 @@
                     const row = queue[next++];
                     const code = await send(row);
                     if (code === 200 || code === 409) finished += 1;
-                    if (!code || code === 401 || code === 403) {
+                    if (!code || code === 401 || code === 403 || code >= 500) {
                         stopping = true;
-                        ended = ' ارتباط یا دسترسی قطع شد؛ بعد از رفع مشکل دوباره «آپلود و اتصال» را بزنید.';
+                        ended = ' ارسال فایل‌های بعدی متوقف شد؛ گزارش فایل‌سرور را بررسی و سپس ادامه دهید.';
                     }
                     progress();
                 }

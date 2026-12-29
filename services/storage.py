@@ -13,6 +13,7 @@ from werkzeug.utils import secure_filename
 from models.Book import Audios
 from models.Object import Objects
 from services.unit_of_work import transaction
+from services.storage_errors import storage_operation
 
 IMAGE_EXTENSIONS = {'jpg', 'jpeg', 'png', 'webp'}
 AUDIO_EXTENSIONS = {'mp3', 'm4a', 'wav'}
@@ -96,8 +97,10 @@ class StorageService:
         size = uploaded_file.tell()
         uploaded_file.seek(0)
         content_type = AUDIO_TYPES.get(extension) or uploaded_file.content_type or 'application/octet-stream'
-        self.ensure_bucket(bucket)
-        self.client.put_object(bucket, object_name, uploaded_file, size, content_type=content_type)
+        with storage_operation('upload_bucket'):
+            self.ensure_bucket(bucket)
+        with storage_operation('upload_write'):
+            self.client.put_object(bucket, object_name, uploaded_file, size, content_type=content_type)
         stored = Objects(
             name=(secure_filename(uploaded_file.filename) or object_name)[:255],
             object_name=object_name,
@@ -151,7 +154,8 @@ class StorageService:
                 secure=current_app.config['MINIO_PUBLIC_SECURE'],
                 region=current_app.config['MINIO_REGION'],
             )
-        return client.presigned_get_object(stored.bucket, stored.object_name, expires=URL_LIFETIME)
+        with storage_operation('download_link'):
+            return client.presigned_get_object(stored.bucket, stored.object_name, expires=URL_LIFETIME)
 
     @staticmethod
     def audio_book_id(object_name):

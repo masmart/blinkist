@@ -1,10 +1,11 @@
-from flask import abort, current_app, redirect, render_template, request
+from flask import abort, current_app, jsonify, redirect, render_template, request
 from flask_login import current_user
 
 from config import login_manager
 from services.access import require_admin
 from services.storage import AUDIO_EXTENSIONS, storage_service
 from services.subscriptions import subscription_service
+from services.storage_errors import StorageFailure
 
 
 def upload_file_view():
@@ -38,6 +39,9 @@ def media(object_name):
             return login_manager.unauthorized()
         if not subscription_service.can_read(current_user, storage_service.audio_book_id(object_name)):
             abort(403)
-    response = redirect(storage_service.signed_url(stored))
+    try:
+        response = redirect(storage_service.signed_url(stored))
+    except StorageFailure as error:
+        return jsonify(message=str(error), request_id=error.report['id']), 503
     response.headers['Cache-Control'] = 'private, max-age=3600'
     return response

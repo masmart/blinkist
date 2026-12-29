@@ -11,5 +11,16 @@
 
 # Covers and recordings. Every link is signed and expires by itself.
 files.{$DOMAIN} {
+    log {
+        output stdout
+        format filter {
+            wrap json
+            fields {
+                request>uri delete
+                request>headers delete
+                resp_headers delete
+            }
+        }
+    }
 	reverse_proxy {$STORAGE:storage:8333}
 }

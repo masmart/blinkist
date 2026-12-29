@@ -27,6 +27,7 @@ from services.storage import AUDIO_EXTENSIONS, IMAGE_EXTENSIONS, storage_service
 from services.subscriptions import subscription_service
 from services.text import fa_digits, normalize_query, unique_slug
 from services.unit_of_work import transaction
+from services.storage_errors import StorageFailure
 
 PER_PAGE = 20
 
@@ -609,7 +610,10 @@ def import_audio_upload_view():
         return jsonify(message=errors[0]), 400
     if item.audio is not None and 'replace' not in request.form:
         return jsonify(message='این بخش از قبل صوت دارد.'), 409
-    stored = _upload('file', 'MINIO_AUDIO_BUCKET', AUDIO_EXTENSIONS)
+    try:
+        stored = _upload('file', 'MINIO_AUDIO_BUCKET', AUDIO_EXTENSIONS)
+    except StorageFailure as error:
+        return jsonify(message=str(error), diagnostic=error.report), 503
     with transaction() as session:
         audio = item.audio or Audios(book_id=item.book.id)
         audio.idea_id, audio.order = (None, 0) if item.whole else (item.idea.id, item.idea.order)
@@ -618,6 +622,13 @@ def import_audio_upload_view():
         session.flush()
         book_service.sync_counts(item.book)
     return jsonify(status='ok')
+
+
+def storage_diagnostics_view():
+    from services.storage_diagnostics import probe
+    response = jsonify(probe())
+    response.headers['Cache-Control'] = 'no-store'
+    return response
 
 
 # Site pages and messages --------------------------------------------------

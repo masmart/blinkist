@@ -46,7 +46,7 @@ function harness({ saved = new Set(), unknown = new Set() } = {}) {
     form.elements = { csrf_token: { value: 'csrf' } };
     form.dataset = { check: '/check', upload: '/upload', size: '104857600', limit: '30000' };
     const elements = { 'audio-import': form, 'audio-files': list, 'audio-completed': completed, 'audio-completed-files': completedList };
-    const sent = [], network = new Set(), checks = [];
+    const sent = [], network = new Set(), checks = [], errors = [];
     let peak = 0;
     class Data {
         constructor() { this.values = new Map(); }
@@ -72,7 +72,9 @@ function harness({ saved = new Set(), unknown = new Set() } = {}) {
     }
     vm.runInNewContext(source, {
         document: { getElementById: (id) => elements[id], createElement: () => new Element(), createDocumentFragment: () => new Element(true) },
-        window: new Element(), FormData: Data, XMLHttpRequest: Request,
+        window: { addEventListener() {}, dispatchEvent(event) { errors.push(event.detail); } },
+        CustomEvent: class { constructor(type, options) { this.detail = options.detail; } },
+        FormData: Data, XMLHttpRequest: Request,
         fetch: async (url, options) => {
             const paths = JSON.parse(options.body).paths;
             checks.push(paths);
@@ -95,7 +97,7 @@ function harness({ saved = new Set(), unknown = new Set() } = {}) {
         throw new Error('Queue did not drain');
     }
     return { select, submit: () => form.emit('submit'), stop: () => stop.emit('click'), drain,
-        network, sent, checks, list, completed, completedList, summary, start, input, status,
+        network, sent, checks, errors, list, completed, completedList, summary, start, input, status,
         peak: () => peak };
 }
 const paths = (n) => Array.from({ length: n }, (_, i) => `Blinks/Book/${i}.m4a`);
@@ -200,4 +202,22 @@ test('a concurrent 409 is completed and failed uploads can be retried', async ()
     assert.equal([...h.network][0].data.get('path'), failed.data.get('path'));
     await h.drain(); await retry;
     assert.equal(h.list.hidden, true);
+});
+
+test('a storage failure is reported and halts dispatch of further files', async () => {
+    const h = harness();
+    await h.select(paths(9));
+    const run = h.submit(); await turn();
+    const request = [...h.network][0];
+    request.response = { diagnostic: { id: 'trace-123', stage: 'upload_write' } };
+    request.finish(503);
+    await turn();
+    for (const active of [...h.network]) active.finish();
+    await run;
+    assert.equal(h.sent.length, 5);
+    assert.equal(h.errors.length, 1);
+    assert.equal(h.errors[0].http_status, 503);
+    assert.equal(h.errors[0].diagnostic.id, 'trace-123');
+    assert.equal(h.errors[0].transport, 'http');
+    assert.equal(h.start.disabled, false);
 });
