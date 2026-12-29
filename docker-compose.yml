@@ -24,6 +24,8 @@ services:
     ports: ["80:80", "443:443", "443:443/udp"]
     environment:
       DOMAIN: ${DOMAIN}
+      # Without one, a name that nobody can open.
+      OLD_DOMAIN: ${OLD_DOMAIN:-http://old.invalid}
       STORAGE: ${DATA_HOST:-storage}:8333
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro

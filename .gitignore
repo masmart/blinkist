@@ -14,3 +14,7 @@ backups/
 # Xcode
 xcuserdata/
 DerivedData/
+
+.env
+.env.*
+!.env.example

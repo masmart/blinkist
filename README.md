@@ -136,7 +136,7 @@ python app.py
 
 ## انتشار روی سرور
 
-یک سرور لینوکس با Docker لازم است و دو رکورد DNS که به آن اشاره کنند: `example.com` و `files.example.com`. درگاه‌های ۸۰ و ۴۴۳ باید باز باشند.
+یک سرور لینوکس با Docker لازم است و سه رکورد DNS از نوع A که به آن اشاره کنند: `example.com`، `www.example.com` و `files.example.com`. درگاه‌های ۸۰ و ۴۴۳ باید باز باشند.
 
 ```bash
 cp .env.example .env
@@ -146,6 +146,8 @@ docker compose exec web flask make-admin you@example.com
 ```
 
 گواهی HTTPS خودکار گرفته می‌شود و migrationها در هر بار بالا آمدن اجرا می‌شوند. برای نسخهٔ تازه، `git pull` و دوباره همان `docker compose up` را اجرا کنید.
+
+**عوض کردن دامنه:** سه رکورد DNS دامنهٔ تازه را بسازید و بعد `deploy/domain.sh example.com` را روی سرور سایت اجرا کنید. اگر رکوردها هنوز درست نباشند، چیزی عوض نمی‌شود. دامنهٔ قبلی هم کار می‌کند: صفحه‌هایش به دامنهٔ تازه می‌روند و اپ‌های قدیمی قطع نمی‌شوند. نشانی اپ‌ها در `android/gradle.properties` و `ios/Config/Server.xcconfig` است.
 
 **ایمیل:** تا `MAIL_SERVER` تنظیم نشده، تأیید ایمیل، بازیابی رمز و یادآوری اشتراک خاموش‌اند.
 

@@ -50,6 +50,7 @@ jobs:
         run: |
           {
             echo DOMAIN=localhost
+            echo OLD_DOMAIN=old.localhost
             echo SECRET_KEY=test
             echo DB_PASSWORD=test
             echo MINIO_ACCESS_KEY=tester
@@ -60,6 +61,7 @@ jobs:
           DATA_HOST=10.77.0.2 docker compose -f docker-compose.yml -f docker-compose.split.yml config --quiet
           DATA_BIND=10.77.0.2 docker compose -f docker-compose.data.yml config --quiet
           bash -n deploy/data-server.sh
+          bash -n deploy/domain.sh
       - run: docker compose build
       - run: docker compose up --detach --wait --wait-timeout 180 web daily storage backup caddy
       - name: The site answers over HTTPS
@@ -67,6 +69,12 @@ jobs:
           curl --insecure --fail --silent --show-error --retry 10 --retry-delay 2 --retry-all-errors https://localhost/healthz
           curl --insecure --fail --silent --show-error --output /dev/null https://localhost/
           curl --insecure --fail --silent --show-error https://localhost/sitemap.xml | grep --quiet '<loc>https://localhost/</loc>'
+      - name: The other addresses lead to the site, and old apps keep working
+        run: |
+          ask() { curl --insecure --silent --show-error --resolve "$1:443:127.0.0.1" --output /dev/null --write-out '%{http_code} %{redirect_url}' "https://$1$2"; }
+          test "$(ask www.localhost /books)" = '301 https://localhost/books'
+          test "$(ask old.localhost /books)" = '301 https://localhost/books'
+          test "$(ask old.localhost /api/v1/home)" = '200 '
       - name: An uploaded file comes back through its signed link
         run: docker compose exec -T web python deploy/check_storage.py > link.txt && curl --insecure --fail --silent --show-error --resolve files.localhost:443:127.0.0.1 "$(cat link.txt)" | grep --quiet works
       - name: Only the site's own address may read files from a script
