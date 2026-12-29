@@ -4,7 +4,7 @@ import re
 from types import SimpleNamespace
 from urllib.parse import urlsplit
 
-from flask import abort, current_app, flash, redirect, render_template, request, send_file, url_for
+from flask import abort, current_app, flash, jsonify, redirect, render_template, request, send_file, url_for
 from flask_login import current_user
 from sqlalchemy import func
 
@@ -18,7 +18,7 @@ from models.Site import ContactMessages, SitePages
 from models.Subscription import Coupons, Orders, Plans, Subscriptions
 from models.Topic import Topics
 from models.User import Bookmarks, Users
-from services import importer, pages, settings
+from services import importer, pages, recordings, settings
 from services.auth import AuthService
 from services.books import book_service
 from services.links import save_links
@@ -565,6 +565,43 @@ def import_template_view():
     elif request.args.get('covers'):
         books = Books.kept().filter(func.coalesce(Books.cover_image, '') == '').order_by(Books.id)
     return send_file(importer.template(books, ideas='covers' not in request.args), as_attachment=True, download_name='ketabch-books.xlsx')
+
+
+def import_audio_view():
+    return render_template('admin/import_audio.html', limit=recordings.MAX_FILES)
+
+
+def import_audio_check_view():
+    """Say where each file of the chosen folder would go. Nothing is stored."""
+    data = request.get_json(silent=True)
+    paths = data.get('paths') if isinstance(data, dict) else None
+    if not isinstance(paths, list) or not all(isinstance(path, str) and len(path) <= 1000 for path in paths):
+        abort(400)
+    if len(paths) > recordings.MAX_FILES:
+        return jsonify(message=f'هر بار تا {fa_digits(recordings.MAX_FILES)} فایل انتخاب کنید.'), 400
+    return jsonify(files=[{
+        'path': item.path, 'book': item.book.title if item.book else '', 'part': item.part,
+        'error': item.error, 'exists': item.audio is not None,
+    } for item in recordings.match(paths)])
+
+
+def import_audio_upload_view():
+    """Store one file of the folder and join it to its book."""
+    item = recordings.match([_text('path', 1000)])[0]
+    errors = [item.error] if item.error else _file_errors('file', AUDIO_EXTENSIONS, required=True)
+    if errors:
+        return jsonify(message=errors[0]), 400
+    if item.audio is not None and 'replace' not in request.form:
+        return jsonify(message='این بخش از قبل صوت دارد.'), 409
+    stored = _upload('file', 'MINIO_AUDIO_BUCKET', AUDIO_EXTENSIONS)
+    with transaction() as session:
+        audio = item.audio or Audios(book_id=item.book.id)
+        audio.idea_id, audio.order = (None, 0) if item.whole else (item.idea.id, item.idea.order)
+        audio.file = stored
+        session.add(audio)
+        session.flush()
+        book_service.sync_counts(item.book)
+    return jsonify(status='ok')
 
 
 # Site pages and messages --------------------------------------------------

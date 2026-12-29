@@ -1,0 +1,30 @@
+{% extends 'base/admin/base.html' %}
+
+{% block header %}<h1 class="mx-auto max-w-7xl py-4 px-4 lg:px-8 text-lg font-medium text-dark-grey">ورود گروهی صوت از پوشه</h1>{% endblock %}
+
+{% block content %}
+<div class="px-4 sm:px-0 mb-6 text-sm text-dark-grey">
+    <p class="mb-3">برای هر کتاب یک پوشه بسازید. نام پوشه، نشانی کتاب در سایت است و نام هر فایل، شمارهٔ ایده:</p>
+    <pre dir="ltr" class="overflow-x-auto rounded-md bg-white p-4 text-left shadow">deep-work/0.m4a
+deep-work/1.m4a
+deep-work/2.m4a</pre>
+    <ul class="list-disc pr-6 mt-3 space-y-2">
+        <li>نشانی کتاب همان بخش آخر آدرس صفحهٔ آن است: <span dir="ltr">/book/<b>deep-work</b></span></li>
+        <li>شمارهٔ ۰ پیش‌گفتار است و ایده‌ها از ۱ شروع می‌شوند. شماره‌ها مثل ورود از اکسل‌اند.</li>
+        <li>اگر کل کتاب در یک فایل است، نام آن را <span dir="ltr">book.m4a</span> بگذارید.</li>
+        <li>می‌توانید یک پوشه یا پوشه‌ای شامل چند کتاب را انتخاب کنید؛ هر بار تا {{ limit|fa }} فایل و هر فایل تا {{ (config.MAX_CONTENT_LENGTH // 1048576)|fa }} مگابایت.</li>
+    </ul>
+</div>
+<form id="audio-import" class="bg-white p-6 shadow sm:rounded-lg space-y-4 mb-6" data-check="{{ url_for('admin_bp.import_audio_check_view') }}" data-upload="{{ url_for('admin_bp.import_audio_upload_view') }}" data-limit="{{ limit }}" data-size="{{ config.MAX_CONTENT_LENGTH }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="block text-sm font-medium">پوشهٔ صوت‌ها<input type="file" webkitdirectory multiple class="mt-2 block max-w-full"></label>
+    <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="replace"> صوت‌های تازه جای صوت‌های قبلی را بگیرند</label>
+    <div class="flex gap-3">
+        <button disabled class="rounded-md bg-midnight px-4 py-2 text-sm font-medium text-white disabled:opacity-40">آپلود و اتصال</button>
+        <button type="button" hidden class="rounded-md border border-midnight px-4 py-2 text-sm font-medium">توقف</button>
+    </div>
+    <p role="status" class="text-sm"></p>
+</form>
+<ul id="audio-files" class="bg-white shadow sm:rounded-lg divide-y divide-light-grey text-sm" hidden></ul>
+<script src="{{ url_for('static', filename='js/admin-audio.js') }}" defer></script>
+{% endblock %}

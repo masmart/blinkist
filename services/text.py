@@ -1,12 +1,18 @@
 """Small text helpers shared by controllers and templates."""
 from datetime import timedelta
 import re
+import unicodedata
 from urllib.parse import urlsplit
 
 from flask import request, url_for
 
 _FA_DIGITS = str.maketrans('0123456789', '۰۱۲۳۴۵۶۷۸۹')
 _ARABIC_TO_PERSIAN = str.maketrans({'ي': 'ی', 'ك': 'ک'})
+
+
+def name_key(name):
+    """Compare file names and book addresses alike: a Mac takes letters such as آ apart."""
+    return unicodedata.normalize('NFC', name).strip().casefold()
 
 
 def fa_digits(value):

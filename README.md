@@ -153,6 +153,8 @@ docker compose exec web flask make-admin you@example.com
 
 **کاورها از فایل zip:** نام هر عکس باید نشانی کتاب باشد، مثل `go-like-hell.png`. اول `docker compose cp covers.zip web:/tmp/covers.zip` و بعد `docker compose exec web flask attach-covers /tmp/covers.zip`. کتابی که کاور دارد دست نمی‌خورد، مگر با `--replace`. برای امتحان، `--limit 5` بگذارید.
 
+**صوت‌ها از پوشه:** در پنل، «ورود گروهی» و بعد «ورود گروهی صوت از پوشه». نام هر پوشه نشانی کتاب است و نام هر فایل شمارهٔ ایده: `deep-work/0.m4a` پیش‌گفتار، `deep-work/1.m4a` ایدهٔ اول و `deep-work/book.m4a` یک فایل برای کل کتاب.
+
 **پشتیبان:** هر روز از دیتابیس و فایل‌ها در پوشهٔ `backups` نسخه گرفته می‌شود و نسخه‌های دیتابیس ۱۴ روز می‌مانند. این پوشه روی همان سرور است؛ حتماً آن را به جای دیگری هم کپی کنید. کاورها و صوت‌ها هم به‌شکل فایل معمولی در `backups/media` هستند.
 
 ```bash

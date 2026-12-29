@@ -16,6 +16,7 @@ from werkzeug.datastructures import FileStorage
 from models.Book import Books
 from models.Collection import Collections
 from services.storage import IMAGE_EXTENSIONS, object_name_from, storage_service
+from services.text import name_key
 from services.unit_of_work import transaction
 
 MAX_SIZE = 15 * 1024 * 1024
@@ -221,11 +222,6 @@ def find_missing_covers(bucket, limit=None, workers=4, report=lambda *_: None):
     return len(books) - len(failed), failed
 
 
-def _file_key(name):
-    """Compare file names and book addresses alike: a Mac takes letters such as آ apart."""
-    return unicodedata.normalize('NFC', name).strip().casefold()
-
-
 def _zip_name(entry):
     """Return the real name of a file in a zip; a Mac does not mark its names as UTF-8."""
     if entry.flag_bits & 0x800:
@@ -244,7 +240,7 @@ def attach_covers(archive, bucket, limit=None, replace=False, report=lambda *_: 
     that already had a cover and the failures as ``(file name, reason)``.
     """
     books = {
-        _file_key(slug): (key, cover or '')
+        name_key(slug): (key, cover or '')
         for key, slug, cover in Books.kept().with_entities(Books.id, Books.slug, Books.cover_image)
     }
     saved, had, failed = 0, 0, []
@@ -254,7 +250,7 @@ def attach_covers(archive, bucket, limit=None, replace=False, report=lambda *_: 
             path = PurePosixPath(_zip_name(entry))
             if entry.is_dir() or path.name.startswith('.') or '__MACOSX' in path.parts:
                 continue
-            key, cover = books.get(_file_key(path.stem), (None, ''))
+            key, cover = books.get(name_key(path.stem), (None, ''))
             if key is None:
                 failed.append((path.name, 'no book has this address'))
             elif cover and not replace:
