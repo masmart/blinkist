@@ -567,6 +567,16 @@ def import_template_view():
     return send_file(importer.template(books, ideas='covers' not in request.args), as_attachment=True, download_name='ketabch-books.xlsx')
 
 
+def export_books_view():
+    response = send_file(
+        importer.export_catalog(), as_attachment=True,
+        download_name='ketabch-books-and-blinks.xlsx',
+        mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    )
+    response.headers['Cache-Control'] = 'no-store'
+    return response
+
+
 def import_audio_view():
     return render_template('admin/import_audio.html', limit=recordings.MAX_FILES)
 

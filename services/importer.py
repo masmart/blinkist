@@ -11,7 +11,8 @@ from zipfile import BadZipFile
 
 from markupsafe import escape
 from openpyxl import Workbook, load_workbook
-from openpyxl.styles import Font
+from openpyxl.cell import WriteOnlyCell
+from openpyxl.styles import Alignment, Font
 from openpyxl.utils.exceptions import InvalidFileException
 
 from models.Author import Authors
@@ -298,6 +299,45 @@ def template(books=(), ideas=True):
             for cell in row:
                 if cell.data_type == 'f':
                     cell.data_type = 's'
+    output = BytesIO()
+    workbook.save(output)
+    output.seek(0)
+    return output
+
+
+def export_catalog():
+    """Export every kept book, including drafts, with its ordered blink titles."""
+    workbook = Workbook(write_only=True)
+    sheet = workbook.create_sheet('کتاب‌ها و بلینک‌ها')
+    sheet.sheet_view.rightToLeft = True
+    sheet.freeze_panes = 'A2'
+    for column, width in (('A', 40), ('B', 50), ('C', 100)):
+        sheet.column_dimensions[column].width = width
+
+    def append(values, header=False):
+        cells = []
+        for value in values:
+            cell = WriteOnlyCell(sheet, value=value or '')
+            # Book and blink titles are text, even when they begin with "=".
+            cell.data_type = 's'
+            cell.font = Font(bold=header)
+            cell.alignment = Alignment(vertical='top', wrap_text=True)
+            cells.append(cell)
+        sheet.append(cells)
+
+    append(('اسم کتاب', 'اسم انگلیسی کتاب', 'اسم بلینک'), header=True)
+    rows = Books.query.with_entities(
+        Books.title, Books.original_title, Ideas.title,
+    ).outerjoin(
+        Ideas, (Ideas.book_id == Books.id) & Ideas.deleted_at.is_(None),
+    ).filter(
+        Books.deleted_at.is_(None),
+    ).order_by(Books.id, Ideas.order, Ideas.id).yield_per(1000)
+    count = 1
+    for row in rows:
+        append(row)
+        count += 1
+    sheet.auto_filter.ref = f'A1:C{count}'
     output = BytesIO()
     workbook.save(output)
     output.seek(0)
