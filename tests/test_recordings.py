@@ -145,3 +145,18 @@ def test_checked_match_is_bound_to_path_and_revalidates_current_destination(app,
         Ideas.active().filter_by(book_id=book, order=1).one().deleted_at = datetime.utcnow()
         db.session.commit()
     assert upload(admin, path, match_token=token, replace='1').status_code == 400
+
+
+def test_legacy_recordings_are_detected_without_new_upload_metadata(app, admin, book, storage):
+    with app.app_context():
+        idea = Ideas.active().filter_by(book_id=book, order=1).one()
+        db.session.add(Audios(book_id=book, idea_id=idea.id, order=1, file='legacy-file.mp3'))
+        db.session.add(Audios(book_id=book, idea_id=None, order=0, file='older-whole-book.m4a'))
+        db.session.commit()
+    found = check(admin, 'Blinks/Original Author - atomic/01.m4a', 'atomic/book.m4a', 'atomic/2.m4a')
+    assert [row['exists'] for row in found] == [True, True, False]
+    assert all(not row['error'] for row in found)
+    assert upload(admin, found[0]['path'], match_token=found[0]['match_token']).status_code == 409
+    assert not storage.objects
+    with app.app_context():
+        assert Audios.query.count() == 2

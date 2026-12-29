@@ -19,7 +19,7 @@ Blinks/Adam Grant - Think Again/01 - A blink title.m4a</pre>
 <form id="audio-import" class="bg-white p-6 shadow sm:rounded-lg space-y-4 mb-6" data-check="{{ url_for('admin_bp.import_audio_check_view') }}" data-upload="{{ url_for('admin_bp.import_audio_upload_view') }}" data-limit="{{ limit }}" data-size="{{ config.MAX_CONTENT_LENGTH }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <label class="block text-sm font-medium">پوشهٔ صوت‌ها<input type="file" webkitdirectory multiple class="mt-2 block max-w-full"></label>
-    <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="replace"> صوت‌های تازه جای صوت‌های قبلی را بگیرند</label>
+    <p class="text-sm text-dark-grey">فایل‌های قبلی دوباره آپلود نمی‌شوند و در «تکمیل‌شده‌ها» قرار می‌گیرند. حداکثر ۵ فایل هم‌زمان آپلود می‌شود. توقف، ارسال فایل‌های بعدی را متوقف می‌کند و منتظر پایان فایل‌های جاری می‌ماند.</p>
     <div class="flex gap-3">
         <button disabled class="rounded-md bg-midnight px-4 py-2 text-sm font-medium text-white disabled:opacity-40">آپلود و اتصال</button>
         <button type="button" hidden class="rounded-md border border-midnight px-4 py-2 text-sm font-medium">توقف</button>
@@ -27,5 +27,9 @@ Blinks/Adam Grant - Think Again/01 - A blink title.m4a</pre>
     <p role="status" class="text-sm"></p>
 </form>
 <ul id="audio-files" class="bg-white shadow sm:rounded-lg divide-y divide-light-grey text-sm" hidden></ul>
+<details id="audio-completed" class="bg-white shadow sm:rounded-lg mt-6" hidden>
+    <summary class="cursor-pointer px-6 py-4 font-medium">تکمیل‌شده‌ها (۰)</summary>
+    <ul id="audio-completed-files" class="divide-y divide-light-grey text-sm"></ul>
+</details>
 <script src="{{ url_for('static', filename='js/admin-audio.js') }}" defer></script>
 {% endblock %}

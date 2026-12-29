@@ -86,3 +86,12 @@ jobs:
           curl --insecure --fail --silent --show-error --resolve files.localhost:443:127.0.0.1 "$(cat link.txt)" | grep --quiet works
       - if: failure()
         run: docker compose logs --tail 80
+
+  javascript:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --test tests/admin-audio.test.cjs
