@@ -11,7 +11,7 @@ from services.storage import AUDIO_EXTENSIONS
 from services.text import name_key
 
 WHOLE = 'book'
-MAX_FILES = 500
+MAX_FILES = 30_000
 
 
 class Recording:
