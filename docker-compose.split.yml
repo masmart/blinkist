@@ -1,0 +1,17 @@
+# Added to docker-compose.yml on the site's server when the database and the
+# files live on another server. deploy/data-server.sh turns this on in .env.
+services:
+  caddy:
+    depends_on: !override [web]
+  web:
+    depends_on: !override
+      migrate: {condition: service_completed_successfully}
+  migrate:
+    depends_on: !reset {}
+  daily:
+    depends_on: !override
+      migrate: {condition: service_completed_successfully}
+  db:
+    profiles: [here]
+  storage:
+    profiles: [here]

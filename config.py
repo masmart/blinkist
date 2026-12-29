@@ -18,6 +18,8 @@ class BaseConfig:
     SQLALCHEMY_DATABASE_URI = environ.get(
         'DATABASE_URL', 'postgresql://127.0.0.1:5432/blinkist'
     )
+    # The database can be on another server; replace connections that were cut.
+    SQLALCHEMY_ENGINE_OPTIONS = {'pool_pre_ping': True}
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     MAX_CONTENT_LENGTH = int(environ.get('MAX_UPLOAD_MB', '100')) * 1024 * 1024
 

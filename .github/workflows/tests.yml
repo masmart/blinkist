@@ -55,6 +55,11 @@ jobs:
             echo MINIO_ACCESS_KEY=tester
             echo MINIO_SECRET_KEY=tester-secret
           } > .env
+      - name: The settings for a separate data server are valid
+        run: |
+          DATA_HOST=10.77.0.2 docker compose -f docker-compose.yml -f docker-compose.split.yml config --quiet
+          DATA_BIND=10.77.0.2 docker compose -f docker-compose.data.yml config --quiet
+          bash -n deploy/data-server.sh
       - run: docker compose build
       - run: docker compose up --detach --wait --wait-timeout 180 web daily storage backup caddy
       - name: The site answers over HTTPS
