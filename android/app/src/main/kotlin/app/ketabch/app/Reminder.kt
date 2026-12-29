@@ -80,7 +80,7 @@ class Reminder(private val context: Context, private val storage: Storage) {
     companion object {
         private const val KEY = "reminder"
         const val ACTION = "app.ketabch.REMIND"
-        const val REFUSED = "اجازهٔ اعلان داده نشده است. می‌توانید آن را در تنظیمات گوشی، بخش کتابچ، روشن کنید."
+        const val REFUSED = "اجازهٔ اعلان داده نشده است. می‌توانید آن را در تنظیمات گوشی، بخش Varaq، روشن کنید."
     }
 }
 

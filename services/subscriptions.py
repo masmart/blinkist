@@ -231,7 +231,7 @@ class SubscriptionService:
                 continue
             kind = 'دورهٔ آزمایشی' if period.is_trial else 'اشتراک'
             if try_mail(
-                period.user.email, f'{kind} شما در کتابچ رو به پایان است',
+                period.user.email, f'{kind} شما در ورق رو به پایان است',
                 f'{kind} شما {jalali_date(period.ends_at)} تمام می‌شود و خودکار تمدید نمی‌شود.\n\n'
                 f'برای ادامه، طرح دلخواهتان را اینجا انتخاب کنید:\n{site_url("subscription_bp.plans_view")}',
             ):

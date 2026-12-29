@@ -10,7 +10,7 @@
         {% endif %}
         {# Members stay in their own pages, where the player keeps playing. #}
         <a href="{{ url_for('dashboard_bp.dashboard_view') if shell else url_for('main') }}" class="site-logo">
-            <img src="{{ url_for('static', filename='images/logo.png') }}" alt=""><span>کتابچ</span>
+            <img src="{{ url_for('static', filename='images/logo.png') }}" alt=""><span>ورق</span>
         </a>
         {% if not bare %}
         {% include 'components/menu.html' %}

@@ -6,7 +6,7 @@ import UserNotifications
 @Observable
 final class Reminder {
     private(set) var isOn = UserDefaults.standard.bool(forKey: "reminder")
-    static let refused = "اجازهٔ اعلان داده نشده است. می‌توانید آن را در تنظیمات دستگاه، بخش کتابچ، روشن کنید."
+    static let refused = "اجازهٔ اعلان داده نشده است. می‌توانید آن را در تنظیمات دستگاه، بخش Varaq، روشن کنید."
     private let name = "daily-book"
 
     /// Answers false when the reader has not allowed notifications.

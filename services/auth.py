@@ -91,9 +91,9 @@ class AuthService:
     def send_verification(self, user):
         link = site_url('user_bp.verify_view', token=self._verifier().dumps([user.id, user.email]))
         return try_mail(
-            user.email, 'تأیید ایمیل در کتابچ',
+            user.email, 'تأیید ایمیل در ورق',
             f'برای تأیید ایمیل خود، این پیوند را تا سه روز دیگر باز کنید:\n\n{link}\n\n'
-            'اگر شما در کتابچ ثبت‌نام نکرده‌اید، این نامه را نادیده بگیرید.',
+            'اگر شما در ورق ثبت‌نام نکرده‌اید، این نامه را نادیده بگیرید.',
         )
 
     def verify(self, token):

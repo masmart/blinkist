@@ -307,7 +307,7 @@ private fun Choice(title: String, isOn: Boolean, icon: Int? = null, toggle: () -
 private fun Goals(next: () -> Unit) {
     val tastes = LocalApp.current.tastes
     Question(
-        1, "به کتابچ خوش آمدید! این روزها هدفتان چیست؟", "بعداً می‌توانید پاسخ‌ها را عوض کنید.", isReady = tastes.goals.isNotEmpty(),
+        1, "به ورق خوش آمدید! این روزها هدفتان چیست؟", "بعداً می‌توانید پاسخ‌ها را عوض کنید.", isReady = tastes.goals.isNotEmpty(),
         next = {
             tastes.suggestAreas()
             next()

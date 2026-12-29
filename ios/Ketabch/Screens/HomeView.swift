@@ -115,7 +115,7 @@ struct HomeView: View {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("کتابخانهٔ خودتان را بسازید").font(.title3.bold()).foregroundStyle(Color.ink)
-                    Text("با حساب کتابچ جای مطالعه، هایلایت‌ها و کتاب‌های ذخیره‌شده‌تان روی همهٔ دستگاه‌ها می‌ماند.").font(.subheadline)
+                    Text("با حساب ورق جای مطالعه، هایلایت‌ها و کتاب‌های ذخیره‌شده‌تان روی همهٔ دستگاه‌ها می‌ماند.").font(.subheadline)
                 }
                 Spacer(minLength: 0)
                 Button { withAnimation { hidesInvitation = true } } label: { Image(systemName: "xmark").frame(width: 44, height: 44) }

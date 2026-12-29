@@ -248,7 +248,7 @@ def forgot():
     if user and within and allow(('mail-account', user.id)):
         link = site_url('user_bp.reset_view', token=auth_service.make_reset_token(user))
         try_mail(
-            user.email, 'بازیابی رمز عبور کتابچ',
+            user.email, 'بازیابی رمز عبور ورق',
             f'برای انتخاب رمز تازه این پیوند را تا یک ساعت دیگر باز کنید:\n\n{link}\n\n'
             'اگر شما این درخواست را نداده‌اید، این نامه را نادیده بگیرید.',
         )

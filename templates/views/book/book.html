@@ -1,6 +1,6 @@
 {% extends 'base/dashboard/base.html' %}
 
-{% block title %}کتابچ - {{ book.title }}{% endblock %}
+{% block title %}ورق - {{ book.title }}{% endblock %}
 {% block description %}{{ (book.tagline ~ '. ' ~ (book.description|plain(400)))|plain }}{% endblock %}
 {% block image %}{{ book.cover_image|media if book.cover_image }}{% endblock %}
 

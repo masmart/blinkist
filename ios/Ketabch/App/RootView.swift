@@ -79,7 +79,7 @@ private struct SidebarLayout: View {
                     }
                 }
             }
-            .navigationTitle("کتابچ")
+            .navigationTitle("ورق")
             .navigationSplitViewColumnWidth(min: 220, ideal: 260)
             .task(id: categories.isEmpty) {
                 guard categories.isEmpty, let home: Home = try? await session.server.get("home") else { return }

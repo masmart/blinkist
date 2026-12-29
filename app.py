@@ -13,7 +13,7 @@ migrate = Migrate()
 
 
 def create_app(config_name=None, config_overrides=None):
-    """Create and configure a Blinkist application instance."""
+    """Create and configure a Varaq application instance."""
     app = Flask(__name__)
     app.config.from_object(get_config(config_name))
     if config_overrides:
@@ -182,7 +182,7 @@ def register_headers(app):
 def register_error_pages(app):
     messages = {
         403: ('دسترسی ندارید', 'حساب شما اجازهٔ دیدن این صفحه را ندارد.'),
-        404: ('صفحه پیدا نشد', 'این نشانی وجود ندارد یا از کتابچ برداشته شده است.'),
+        404: ('صفحه پیدا نشد', 'این نشانی وجود ندارد یا از ورق برداشته شده است.'),
         413: ('فایل بزرگ است', 'حجم فایل از حد مجاز بیشتر است.'),
         500: ('خطایی رخ داد', 'مشکلی از سمت ماست. کمی بعد دوباره تلاش کنید.'),
     }

@@ -1,7 +1,7 @@
 {# Expects ``description``, ``image`` (may be empty) and ``page_title``. #}
 <meta name="description" content="{{ description }}">
 <link rel="canonical" href="{{ site_root() }}{{ request.path|urlencode }}{% if request.args.get('page', '1') != '1' %}?page={{ request.args.get('page')|urlencode }}{% endif %}">
-<meta property="og:site_name" content="کتابچ">
+<meta property="og:site_name" content="ورق">
 <meta property="og:locale" content="fa_IR">
 <meta property="og:title" content="{{ page_title }}">
 <meta property="og:description" content="{{ description }}">

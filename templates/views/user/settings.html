@@ -1,7 +1,7 @@
 {% extends 'base/dashboard/base.html' %}
 {% from 'components/icon.html' import icon %}
 
-{% block title %}کتابچ - تنظیمات{% endblock %}
+{% block title %}ورق - تنظیمات{% endblock %}
 
 {% macro action(name) %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="{{ name }}">{% endmacro %}
 
@@ -72,7 +72,7 @@
     <section>
         <h2>نصب روی گوشی</h2>
         <p>در اندروید دکمهٔ نصب یا گزینهٔ «Install app» در منوی مرورگر را بزنید. در آیفون، سایت را در Safari باز کنید و از منوی اشتراک‌گذاری «Add to Home Screen» را انتخاب کنید.</p>
-        <button type="button" hidden data-install class="small-button is-green">نصب کتابچ</button>
+        <button type="button" hidden data-install class="small-button is-green">نصب ورق</button>
     </section>
     <section>
         <h2>کتاب‌های آفلاین</h2>

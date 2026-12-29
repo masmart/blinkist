@@ -10,11 +10,11 @@ MEMBER = ('/dashboard/', '/dashboard/library', '/dashboard/explore', '/dashboard
 
 
 def frame(page):
-    return page.count('class="site-header"'), page.count('فهرست کتابچ را ببینید')
+    return page.count('class="site-header"'), page.count('فهرست ورق را ببینید')
 
 
 def small_frame(page):
-    return page.count('class="site-header"'), page.count('small-footer'), page.count('فهرست کتابچ را ببینید')
+    return page.count('class="site-header"'), page.count('small-footer'), page.count('فهرست ورق را ببینید')
 
 
 @pytest.mark.parametrize('path', PUBLIC + ('/book/shown', '/category/psychology'))

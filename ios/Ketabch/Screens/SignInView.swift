@@ -33,7 +33,7 @@ struct SignInView: View {
                 VStack(alignment: .leading, spacing: 20) {
                     VStack(alignment: .leading, spacing: 10) {
                         Text(isNew ? "حساب خود را بسازید" : "ورود").font(.title.bold()).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
-                        if isNew { Text("با حساب کتابچ، جای خواندن و شنیدنتان هیچ‌وقت گم نمی‌شود.") }
+                        if isNew { Text("با حساب ورق، جای خواندن و شنیدنتان هیچ‌وقت گم نمی‌شود.") }
                     }
                     field("ایمیل") {
                         TextField("", text: $email)

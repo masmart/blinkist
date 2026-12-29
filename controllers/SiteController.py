@@ -46,7 +46,7 @@ def contact_view():
                 session.add(ContactMessages(**form))
             inbox = current_app.config['CONTACT_EMAIL']
             if inbox:
-                try_mail(inbox, 'پیام تازه از فرم تماس کتابچ', f"{form['name']}\n{form['email']}\n\n{form['message']}")
+                try_mail(inbox, 'پیام تازه از فرم تماس ورق', f"{form['name']}\n{form['email']}\n\n{form['message']}")
             flash('پیام شما رسید. جواب را به ایمیلتان می‌فرستیم.', 'success')
             return redirect(url_for('site_bp.contact_view'))
     return render_template('views/site/contact.html', page=pages.published('contact'), form=form), status
@@ -92,7 +92,7 @@ def manifest_view():
         'src': url_for('static', filename=f'images/{name}.png'), 'sizes': f'{size}x{size}', 'type': 'image/png', **extra
     }
     response = jsonify({
-        'name': 'کتابچ', 'short_name': 'کتابچ', 'description': 'خلاصهٔ کتاب‌های غیرداستانی',
+        'name': 'ورق', 'short_name': 'ورق', 'description': 'خلاصهٔ کتاب‌های غیرداستانی',
         'lang': 'fa', 'dir': 'rtl', 'start_url': '/dashboard/', 'scope': '/', 'display': 'standalone',
         'background_color': '#ffffff', 'theme_color': '#113149',
         'icons': [icon('icon-192', 192), icon('icon-512', 512), icon('icon-mask-512', 512, purpose='maskable')],

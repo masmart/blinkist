@@ -133,7 +133,7 @@ def fill():
         books.append(book)
     for name, category, chosen in (('عادت', 'Psychology', books[:3]), ('تمرکز', 'Productivity', books[1:4]), ('پس‌انداز', 'Money', books[3:4])):
         db.session.add(Topics(name=name, category_id=categories[category].id, books=chosen))
-    curator = Curators(name='تحریریهٔ کتابچ', avatar='')
+    curator = Curators(name='تحریریهٔ ورق', avatar='')
     for slug, name, tagline, chosen in (
         ('week', 'یک هفتهٔ آرام', 'هفت خلاصهٔ کوتاه برای کم کردن شلوغی', books[1:8]),
         ('work', 'اولین ماه کار تازه', 'برای شروعی مطمئن‌تر', books[2:9:3]),

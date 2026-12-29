@@ -241,7 +241,7 @@ private struct GoalsPage: View {
 
     var body: some View {
         QuestionPage(
-            step: 1, title: "به کتابچ خوش آمدید! این روزها هدفتان چیست؟", hint: "بعداً می‌توانید پاسخ‌ها را عوض کنید.",
+            step: 1, title: "به ورق خوش آمدید! این روزها هدفتان چیست؟", hint: "بعداً می‌توانید پاسخ‌ها را عوض کنید.",
             isReady: !tastes.goals.isEmpty, next: { tastes.suggestAreas(); next() }
         ) {
             ScrollView {

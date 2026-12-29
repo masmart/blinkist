@@ -23,7 +23,7 @@ struct AccountView: View {
                     }
                 }) { Label("یادآوری کتاب رایگان، هر روز ساعت ۹", systemImage: "bell") }
             }
-            Section("کتابچ") {
+            Section("ورق") {
                 Link(destination: session.server.site.appending(path: "terms")) { Label("قوانین استفاده", systemImage: "doc.text") }
                 Link(destination: session.server.site.appending(path: "privacy")) { Label("حریم خصوصی", systemImage: "hand.raised") }
                 Link(destination: session.server.site.appending(path: "contact")) { Label("تماس با ما", systemImage: "envelope") }

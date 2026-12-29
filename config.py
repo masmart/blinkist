@@ -13,7 +13,7 @@ def _as_bool(name, default=False):
 
 
 class BaseConfig:
-    APP_NAME = 'Blinkist'
+    APP_NAME = 'Varaq'
     SECRET_KEY = environ.get('SECRET_KEY')
     SQLALCHEMY_DATABASE_URI = environ.get(
         'DATABASE_URL', 'postgresql://127.0.0.1:5432/blinkist'

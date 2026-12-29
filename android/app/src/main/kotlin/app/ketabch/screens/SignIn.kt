@@ -117,7 +117,7 @@ private fun SignInForm(startsNew: Boolean, close: () -> Unit, askInterests: () -
         Centered(480.dp) {
             Column(Modifier.padding(horizontal = 24.dp, vertical = 8.dp), Arrangement.spacedBy(16.dp)) {
                 Text(if (isNew) "حساب خود را بسازید" else "ورود", Modifier.semantics { heading() }, style = Type.title, color = colors.ink)
-                if (isNew) Text("با حساب کتابچ، جای خواندن و شنیدنتان هیچ‌وقت گم نمی‌شود.")
+                if (isNew) Text("با حساب ورق، جای خواندن و شنیدنتان هیچ‌وقت گم نمی‌شود.")
                 EmailField(email) { email = it }
                 PasswordField(if (isNew) "رمز عبور، حداقل ۸ نویسه" else "رمز عبور", password, isNew, ::send) { password = it }
                 work.problem?.let { Labeled(it, R.drawable.ic_error, style = Type.small, color = colors.danger) }

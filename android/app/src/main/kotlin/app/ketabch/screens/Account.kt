@@ -106,7 +106,7 @@ fun AccountPage() {
         Form {
             val user = app.session.user
             if (user == null) Guest(app) else Member(app, user)
-            Group("کتابچ")
+            Group("ورق")
             Row(Modifier.fillMaxWidth().heightIn(min = 50.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
                 Symbol(R.drawable.ic_notifications, tint = colors.ink, size = 22.dp)
                 Text("یادآوری کتاب رایگان، هر روز ساعت ۹", Modifier.weight(1f))

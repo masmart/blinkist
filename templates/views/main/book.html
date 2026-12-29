@@ -1,6 +1,6 @@
 {% extends 'base/base.html' %}
 
-{% block title %}خلاصهٔ کتاب {{ book.title }} - کتابچ{% endblock %}
+{% block title %}خلاصهٔ کتاب {{ book.title }} - ورق{% endblock %}
 {% block description %}{{ (book.tagline ~ '. ' ~ (book.description|plain(400)))|plain }}{% endblock %}
 {% block image %}{{ book.cover_image|media if book.cover_image }}{% endblock %}
 {% block structured %}

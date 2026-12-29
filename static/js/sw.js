@@ -1,6 +1,6 @@
 // Keeps the site's own files and the books saved for offline reading.
 // Everything asks the network first, so a new release is never held back.
-const SHELL = 'ketabch-shell-v1';
+const SHELL = 'varaq-shell-v1';
 const BOOKS = 'ketabch-books';
 const FILES = [
     '/offline',

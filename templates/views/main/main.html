@@ -2,7 +2,7 @@
 {% import 'components/home/macros.html' as ui with context %}
 {% set landing = true %}
 
-{% block title %}کتابچ - خلاصهٔ کتاب‌های غیرداستانی{% endblock %}
+{% block title %}ورق - خلاصهٔ کتاب‌های غیرداستانی{% endblock %}
 
 {% block head %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}">
@@ -81,7 +81,7 @@
         <dl class="figures">
             <div>
                 <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 12c-5-4-11-5-18-5v30c7 0 13 1 18 5 5-4 11-5 18-5V7c-7 0-13 1-18 5zv30" /></svg>
-                <dd>{{ totals.books|fa }} کتاب</dd><dt>در فهرست کتابچ</dt>
+                <dd>{{ totals.books|fa }} کتاب</dd><dt>در فهرست ورق</dt>
             </div>
             <div>
                 <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="18" /><path d="M24 13v11l8 5" /></svg>
@@ -137,7 +137,7 @@
             <h2 class="home-title home-title-big">چطور رشد می‌کنید؟</h2>
             <p class="home-lead">بخوانید، گوش کنید یا نکته بردارید؛ هر جور که راحت‌ترید.</p>
         </div>
-        <div class="slides" data-track tabindex="0" role="group" aria-label="راه‌های یادگیری در کتابچ">
+        <div class="slides" data-track tabindex="0" role="group" aria-label="راه‌های یادگیری در ورق">
             <article class="slide slide-blue">
                 <div>
                     <h3><b>کتاب‌های پرفروش، لقمه‌لقمه</b> با خلاصهٔ کتاب</h3>
@@ -204,7 +204,7 @@
 
     <!-- Who it is for -->
     <section class="home-wide">
-        <h2 class="home-title home-title-big">کتابچ برای شماست،<br>اگر دنبال رشد هستید</h2>
+        <h2 class="home-title home-title-big">ورق برای شماست،<br>اگر دنبال رشد هستید</h2>
         <ul class="people">
             <li>
                 <figure><figcaption class="bg-background-blue">مدیرها</figcaption><img src="{{ url_for('static', filename='images/home/person-leader.svg') }}" alt="" loading="lazy"></figure>
@@ -246,9 +246,9 @@
         {% macro question(title) %}
         <details><summary>{{ title }}{{ ui.chevron() }}</summary><div>{{ caller() }}</div></details>
         {% endmacro %}
-        {% call question('کتابچ به چه کار من می‌آید؟') %}کتابچ ایده‌های اصلی کتاب‌های غیرداستانی را در چند بخش کوتاه خلاصه می‌کند تا بتوانید در زمان کم با آن‌ها آشنا شوید.{% endcall %}
-        {% call question('چطور از کتابچ استفاده کنم؟') %}ثبت‌نام کنید، چند موضوع را که دوست دارید انتخاب کنید و خواندن را شروع کنید. کتابچ در مرورگر گوشی و کامپیوتر کار می‌کند و می‌توانید آن را به صفحهٔ اصلی گوشی هم اضافه کنید.{% endcall %}
-        {% call question('چه کتاب‌هایی در کتابچ هست؟') %}{% if totals.books %}{{ totals.books|fa }} کتاب غیرداستانی در {{ totals.categories|fa }} دسته؛ {% endif %}همه را در <a href="{{ url_for('category_bp.category_list_view') }}">دسته‌بندی‌ها</a> ببینید.{% endcall %}
+        {% call question('ورق به چه کار من می‌آید؟') %}ورق ایده‌های اصلی کتاب‌های غیرداستانی را در چند بخش کوتاه خلاصه می‌کند تا بتوانید در زمان کم با آن‌ها آشنا شوید.{% endcall %}
+        {% call question('چطور از ورق استفاده کنم؟') %}ثبت‌نام کنید، چند موضوع را که دوست دارید انتخاب کنید و خواندن را شروع کنید. ورق در مرورگر گوشی و کامپیوتر کار می‌کند و می‌توانید آن را به صفحهٔ اصلی گوشی هم اضافه کنید.{% endcall %}
+        {% call question('چه کتاب‌هایی در ورق هست؟') %}{% if totals.books %}{{ totals.books|fa }} کتاب غیرداستانی در {{ totals.categories|fa }} دسته؛ {% endif %}همه را در <a href="{{ url_for('category_bp.category_list_view') }}">دسته‌بندی‌ها</a> ببینید.{% endcall %}
         {% call question('کتاب رایگان امروز یعنی چه؟') %}هر روز متن کامل یک خلاصه بدون نیاز به ثبت‌نام باز است. فردا کتاب دیگری جای آن را می‌گیرد.{% endcall %}
         {% call question('با ثبت‌نام چه چیزی به دست می‌آورم؟') %}{% if subscription_required %}کتاب رایگان هر روز را می‌خوانید و گوش می‌کنید،{% else %}همهٔ خلاصه‌ها را می‌خوانید،{% endif %} جای مطالعه‌تان حفظ می‌شود، جمله‌ها را هایلایت می‌کنید و پیشنهادهایی بر اساس علاقه‌تان می‌گیرید.{% if subscription_required %} برای خواندن بقیهٔ کتاب‌ها <a href="{{ url_for('subscription_bp.plans_view') }}">اشتراک</a> لازم است.{% endif %}{% endcall %}
         {% call question('بدون اینترنت هم می‌شود خواند؟') %}بله. کتاب را از قبل روی دستگاه خود ذخیره کنید تا بدون اینترنت هم باز شود.{% endcall %}

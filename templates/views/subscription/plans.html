@@ -1,11 +1,11 @@
 {% extends 'base/dashboard/base.html' if current_user.is_authenticated else 'base/base.html' %}
 
-{% block title %}کتابچ - اشتراک{% endblock %}
-{% block description %}طرح‌ها و قیمت اشتراک کتابچ برای خواندن و شنیدن خلاصهٔ همهٔ کتاب‌ها.{% endblock %}
+{% block title %}ورق - اشتراک{% endblock %}
+{% block description %}طرح‌ها و قیمت اشتراک ورق برای خواندن و شنیدن خلاصهٔ همهٔ کتاب‌ها.{% endblock %}
 
 {% block content %}
 <section class="w-full max-w-[60rem] mx-auto pt-6 m:pt-16 px-4 m:px-12 pb-16">
-    {% with heading='اشتراک کتابچ', subheading='خواندن و شنیدن همهٔ کتاب‌ها' %}{% include 'components/navigations/page_header.html' %}{% endwith %}
+    {% with heading='اشتراک ورق', subheading='خواندن و شنیدن همهٔ کتاب‌ها' %}{% include 'components/navigations/page_header.html' %}{% endwith %}
     {% if until %}<p class="rounded bg-green-8 text-midnight p-4 mb-6">اشتراک شما تا {{ until|jalali }} فعال است. خرید تازه به آخر همین مدت اضافه می‌شود.</p>{% endif %}
     {% if trial_days %}
     <form method="post" action="{{ url_for('subscription_bp.trial_view') }}" class="flex flex-wrap items-center justify-between gap-4 rounded bg-background-yellow text-midnight p-6 mb-6">

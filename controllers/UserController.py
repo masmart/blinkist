@@ -115,7 +115,7 @@ def forgot_view():
         within = allow(('mail-ip', request.remote_addr))
         if user and within and allow(('mail-account', user.id)):
             link = site_url('user_bp.reset_view', token=auth_service.make_reset_token(user))
-            try_mail(user.email, 'بازیابی رمز عبور کتابچ', f'برای انتخاب رمز تازه این پیوند را تا یک ساعت دیگر باز کنید:\n\n{link}\n\nاگر شما این درخواست را نداده‌اید، این نامه را نادیده بگیرید.')
+            try_mail(user.email, 'بازیابی رمز عبور ورق', f'برای انتخاب رمز تازه این پیوند را تا یک ساعت دیگر باز کنید:\n\n{link}\n\nاگر شما این درخواست را نداده‌اید، این نامه را نادیده بگیرید.')
         # The same answer either way, so it does not reveal who has an account.
         flash('اگر این ایمیل ثبت شده باشد، پیوند بازیابی برایش فرستاده می‌شود.', 'success')
         return redirect(url_for('user_bp.login_view'))

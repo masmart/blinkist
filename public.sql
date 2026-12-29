@@ -7755,7 +7755,7 @@ ALTER TABLE "public"."collections" OWNER TO "mehrdad";
 -- ----------------------------
 BEGIN;
 INSERT INTO "public"."collections" ("id", "curator_id", "name", "tagline", "description", "created_at", "updated_at", "deleted_at", "original_name", "cover_image", "slug") VALUES (2, 2, 'عناوین برگزیده ۲۰۲۲', 'در سال ۲۰۲۲ چه عناوینی برگزیده بودند؟', 'همانطور که به تمام آموخته‌های سال ۲۰۲۲ نگاه می‌کنیم، کتابداران ما مجموعه‌ای از عناوین برگزیده‌ی امسال را که ما - و شما - بیشتر دوست داشتیم را با شما به اشتراک می‌گذارند!', '2023-02-03 17:55:58.470161', '2023-02-03 17:55:58.470161', NULL, 'Our Top Picks from 2022', 'https://images.blinkist.io/images/curated_lists/2092/1_1/640.jpg', 'عناوین-برگزیده-۲۰۲۲');
-INSERT INTO "public"."collections" ("id", "curator_id", "name", "tagline", "description", "created_at", "updated_at", "deleted_at", "original_name", "cover_image", "slug") VALUES (1, 1, 'گل‌های رنگارنگ', 'این کتب بهترین کتب منتشر شده در دهه‌ی هفتاد خورشیدی هستند', 'کتابداران کتابچ پس از سال‌ها تلاش و با زحمت فراوان خبر مرگ‌شان این کتب را آماده کردند', '2023-02-03 18:33:28.892728', '2023-02-03 18:33:28.892728', NULL, 'Colourful Flowers', 'https://images.blinkist.io/images/curated_lists/1178/1_1/640.jpg', 'گل‌های-رنگارنگ');
+INSERT INTO "public"."collections" ("id", "curator_id", "name", "tagline", "description", "created_at", "updated_at", "deleted_at", "original_name", "cover_image", "slug") VALUES (1, 1, 'گل‌های رنگارنگ', 'این کتب بهترین کتب منتشر شده در دهه‌ی هفتاد خورشیدی هستند', 'کتابداران ورق پس از سال‌ها تلاش و با زحمت فراوان خبر مرگ‌شان این کتب را آماده کردند', '2023-02-03 18:33:28.892728', '2023-02-03 18:33:28.892728', NULL, 'Colourful Flowers', 'https://images.blinkist.io/images/curated_lists/1178/1_1/640.jpg', 'گل‌های-رنگارنگ');
 COMMIT;
 
 -- ----------------------------
@@ -7779,7 +7779,7 @@ ALTER TABLE "public"."curators" OWNER TO "mehrdad";
 -- ----------------------------
 BEGIN;
 INSERT INTO "public"."curators" ("id", "user_id", "name", "avatar", "created_at", "updated_at", "deleted_at") VALUES (2, 2, 'مهرداد جیریایی', '<img class="w-4 mx-1" src="https://mir-s3-cdn-cf.behance.net/user/230/2500749.53b967f154fb6.jpg" alt="مهرداد جیریایی" width="16px" height="16px">', '2023-02-03 17:50:00.435289', '2023-02-03 17:50:00.435289', NULL);
-INSERT INTO "public"."curators" ("id", "user_id", "name", "avatar", "created_at", "updated_at", "deleted_at") VALUES (1, NULL, 'کتابداران کتابچ', '<svg viewBox="0 0 35 34" xmlns="http://www.w3.org/2000/svg" class="w-4 mx-1">
+INSERT INTO "public"."curators" ("id", "user_id", "name", "avatar", "created_at", "updated_at", "deleted_at") VALUES (1, NULL, 'کتابداران ورق', '<svg viewBox="0 0 35 34" xmlns="http://www.w3.org/2000/svg" class="w-4 mx-1">
 <path d="m25.2051102.0058957-7.6622492 7.79322777-7.66224914-7.79322777c-5.84848983 2.89331356-9.88061186 8.99241264-9.88061186 16.0516261 0 9.8543636 7.85411695 17.842739 17.542861 17.842739 9.6884543 0 17.5425712-7.9883754 17.5425712-17.842739 0-7.05921346-4.032122-13.15831254-9.880322-16.0516261" fill="#2cde80"></path>
 <path d="m22.1946407 12.5304207-4.6517797-4.73129723-4.6520695 4.73129723c-2.5690576 2.6129732-2.5690576 6.8496214 0 9.4628893 2.5693475 2.6129732 6.7347916 2.6129732 9.3038492-.0002947 2.5690576-2.6129732 2.5690576-6.8493266 0-9.4625946" fill="#002f54"></path>
 </svg>', '2023-02-03 17:50:36.592678', '2023-02-03 17:50:36.592678', NULL);

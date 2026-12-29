@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The app speaks only Persian, so its other texts stand beside the screens that show them. -->
 <resources>
-    <string name="app_name">کتابچ</string>
+    <string name="app_name">Varaq</string>
 </resources>

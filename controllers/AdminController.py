@@ -565,13 +565,13 @@ def import_template_view():
         ).order_by(Books.total_rating.desc().nullslast(), Books.id)
     elif request.args.get('covers'):
         books = Books.kept().filter(func.coalesce(Books.cover_image, '') == '').order_by(Books.id)
-    return send_file(importer.template(books, ideas='covers' not in request.args), as_attachment=True, download_name='ketabch-books.xlsx')
+    return send_file(importer.template(books, ideas='covers' not in request.args), as_attachment=True, download_name='varaq-books.xlsx')
 
 
 def export_books_view():
     response = send_file(
         importer.export_catalog(), as_attachment=True,
-        download_name='ketabch-books-and-blinks.xlsx',
+        download_name='varaq-books-and-blinks.xlsx',
         mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     )
     response.headers['Cache-Control'] = 'no-store'

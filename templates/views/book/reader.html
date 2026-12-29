@@ -16,7 +16,7 @@
     <aside class="tools" id="tools" aria-label="ابزار مطالعه">
         <button type="button" class="tools-toggle" data-tools-toggle aria-expanded="true" aria-controls="tools-body" aria-label="بستن یا باز کردن ابزار مطالعه">{{ icon('back') }}</button>
         <div class="tools-body" id="tools-body">
-            <a class="tools-logo" href="{{ url_for('dashboard_bp.dashboard_view') if current_user.is_authenticated else url_for('main') }}"><img src="{{ url_for('static', filename='images/logo.png') }}" alt="کتابچ"></a>
+            <a class="tools-logo" href="{{ url_for('dashboard_bp.dashboard_view') if current_user.is_authenticated else url_for('main') }}"><img src="{{ url_for('static', filename='images/logo.png') }}" alt="ورق"></a>
             <a href="{{ back }}">{{ icon('back') }}برگشت به کتاب</a>
             <hr>
             <button type="button" data-fold aria-expanded="false" aria-controls="idea-list">{{ icon('idea') }}ایده‌های کلیدی{{ icon('down', 'fold') }}</button>

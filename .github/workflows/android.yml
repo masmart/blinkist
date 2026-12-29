@@ -31,7 +31,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ketabch-apk
+          name: varaq-apk
           path: |
             android/app/build/outputs/apk/release/*.apk
             android/app/build/reports/lint-results-debug.txt

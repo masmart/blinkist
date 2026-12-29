@@ -158,7 +158,7 @@ private fun Invitation(hide: () -> Unit) {
             Text("کتابخانهٔ خودتان را بسازید", Modifier.weight(1f).padding(top = 8.dp), style = Type.lead.bold, color = colors.ink)
             IconAction(R.drawable.ic_close, "بستن", onClick = hide)
         }
-        Text("با حساب کتابچ جای مطالعه، هایلایت‌ها و کتاب‌های ذخیره‌شده‌تان روی همهٔ دستگاه‌ها می‌ماند.", Modifier.padding(end = 12.dp), style = Type.small)
+        Text("با حساب ورق جای مطالعه، هایلایت‌ها و کتاب‌های ذخیره‌شده‌تان روی همهٔ دستگاه‌ها می‌ماند.", Modifier.padding(end = 12.dp), style = Type.small)
         TextButton({ router.sheet = Sheet.SIGN_UP }, contentPadding = PaddingValues(0.dp)) {
             Text("ساختن حساب", style = Type.strong, color = colors.accent)
             Symbol(R.drawable.ic_chevron_right, tint = colors.accent)

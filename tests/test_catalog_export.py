@@ -25,7 +25,7 @@ def test_catalog_export_includes_drafts_empty_books_and_ordered_blinks(app, admi
     assert response.status_code == 200
     assert response.mimetype == 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
     assert 'attachment' in response.headers['Content-Disposition']
-    assert 'ketabch-books-and-blinks.xlsx' in response.headers['Content-Disposition']
+    assert 'varaq-books-and-blinks.xlsx' in response.headers['Content-Disposition']
     assert response.headers['Cache-Control'] == 'no-store'
     workbook = load_workbook(BytesIO(response.data))
     sheet = workbook.active
