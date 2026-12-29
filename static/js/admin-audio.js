@@ -52,8 +52,11 @@
         list.hidden = true;
         refresh();
         // Files such as .DS_Store come with every folder of a Mac.
-        const files = [...input.files].filter((file) => !file.name.startsWith('.'));
-        if (!files.length) { status.textContent = input.files.length ? 'در این پوشه فایلی نیست.' : ''; return; }
+        const files = [...input.files].filter((file) => {
+            const path = file.webkitRelativePath || file.name;
+            return !path.split('/').some((part) => part.startsWith('.')) && /\.(m4a|mp3|wav)$/i.test(file.name);
+        });
+        if (!files.length) { status.textContent = input.files.length ? 'در این پوشه فایل صوتی M4A، MP3 یا WAV پیدا نشد.' : ''; return; }
         if (files.length > Number(form.dataset.limit)) {
             status.textContent = `این پوشه ${fa(files.length)} فایل دارد. هر بار تا ${fa(Number(form.dataset.limit))} فایل انتخاب کنید.`;
             return;
@@ -88,6 +91,7 @@
             const request = new XMLHttpRequest();
             data.append('csrf_token', token);
             data.append('path', row.path);
+            if (row.match_token) data.append('match_token', row.match_token);
             if (replace.checked) data.append('replace', '1');
             data.append('file', row.file);
             request.open('POST', form.dataset.upload);

@@ -1,6 +1,9 @@
 """Recordings that find their book by folder and file name."""
+from datetime import datetime
+
 from config import db
-from models.Book import Audios, Books
+from models.Author import Authors
+from models.Book import Audios, Books, Ideas
 from services.books import book_service
 from services.recordings import MAX_FILES
 from tests.conftest import make_book
@@ -58,3 +61,76 @@ def test_wrong_files_are_refused(admin, member, client, book, storage):
     assert admin.get('/admin/import/audio').status_code == 200 and '/admin/import/audio' in admin.get('/admin/import').text
     assert member.get('/admin/import/audio').status_code == member.post(CHECK, json={'paths': []}).status_code == 403
     assert client.post(UPLOAD).status_code in (302, 401, 403)
+
+
+def test_original_blinks_folder_and_truncated_titles(app, admin):
+    title = 'The first habit helps people build a better life through consistent practice every single day'
+    with app.app_context():
+        book = make_book('زندگی', ideas=0, title='زندگی بهتر')
+        book.original_title = 'Better Life!'
+        db.session.add_all([
+            Ideas(book_id=book.id, order=0, title='پیش‌گفتار', text='متن'),
+            Ideas(book_id=book.id, order=1, title=title, text='متن'),
+        ])
+        db.session.commit()
+    folder = 'Blinks/Someone - BETTER LIFE'
+    found = check(admin, f'{folder}/00 - Introduction.m4a', f'{folder}/01 - {title[:70]}.m4a')
+    assert [row['part'] for row in found] == ['پیش‌گفتار', title]
+    assert all(not row['error'] and row['match_token'] for row in found)
+    assert check(admin, 'زندگی بهتر/1.m4a')[0]['part'] == title
+    assert check(admin, 'Better Life/1.m4a')[0]['part'] == title
+
+
+def test_title_can_find_a_blink_without_or_with_a_different_number(app, admin, book):
+    with app.app_context():
+        idea = Ideas.active().filter_by(book_id=book, order=2).one()
+        idea.title = 'A distinctive title for the final blink'
+        db.session.commit()
+    for name in ('A distinctive title for the final blink', '01 - A distinctive title for the final blink'):
+        found = check(admin, f'atomic/{name}.m4a')[0]
+        assert not found['error'] and found['part'] == 'A distinctive title for the final blink'
+    assert check(admin, 'atomic/02 - A completely different English title.m4a')[0]['error']
+
+
+def test_full_book_recordings_keep_the_original_filename(app, admin, book):
+    with app.app_context():
+        db.session.get(Books, book).original_title = 'Atomic Habits'
+        db.session.commit()
+    path = 'Blinks/James Clear - Atomic Habits/01 - Atomic Habits.m4a'
+    found = check(admin, path)[0]
+    assert found['part'] == 'کل کتاب' and not found['error']
+    assert upload(admin, path, match_token=found['match_token']).status_code == 200
+    with app.app_context():
+        assert Audios.query.one().idea_id is None
+
+
+def test_duplicate_book_titles_use_the_author_and_never_choose_arbitrarily(app, admin):
+    with app.app_context():
+        for slug, author in (('one', 'First Writer'), ('two', 'Second Writer')):
+            book = make_book(slug, title='عنوان مشترک')
+            book.original_title = 'Shared Title'
+            book.authors = [Authors(name=author, original_name=author, bio='')]
+            db.session.commit()
+    assert check(admin, 'Shared Title/1.m4a')[0]['error']
+    assert check(admin, 'Unknown Writer - Shared Title/1.m4a')[0]['error']
+    found = check(admin, 'Blinks/Second Writer - Shared Title/1.m4a')[0]
+    assert not found['error']
+    assert upload(admin, 'Blinks/Second Writer - Shared Title/1.m4a', match_token=found['match_token']).status_code == 200
+    with app.app_context():
+        assert Audios.query.one().book_id == Books.query.filter_by(slug='two').one().id
+
+
+def test_checked_match_is_bound_to_path_and_revalidates_current_destination(app, admin, book, monkeypatch):
+    path = 'atomic/1.m4a'
+    found = check(admin, path)[0]
+    token = found['match_token']
+    assert upload(admin, path, match_token=token + 'broken').status_code == 400
+    assert upload(admin, 'atomic/2.m4a', match_token=token).status_code == 400
+    # Uploads use the checked destination instead of scanning all books for every file.
+    monkeypatch.setattr('services.recordings.match', lambda paths: (_ for _ in ()).throw(AssertionError('rescan')))
+    assert upload(admin, path, match_token=token).status_code == 200
+    assert upload(admin, path, match_token=token).status_code == 409
+    with app.app_context():
+        Ideas.active().filter_by(book_id=book, order=1).one().deleted_at = datetime.utcnow()
+        db.session.commit()
+    assert upload(admin, path, match_token=token, replace='1').status_code == 400

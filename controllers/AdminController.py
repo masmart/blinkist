@@ -592,12 +592,18 @@ def import_audio_check_view():
     return jsonify(files=[{
         'path': item.path, 'book': item.book.title if item.book else '', 'part': item.part,
         'error': item.error, 'exists': item.audio is not None,
+        'match_token': recordings.ticket(item) if not item.error else '',
     } for item in recordings.match(paths)])
 
 
 def import_audio_upload_view():
     """Store one file of the folder and join it to its book."""
-    item = recordings.match([_text('path', 1000)])[0]
+    path = _text('path', 1000)
+    token = request.form.get('match_token')
+    try:
+        item = recordings.from_ticket(token, path) if token else recordings.match([path])[0]
+    except ValueError as error:
+        return jsonify(message=str(error)), 400
     errors = [item.error] if item.error else _file_errors('file', AUDIO_EXTENSIONS, required=True)
     if errors:
         return jsonify(message=errors[0]), 400
