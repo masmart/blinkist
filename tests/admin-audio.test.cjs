@@ -204,7 +204,7 @@ test('a concurrent 409 is completed and failed uploads can be retried', async ()
     assert.equal(h.list.hidden, true);
 });
 
-test('a storage failure is reported and halts dispatch of further files', async () => {
+test('a storage failure is reported and the remaining files continue with five slots', async () => {
     const h = harness();
     await h.select(paths(9));
     const run = h.submit(); await turn();
@@ -212,12 +212,31 @@ test('a storage failure is reported and halts dispatch of further files', async 
     request.response = { diagnostic: { id: 'trace-123', stage: 'upload_write' } };
     request.finish(503);
     await turn();
-    for (const active of [...h.network]) active.finish();
-    await run;
-    assert.equal(h.sent.length, 5);
+    assert.equal(h.network.size, 5);
+    await h.drain(); await run;
+    assert.equal(h.sent.length, 9);
+    assert.equal(h.peak(), 5);
     assert.equal(h.errors.length, 1);
     assert.equal(h.errors[0].http_status, 503);
     assert.equal(h.errors[0].diagnostic.id, 'trace-123');
     assert.equal(h.errors[0].transport, 'http');
     assert.equal(h.start.disabled, false);
+});
+
+test('five HTTP 500 failures do not block the next five uploads or retry themselves', async () => {
+    const h = harness();
+    await h.select(paths(10));
+    const run = h.submit(); await turn();
+    assert.equal(h.network.size, 5);
+    for (const request of [...h.network]) request.finish(500);
+    await turn();
+    assert.equal(h.sent.length, 10);
+    assert.equal(h.network.size, 5);
+    await h.drain(); await run;
+    assert.equal(h.sent.length, 10);
+    assert.equal(h.peak(), 5);
+    assert.equal(h.errors.length, 5);
+    assert.equal(h.list.childElementCount, 5);
+    assert.equal(h.start.disabled, false);
+    assert.equal(new Set(h.sent.map((r) => r.data.get('path'))).size, 10);
 });

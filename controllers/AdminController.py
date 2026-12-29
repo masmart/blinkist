@@ -4,7 +4,7 @@ import re
 from types import SimpleNamespace
 from urllib.parse import urlsplit
 
-from flask import abort, current_app, flash, jsonify, redirect, render_template, request, send_file, url_for
+from flask import abort, current_app, flash, g, jsonify, redirect, render_template, request, send_file, url_for
 from flask_login import current_user
 from sqlalchemy import func
 
@@ -28,6 +28,7 @@ from services.subscriptions import subscription_service
 from services.text import fa_digits, normalize_query, unique_slug
 from services.unit_of_work import transaction
 from services.storage_errors import StorageFailure
+from services.audio_import_errors import trace_audio_import
 
 PER_PAGE = 20
 
@@ -597,30 +598,40 @@ def import_audio_check_view():
     } for item in recordings.match(paths)])
 
 
+@trace_audio_import
 def import_audio_upload_view():
     """Store one file of the folder and join it to its book."""
     path = _text('path', 1000)
+    g.audio_import_path = path
+    g.audio_import_stage = 'match'
     token = request.form.get('match_token')
     try:
         item = recordings.from_ticket(token, path) if token else recordings.match([path])[0]
     except ValueError as error:
         return jsonify(message=str(error)), 400
+    g.audio_import_book_id = item.book.id if item.book else None
+    g.audio_import_idea_id = item.idea.id if item.idea else None
+    g.audio_import_stage = 'validate_file'
     errors = [item.error] if item.error else _file_errors('file', AUDIO_EXTENSIONS, required=True)
     if errors:
         return jsonify(message=errors[0]), 400
     if item.audio is not None and 'replace' not in request.form:
         return jsonify(message='این بخش از قبل صوت دارد.'), 409
     try:
+        g.audio_import_stage = 'storage_upload'
         stored = _upload('file', 'MINIO_AUDIO_BUCKET', AUDIO_EXTENSIONS)
     except StorageFailure as error:
         return jsonify(message=str(error), diagnostic=error.report), 503
+    g.audio_import_stage = 'attach_audio'
     with transaction() as session:
         audio = item.audio or Audios(book_id=item.book.id)
         audio.idea_id, audio.order = (None, 0) if item.whole else (item.idea.id, item.idea.order)
         audio.file = stored
         session.add(audio)
         session.flush()
+        g.audio_import_stage = 'sync_book'
         book_service.sync_counts(item.book)
+        g.audio_import_stage = 'commit_audio'
     return jsonify(status='ok')
 
 

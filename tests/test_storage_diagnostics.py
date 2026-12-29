@@ -92,3 +92,44 @@ def test_storage_diagnostics_are_admin_only(app, admin, member, client, monkeypa
     page = admin.get('/admin/import/audio').text
     assert page.index('id="audio-completed"') < page.index('id="audio-import"')
     assert 'Blinks/Adam Grant' not in page
+
+
+def test_unexpected_import_failure_has_a_matching_log_id(admin, book, monkeypatch, caplog):
+    def fail(*args, **kwargs):
+        raise RuntimeError('private credentials and SQL parameters must not be logged')
+    monkeypatch.setattr('services.recordings.match', fail)
+    response = upload(admin, 'atomic/1.m4a')
+    assert response.status_code == 500
+    report = response.json['diagnostic']
+    assert report['id'] == response.headers['X-Request-ID']
+    assert report['path'] == 'atomic/1.m4a' and report['stage'] == 'match'
+    assert report['types'] == ['RuntimeError'] and report['frames']
+    assert report['id'] in caplog.text and 'audio_import_failure' in caplog.text
+    assert 'private credentials' not in response.text + caplog.text
+    assert response.headers['Cache-Control'] == 'no-store'
+
+
+def test_database_failure_is_traced_and_next_upload_still_works(app, admin, book, monkeypatch, caplog):
+    from sqlalchemy.exc import IntegrityError
+    from config import db
+    from models.Book import Audios
+
+    class DatabaseError(Exception):
+        pgcode = '23505'
+
+    def fail(*args, **kwargs):
+        raise IntegrityError('private SQL statement', {'private': 'private SQL value'}, DatabaseError('private database detail'))
+    with monkeypatch.context() as patch:
+        patch.setattr('services.books.book_service.sync_counts', fail)
+        response = upload(admin, 'atomic/1.m4a')
+    assert response.status_code == 500
+    report = response.json['diagnostic']
+    assert report['stage'] == 'sync_book' and report['book_id'] == book
+    assert report['sqlstate'] == '23505' and report['database_error'] == 'duplicate_value'
+    assert report['frames'] and report['id'] in caplog.text
+    assert 'private SQL' not in caplog.text + response.text
+    with app.app_context():
+        assert Audios.query.count() == 0
+    assert upload(admin, 'atomic/1.m4a').status_code == 200
+    with app.app_context():
+        assert db.session.query(Audios).count() == 1

@@ -221,7 +221,9 @@
                     const row = queue[next++];
                     const code = await send(row);
                     if (code === 200 || code === 409) finished += 1;
-                    if (!code || code === 401 || code === 403 || code >= 500) {
+                    // A file-specific 5xx stays visible for retry; the next file
+                    // fills this slot. Only connection/auth failures pause the queue.
+                    if (!code || code === 401 || code === 403) {
                         stopping = true;
                         ended = ' ارسال فایل‌های بعدی متوقف شد؛ گزارش فایل‌سرور را بررسی و سپس ادامه دهید.';
                     }

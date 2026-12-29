@@ -33,7 +33,9 @@
                 status.textContent = 'بررسی به سرور نرسید یا پاسخ معتبر نبود؛ گزارش را ارسال کنید.';
             } else {
                 lastProbe = report;
-                status.textContent = report.ok ? 'نوشتن و خواندن فایل‌سرور اکنون سالم است.' : 'اختلال پیدا شد؛ گزارش را ارسال کنید.';
+                status.textContent = report.ok
+                    ? (errors.length ? 'فایل‌سرور اکنون سالم است؛ جزئیات خطاهای آپلود در گزارش ثبت شده.' : 'نوشتن و خواندن فایل‌سرور اکنون سالم است.')
+                    : 'اختلال پیدا شد؛ گزارش را ارسال کنید.';
             }
         } catch (error) {
             lastProbe = { time: new Date().toISOString(), stage: 'browser_to_web', error: error.name };
@@ -48,7 +50,7 @@
     button.addEventListener('click', probe);
     window.addEventListener('storage-upload-error', (event) => {
         errors.push(event.detail);
-        if (errors.length > 20) errors.shift();
+        if (errors.length > 200) errors.shift();
         render();
         if (Date.now() - lastAuto > 60000) { lastAuto = Date.now(); probe(); }
     });
