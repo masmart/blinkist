@@ -95,10 +95,6 @@ def _find_part(item, name, ideas):
     numbered = re.fullmatch(r'(\d+)(?:\s*[-–—]\s*(.+))?', stem)
     title = numbered.group(2) if numbered else stem
     key = title_key(title)
-    # Full recordings from Blinks use "01 - English Book Title.m4a".
-    if key and key in {title_key(item.book.title), title_key(item.book.original_title)}:
-        item.whole = True
-        return
     by_title = [idea for idea in ideas if key and title_key(idea.title) == key]
     if not by_title and len(key) >= 35:
         # The source truncates long file names. Accept only an unambiguous prefix.
@@ -108,6 +104,13 @@ def _find_part(item, name, ideas):
         return
     if len(by_title) > 1:
         item.error = 'عنوان فایل با چند بلینک مطابقت دارد؛ شماره و عنوان را بررسی کنید.'
+        return
+    # Full recordings use "01 - English Book Title.m4a". A blink with the same
+    # title wins above; later numbered chapters must never become whole books.
+    if key and key in {title_key(item.book.title), title_key(item.book.original_title)} and (
+        not numbered or int(numbered.group(1)) == 1
+    ):
+        item.whole = True
         return
     if numbered:
         order = int(numbered.group(1))

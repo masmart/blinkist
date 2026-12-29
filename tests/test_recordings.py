@@ -104,6 +104,17 @@ def test_full_book_recordings_keep_the_original_filename(app, admin, book):
         assert Audios.query.one().idea_id is None
 
 
+def test_a_blink_with_the_book_title_is_not_mistaken_for_the_whole_book(app, admin, book):
+    with app.app_context():
+        Ideas.active().filter_by(book_id=book, order=2).one().title = 'atomic'
+        db.session.commit()
+    found = check(admin, 'atomic/02 - atomic.m4a')[0]
+    assert not found['error'] and found['part'] == 'atomic'
+    assert upload(admin, 'atomic/02 - atomic.m4a', match_token=found['match_token']).status_code == 200
+    with app.app_context():
+        assert Audios.query.one().idea.order == 2
+
+
 def test_duplicate_book_titles_use_the_author_and_never_choose_arbitrarily(app, admin):
     with app.app_context():
         for slug, author in (('one', 'First Writer'), ('two', 'Second Writer')):
