@@ -72,7 +72,8 @@
             status.textContent = (answer && answer.message) || 'بررسی انجام نشد. صفحه را تازه کنید و دوباره امتحان کنید.';
             return;
         }
-        rows = answer.files.map((row, place) => ({ ...row, file: files[place] }));
+        rows = answer.files.map((row, place) => ({ ...row, file: files[place] }))
+            .filter((row) => !row.error && row.book && row.part);
         rows.forEach((row) => {
             // The form around the file needs a little room too.
             if (!row.error && row.file.size > size - 4096) row.error = `بزرگ‌تر از ${fa(Math.floor(size / 1048576))} مگابایت است.`;
