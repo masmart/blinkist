@@ -10,6 +10,7 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.Configurator
 import androidx.test.uiautomator.Direction
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -78,7 +79,19 @@ class WalkThrough {
         find(what)
         // It may still be sliding into its place.
         Thread.sleep(500)
-        find(what).click()
+        act(what) { it.click() }
+    }
+
+    /** Finds it again when the page was drawn anew between the finding and the doing. */
+    private fun act(what: BySelector, action: (UiObject2) -> Unit) {
+        repeat(4) {
+            try {
+                return action(find(what))
+            } catch (_: StaleObjectException) {
+                Thread.sleep(500)
+            }
+        }
+        action(find(what))
     }
 
     private fun swipeUp() {
@@ -241,7 +254,7 @@ class WalkThrough {
         tap("history")
         shot("14-history")
         back()
-        if (!phone.hasObject(By.text("برای تعطیلات"))) find(tag("library")).scroll(Direction.DOWN, 0.8f)
+        if (!phone.hasObject(By.text("برای تعطیلات"))) act(tag("library")) { it.scroll(Direction.DOWN, 0.8f) }
         tap(By.text("برای تعطیلات"))
         tap("share-shelf")
         find(tag("send-shelf"))
