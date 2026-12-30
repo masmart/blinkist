@@ -22,6 +22,7 @@ admin_bp.route('/subscriptions/grant', methods=['POST'])(admin.subscription_gran
 admin_bp.route('/subscriptions/<int:subscription_id>/revoke', methods=['POST'])(admin.subscription_revoke_view)
 admin_bp.route('/coupons/add', methods=['POST'])(admin.coupon_add_view)
 admin_bp.route('/import', methods=FORM)(admin.import_view)
+admin_bp.route('/import/update', methods=['POST'])(admin.update_books_view)
 admin_bp.route('/import/template')(admin.import_template_view)
 admin_bp.route('/import/export')(admin.export_details_view)
 admin_bp.route('/import/audio')(admin.import_audio_view)

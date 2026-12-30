@@ -24,7 +24,7 @@ from models.Book import Books, Ideas, book_authors, book_categories
 from models.Category import Categories
 from services.books import book_service
 from services.links import save_links
-from services.text import fa_digits, slugify
+from services.text import fa_digits, loose_key, slugify
 from services.unit_of_work import transaction
 
 # Filled rows in one sheet. This many are stored well within the server's time and memory.
@@ -96,16 +96,17 @@ def _number(value):
         return None
 
 
-def _rows(workbook, name, columns, errors):
+def sheet_rows(workbook, name, columns, errors):
     """Yield ``(row number, {field: value})`` without empty cells."""
     if name not in workbook.sheetnames:
         return
     rows = workbook[name].iter_rows(values_only=True)
-    header = [str(cell or '').strip() for cell in next(rows, ())]
-    if next(iter(columns)) not in header:
+    header = [loose_key(cell) for cell in next(rows, ())]
+    if loose_key(next(iter(columns))) not in header:
         errors.append(f'برگهٔ «{name}»: ستون «{next(iter(columns))}» پیدا نشد. از فایل قالب استفاده کنید.')
         return
-    fields = [columns.get(title) for title in header]
+    known = {loose_key(title): field for title, field in columns.items()}
+    fields = [known.get(title) for title in header]
     filled = 0
     for number, cells in enumerate(rows, start=2):
         values = {
@@ -128,14 +129,20 @@ def _slug(value, known):
     return value if value in known else slugify(value)
 
 
+def open_workbook(stream, errors):
+    try:
+        return load_workbook(stream, read_only=True, data_only=True)
+    except (BadZipFile, InvalidFileException, KeyError, ValueError, OSError):
+        errors.append('این فایل باز نشد. باید یک فایل اکسل با پسوند xlsx باشد.')
+
+
 def _read(stream):
     errors = []
-    try:
-        workbook = load_workbook(stream, read_only=True, data_only=True)
-    except (BadZipFile, InvalidFileException, KeyError, ValueError, OSError):
-        return [], [], ['این فایل باز نشد. باید یک فایل اکسل با پسوند xlsx باشد.']
-    books = list(_rows(workbook, BOOK_SHEET, BOOK_COLUMNS, errors))
-    ideas = list(_rows(workbook, IDEA_SHEET, IDEA_COLUMNS, errors))
+    workbook = open_workbook(stream, errors)
+    if workbook is None:
+        return [], [], errors
+    books = list(sheet_rows(workbook, BOOK_SHEET, BOOK_COLUMNS, errors))
+    ideas = list(sheet_rows(workbook, IDEA_SHEET, IDEA_COLUMNS, errors))
     if not books and not ideas and not errors:
         errors.append('هیچ ردیفی پیدا نشد. از فایل قالب استفاده کنید.')
     return books, ideas, errors

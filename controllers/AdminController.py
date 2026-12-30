@@ -18,7 +18,7 @@ from models.Site import ContactMessages, SitePages
 from models.Subscription import Coupons, Orders, Plans, Subscriptions
 from models.Topic import Topics
 from models.User import Bookmarks, Users
-from services import importer, pages, recordings, settings
+from services import book_update, importer, pages, recordings, settings
 from services.auth import AuthService
 from services.books import book_service
 from services.links import save_links
@@ -556,6 +556,17 @@ def import_view():
             report = importer.run(uploaded.stream, save=request.form.get('action') == 'save', as_drafts='drafts' in request.form)
     status = 400 if report and report['errors'] else 200
     return render_template('admin/import.html', report=report, limit=importer.MAX_ERRORS), status
+
+
+def update_books_view():
+    report = None
+    uploaded = request.files.get('file')
+    if not uploaded or not uploaded.filename.lower().endswith('.xlsx'):
+        flash('یک فایل اکسل با پسوند xlsx انتخاب کنید.', 'error')
+    else:
+        report = book_update.run(uploaded.stream, save=request.form.get('action') == 'save')
+    status = 400 if report and report['errors'] else 200
+    return render_template('admin/import.html', update=report, limit=importer.MAX_ERRORS), status
 
 
 def import_template_view():

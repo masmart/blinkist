@@ -8,6 +8,44 @@
     <p class="text-sm text-dark-grey mb-4">هر ایده یک ردیف دارد و مشخصات کتابش در همان ردیف تکرار می‌شود. کتاب بدون ایده و پیش‌نویس‌ها هم می‌آیند. ساختن فایل ممکن است چند ثانیه طول بکشد.</p>
     <a class="inline-block rounded-md bg-midnight px-4 py-2 text-sm font-medium text-white hover:text-white" href="{{ url_for('admin_bp.export_details_view') }}">دریافت خروجی اکسل</a>
 </section>
+<section id="update" class="bg-white p-6 shadow sm:rounded-lg mb-6">
+    <h2 class="font-bold text-midnight mb-2">آپدیت کتاب‌ها</h2>
+    <ul class="list-disc pr-6 space-y-1 text-sm text-dark-grey mb-4">
+        <li>همان فایل «خروجی اطلاعات کتاب‌ها» را بعد از ویرایش اینجا بدهید. کتاب از روی «عنوان اصلی» پیدا می‌شود، پس آن ستون را عوض نکنید.</li>
+        <li>ایده‌ها به ترتیب ردیف‌ها جایگزین می‌شوند. همهٔ ردیف‌های هر کتاب را با همان ترتیب نگه دارید.</li>
+        <li>خانهٔ خالی چیزی را عوض نمی‌کند. نشانی، کاور، صوت و دسته‌بندی اصلی هم دست نمی‌خورند.</li>
+        <li>اول «بررسی» را بزنید تا تغییرها را ببینید. اگر حتی یک ردیف ایراد داشته باشد، چیزی ذخیره نمی‌شود.</li>
+        <li>آپدیت دکمهٔ برگشت ندارد. قبل از آن یک خروجی تازه بگیرید و نگه دارید.</li>
+    </ul>
+    <form method="post" action="{{ url_for('admin_bp.update_books_view') }}" enctype="multipart/form-data" class="space-y-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="file" name="file" accept=".xlsx" required aria-label="فایل اکسل آپدیت کتاب‌ها">
+        <div class="flex gap-3">
+            <button name="action" value="check" class="rounded-md border border-midnight px-4 py-2 text-sm font-medium">بررسی</button>
+            <button name="action" value="save" class="rounded-md bg-midnight px-4 py-2 text-sm font-medium text-white hover:text-white">آپدیت</button>
+        </div>
+    </form>
+    {% if update %}
+    <div class="border-t mt-6 pt-6" role="status">
+        {% if update.errors %}
+        <h3 class="font-bold text-red-800 mb-3">{{ update.errors|length|fa }} ایراد؛ چیزی ذخیره نشد</h3>
+        <ul class="list-disc pr-6 space-y-1 text-sm">{% for error in update.errors[:limit] %}<li>{{ error }}</li>{% endfor %}</ul>
+        {% if update.errors|length > limit %}<p class="text-sm mt-3">و {{ (update.errors|length - limit)|fa }} مورد دیگر.</p>{% endif %}
+        {% else %}
+        <h3 class="font-bold text-midnight mb-2">{{ 'آپدیت شد' if update.saved else 'فایل ایرادی ندارد' }}</h3>
+        <p class="text-sm mb-3">{{ update.books|length|fa }} کتاب {{ 'عوض شد' if update.saved else 'عوض می‌شود' }}{% if update.same %} و {{ update.same|fa }} کتاب تغییری ندارد{% endif %}.{% if not update.saved and update.books %} هنوز ذخیره نشده؛ همان فایل را دوباره انتخاب کنید و «آپدیت» را بزنید.{% endif %}</p>
+        <ul class="list-disc pr-6 space-y-1 text-sm">
+            {% for book in update.books[:limit] %}
+            <li><bdi class="font-medium">{{ book.old_title }}</bdi>{% if book.title != book.old_title %} ← <bdi class="font-medium">{{ book.title }}</bdi>{% endif %}: {{ book.labels|join('، ') }}{% if book.changed_ideas %}{{ '، ' if book.labels }}{{ book.changed_ideas|fa }} ایده{% endif %}{% if book.new_ideas %}{{ '، ' if book.labels or book.changed_ideas }}{{ book.new_ideas|fa }} ایدهٔ تازه{% endif %}</li>
+            {% endfor %}
+        </ul>
+        {% if update.books|length > limit %}<p class="text-sm mt-3">و {{ (update.books|length - limit)|fa }} کتاب دیگر.</p>{% endif %}
+        {% if update.renamed %}<p class="text-sm mt-3">نام نویسنده در همهٔ کتاب‌هایش: {% for old, new in update.renamed[:limit] %}<bdi>{{ old }}</bdi> ← <bdi>{{ new }}</bdi>{{ '، ' if not loop.last }}{% endfor %}</p>{% endif %}
+        {% if update.new_authors %}<p class="text-sm mt-3">نویسندهٔ تازه: {{ update.new_authors[:limit]|join('، ') }}</p>{% endif %}
+        {% endif %}
+    </div>
+    {% endif %}
+</section>
 <section class="bg-white p-6 shadow sm:rounded-lg mb-6">
     <h2 class="font-bold text-midnight mb-2">ورود صوت از پوشه</h2>
     <p class="text-sm text-dark-grey mb-4">یک پوشه را انتخاب کنید تا فایل‌های صوتی به کتاب‌ها و ایده‌هایشان وصل شوند.</p>

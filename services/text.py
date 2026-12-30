@@ -7,12 +7,19 @@ from urllib.parse import urlsplit
 from flask import request, url_for
 
 _FA_DIGITS = str.maketrans('0123456789', '۰۱۲۳۴۵۶۷۸۹')
+_LATIN_DIGITS = str.maketrans('۰۱۲۳۴۵۶۷۸۹', '0123456789')
 _ARABIC_TO_PERSIAN = str.maketrans({'ي': 'ی', 'ك': 'ک'})
 
 
 def name_key(name):
     """Compare file names and book addresses alike: a Mac takes letters such as آ apart."""
     return unicodedata.normalize('NFC', name).strip().casefold()
+
+
+def loose_key(value):
+    """Compare names whatever their spaces, half-spaces, marks and digits."""
+    value = normalize_query(str(value or '')).translate(_LATIN_DIGITS)
+    return re.sub(r'[\W_]+', '', unicodedata.normalize('NFKD', value)).casefold()
 
 
 def fa_digits(value):
