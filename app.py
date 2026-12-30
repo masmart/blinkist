@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, send_from_directory
+from flask import Flask, render_template, request, send_from_directory, session
 from flask_login import current_user
 from flask_migrate import Migrate
 from flask_wtf.csrf import CSRFError, CSRFProtect
@@ -151,6 +151,16 @@ def register_template_helpers(app):
     app.add_template_filter(plain, 'plain')
     app.add_template_filter(cover_url, 'cover')
 
+    def membership_offer():
+        """Plans for the window that follows a sign-up, once. A member who has to
+        confirm the address first sees it after that."""
+        if not session.get('offer_membership') or not current_user.is_authenticated:
+            return []
+        if AuthService.needs_verification(current_user):
+            return []
+        session.pop('offer_membership')
+        return [] if request.blueprint == 'subscription_bp' else subscription_service.offer(current_user)
+
     @app.context_processor
     def navigation():
         # Callables, so pages without this navigation run no extra queries.
@@ -162,6 +172,7 @@ def register_template_helpers(app):
             'needs_verification': lambda: current_user.is_authenticated and AuthService.needs_verification(current_user),
             'ending_soon': lambda: current_user.is_authenticated and subscription_service.required()
             and subscription_service.ending_soon(current_user.id),
+            'membership_offer': membership_offer,
             'site_catalogue': catalogue,
             'site_socials': socials,
             'audio_accept': AUDIO_ACCEPT,

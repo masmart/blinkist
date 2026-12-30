@@ -1,0 +1,16 @@
+{# Shown once, right after a sign-up, when there is a plan to get. header.js opens it. #}
+{% set plans = membership_offer() %}
+{% if plans %}
+<dialog class="door offer" data-offer aria-labelledby="offer-title">
+    <button type="button" class="door-close" data-offer-close aria-label="بستن"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19" /></svg></button>
+    <h2 id="offer-title">عضو ورق شوید</h2>
+    <p>با عضویت، همهٔ کتاب‌ها را بخوانید و گوش کنید. بدون عضویت، هر روز یک کتاب رایگان برای شما باز است.</p>
+    <ul>
+        {% for plan in plans[:3] %}
+        <li><a href="{{ url_for('subscription_bp.checkout_view', plan_id=plan.id) }}"><span><strong>{{ plan.name }}</strong>{{ plan.days|fa }} روز</span><b>{{ plan.price|toman if plan.price else 'رایگان' }}</b></a></li>
+        {% endfor %}
+    </ul>
+    <a class="door-main" href="{{ url_for('subscription_bp.plans_view') }}">دیدن طرح‌ها و قیمت‌ها</a>
+    <button type="button" class="offer-skip" data-offer-close>فعلاً نه، رد کردن</button>
+</dialog>
+{% endif %}

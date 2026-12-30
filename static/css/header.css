@@ -49,7 +49,7 @@ body:has(> .shell) { display: flex; flex-direction: column; }
     .site-bar { gap: .5rem .75rem; padding-inline: 1rem; }
     .site-account { gap: 1rem; }
     .site-account .site-main { padding-inline: .75rem; }
-    .site-account span { display: none; }
+    .site-account span, .site-account .site-plans { display: none; }
     .site-search { order: 1; flex-basis: 100%; max-width: none; margin-bottom: .25rem; }
     .site-drawer { display: block; }
     .site-drawer ~ .site-logo span { display: none; }
@@ -94,4 +94,15 @@ body:has(> .shell) { display: flex; flex-direction: column; }
 .door-main { height: 3.5rem; border-radius: .4rem; background: #113149; color: #fff; font-weight: 700; }
 .door-main:hover { background: #1D4A6B; }
 .door p { font-size: .9rem; line-height: 1.9; color: #6F787D; }
+.offer { padding-bottom: 1.5rem; text-align: center; }
+.offer h2 { margin-bottom: .75rem; }
+.offer ul { display: grid; gap: .6rem; margin-block: 1.5rem; }
+.offer li a { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .85rem 1.1rem; border: 2px solid #E3EAED; border-radius: .6rem; text-align: right; }
+.offer li a:hover { border-color: #6DDC89; }
+.offer li strong { display: block; }
+.offer li b { white-space: nowrap; }
+.offer .door-main { display: grid; place-items: center; }
+.offer .door-main:hover { color: #fff; }
+.offer-skip { width: 100%; margin-top: .75rem; padding: .75rem; color: #6F787D; }
+.offer-skip:hover { color: #2367E9; }
 .door-new { color: #2367E9; font-weight: 700; text-decoration: underline; }

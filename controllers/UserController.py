@@ -1,6 +1,6 @@
 import re
 
-from flask import abort, flash, redirect, render_template, request, url_for
+from flask import abort, flash, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 from flask_wtf import FlaskForm
 from wtforms import EmailField, PasswordField
@@ -85,6 +85,7 @@ def register_view():
         user = auth_service.register(form.email.data, form.password.data, request.remote_addr)
         if user:
             login_user(user, remember=True)
+            session['offer_membership'] = True
             onboarding_service.keep(
                 user, request.form.getlist('area', type=int), request.form.getlist('book', type=int), request.remote_addr,
             )
@@ -150,6 +151,8 @@ def verify_view(token):
         flash('پیوند تأیید نامعتبر یا منقضی است. وارد شوید و پیوند تازه بگیرید.', 'error')
         return redirect(url_for('user_bp.login_view'))
     flash('ایمیل شما تأیید شد.', 'success')
+    # The link may open in another browser than the one that signed up.
+    session['offer_membership'] = True
     if current_user.is_authenticated:
         return redirect(url_for('dashboard_bp.interests_view'))
     return redirect(url_for('user_bp.login_view'))

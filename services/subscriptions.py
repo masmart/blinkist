@@ -128,6 +128,13 @@ class SubscriptionService:
         orders = Orders.query.filter_by(user_id=user_id, gateway='free', status=Orders.PAID)
         return {order.plan_id for order in orders}
 
+    def offer(self, user):
+        """The plans to show a member who just signed up; empty when there is
+        nothing this member could get now or needs to."""
+        if user.is_admin or not self.required() or self.access_until(user.id):
+            return []
+        return [plan for plan in self.plans() if self.can_sell(plan)]
+
     def find_coupon(self, code, user_id, lock=False):
         """Return a coupon this member can use now, or None."""
         query = Coupons.active().filter_by(code=(code or '').strip().upper())

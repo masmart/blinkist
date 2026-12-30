@@ -22,6 +22,7 @@
         </div>
         {% endif %}
         <div class="site-account">
+            {% if subscription_required %}<a href="{{ url_for('subscription_bp.plans_view') }}" class="site-plans">طرح‌ها و قیمت‌ها</a>{% endif %}
             {% if current_user.is_authenticated %}
             <a href="{{ url_for('dashboard_bp.dashboard_view') }}" class="site-main">کتابخانهٔ من</a>
             {% else %}

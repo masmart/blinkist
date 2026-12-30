@@ -63,11 +63,21 @@
             proceed();
         });
         door.querySelector('[data-door-close]').addEventListener('click', () => door.close());
-        // The dialog's own box has padding, so a click on the dim area is outside its rectangle.
-        door.addEventListener('pointerdown', (event) => {
-            const box = door.getBoundingClientRect();
-            if (event.target === door && (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom)) door.close();
+        closeOutside(door);
+    }
+
+    // The dialog's own box has padding, so a click on the dim area is outside its rectangle.
+    function closeOutside(dialog) {
+        dialog.addEventListener('pointerdown', (event) => {
+            const box = dialog.getBoundingClientRect();
+            if (event.target === dialog && (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom)) dialog.close();
         });
+    }
+
+    function setOffer(offer) {
+        offer.querySelectorAll('[data-offer-close]').forEach((button) => button.addEventListener('click', () => offer.close()));
+        closeOutside(offer);
+        offer.showModal();
     }
 
     function setDrawer(drawer) {
@@ -90,6 +100,8 @@
         const drawer = document.querySelector('[data-drawer]');
         if (menu) setMenu(menu);
         if (door && door.showModal) setDoor(door);
+        const offer = document.querySelector('[data-offer]');
+        if (offer && offer.showModal && !offer.open) setOffer(offer);
         if (drawer) setDrawer(drawer);
     }
 

@@ -4,6 +4,7 @@
     <nav aria-label="پیوندهای پایین صفحه">
         {% set ready = site_pages() %}
         <a href="{{ url_for('category_bp.category_list_view') }}">دسته‌بندی‌ها</a>
+        {% if subscription_required %}<a href="{{ url_for('subscription_bp.plans_view') }}">طرح‌ها و قیمت‌ها</a>{% endif %}
         {% for slug, label in (('terms', 'قوانین استفاده'), ('privacy', 'حریم خصوصی')) if slug in ready %}<a href="{{ url_for('site_bp.' ~ slug) }}">{{ label }}</a>{% endfor %}
         <a href="{{ url_for('site_bp.contact_view') }}">تماس با ما</a>
     </nav>

@@ -182,6 +182,43 @@ def test_a_free_plan_needs_no_gateway_and_is_taken_once(app, client, member, adm
     assert admin.get('/admin/orders').status_code == 200
 
 
+def join(app, email='new@example.com'):
+    browser = app.test_client()
+    page = browser.post('/user/register', data={'email': email, 'password': 'long-enough'}, follow_redirects=True).text
+    return browser, page
+
+
+def test_a_new_member_is_offered_the_plans_once(app, admin, shop):
+    browser, page = join(app)
+    assert 'data-offer ' in page and '/subscription/checkout/1' in page and 'رد کردن' in page
+    assert 'data-offer ' not in browser.get('/dashboard/').text
+    assert browser.get(f"/book/{shop['paid']}/reader/0").status_code == 302
+    assert browser.get(f"/book/{shop['free']}/reader/0").status_code == 200
+
+
+def test_nothing_is_offered_without_a_plan_to_get(app, admin, shop):
+    app.config['PAYMENT_GATEWAY'] = ''
+    assert 'data-offer ' not in join(app)[1]
+    app.config.update(PAYMENT_GATEWAY='test', SUBSCRIPTION_REQUIRED=False)
+    assert 'data-offer ' not in join(app, 'second@example.com')[1]
+
+
+def test_the_offer_waits_for_the_confirmed_address(app, shop, monkeypatch):
+    from services.auth import AuthService
+    monkeypatch.setattr(AuthService, 'needs_verification', staticmethod(lambda user: True))
+    browser, page = join(app)
+    assert 'data-offer ' not in page
+    monkeypatch.setattr(AuthService, 'needs_verification', staticmethod(lambda user: False))
+    assert 'data-offer ' in browser.get('/dashboard/').text
+
+
+def test_the_plans_are_linked_from_every_page(app, client, member, shop):
+    for browser, path in ((client, '/'), (member, '/dashboard/')):
+        assert browser.get(path).text.count('طرح‌ها و قیمت‌ها') == 2
+    app.config['SUBSCRIPTION_REQUIRED'] = False
+    assert 'طرح‌ها و قیمت‌ها' not in client.get('/').text
+
+
 def test_production_refuses_the_test_gateway():
     settings = {'SECRET_KEY': 'x', 'ALLOW_TEST_GATEWAY': False}
     for name in ('test', 'missing'):
