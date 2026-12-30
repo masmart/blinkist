@@ -6,7 +6,7 @@
 # new one, and apps that still know the old address keep their connection.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-REMOTE=/opt/ketabch-data
+REMOTE=/opt/varaq-data
 
 say() { echo "== $*"; }
 die() { echo "ERROR: $*" >&2; exit 1; }
@@ -22,6 +22,7 @@ address() { getent ahostsv4 "$1" | awk 'NR == 1 {print $1}' || true; }
 test -f .env || die 'There is no .env file here.'
 new=${1:-}
 [[ $new =~ ^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]*$ ]] || die 'Give the domain alone, in small letters: deploy/domain.sh example.com'
+[ -z "$(docker ps --all --quiet --filter label=com.docker.compose.project=ketabch)" ] || die 'This server still runs under the old name. Run deploy/rename-to-varaq.sh first.'
 old=$(get_env DOMAIN)
 [ -n "$old" ] || die 'DOMAIN is not set in .env.'
 ! pgrep -f 'data-server\.sh (setup|move|back)' > /dev/null || die 'deploy/data-server.sh is still running. Wait until it has finished.'

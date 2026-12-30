@@ -65,7 +65,7 @@ jobs:
         working-directory: android
         run: |
           ./gradlew assembleRelease
-          ./gradlew -Pketabch.server=http://localhost:5055 assembleDebug assembleDebugAndroidTest
+          ./gradlew -Pvaraq.server=http://localhost:5055 assembleDebug assembleDebugAndroidTest
       - name: Let the emulator use the processor
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

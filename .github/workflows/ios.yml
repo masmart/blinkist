@@ -36,7 +36,7 @@ jobs:
           # Shared machines stall now and then, so a failed test gets another try.
           # Without this the simulator types with a hardware keyboard only.
           defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
-          build=(-project Ketabch.xcodeproj -scheme Ketabch -derivedDataPath "$RUNNER_TEMP/build" -quiet)
+          build=(-project Varaq.xcodeproj -scheme Varaq -derivedDataPath "$RUNNER_TEMP/build" -quiet)
           xcodebuild "${build[@]}" -destination 'generic/platform=iOS Simulator' build-for-testing
           failed=0
           for device in iPhone iPad; do
@@ -51,9 +51,9 @@ jobs:
         if: ${{ !cancelled() }}
         working-directory: ios
         run: |
-          xcodebuild -project Ketabch.xcodeproj -scheme Ketabch -configuration Release -destination 'generic/platform=iOS' \
+          xcodebuild -project Varaq.xcodeproj -scheme Varaq -configuration Release -destination 'generic/platform=iOS' \
             -derivedDataPath "$RUNNER_TEMP/release" CODE_SIGNING_ALLOWED=NO -quiet build
-          plutil -extract KetabchServer raw "$RUNNER_TEMP/release/Build/Products/Release-iphoneos/Ketabch.app/Info.plist" | grep '^https://[^/]*[.]'
+          plutil -extract VaraqServer raw "$RUNNER_TEMP/release/Build/Products/Release-iphoneos/Varaq.app/Info.plist" | grep '^https://[^/]*[.]'
       - name: Collect screenshots
         if: always()
         run: |

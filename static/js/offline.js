@@ -4,7 +4,7 @@
     'use strict';
     if (window.Offline) return;
 
-    const CACHE = 'ketabch-books';
+    const CACHE = 'varaq-books';
     const KEY = 'offline.books';
     const member = () => (document.querySelector('meta[name="member"]') || {}).content || '';
     const supported = 'caches' in window && 'serviceWorker' in navigator;

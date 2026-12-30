@@ -24,7 +24,7 @@ def probe(client=None, public_read=None):
     pool = urllib3.PoolManager(timeout=urllib3.Timeout(connect=2, read=3), retries=False)
     bucket = config['MINIO_AUDIO_BUCKET']
     name = 'diagnostic-' + uuid.uuid4().hex + '.txt'
-    payload = b'ketabch storage diagnostic\n'
+    payload = b'varaq storage diagnostic\n'
 
     def make_client(endpoint, secure):
         return Minio(endpoint, access_key=config['MINIO_ACCESS_KEY'], secret_key=config['MINIO_SECRET_KEY'],

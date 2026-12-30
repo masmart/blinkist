@@ -11,7 +11,7 @@ cd "$(dirname "$0")/.."
 SITE_TUNNEL=10.77.0.1
 DATA_TUNNEL=10.77.0.2
 PORT=51820
-REMOTE=/opt/ketabch-data
+REMOTE=/opt/varaq-data
 IMAGE=postgres:16-alpine
 
 say() { echo "== $*"; }
@@ -35,11 +35,11 @@ on() {
         COMPOSE_FILE=docker-compose.yml DATA_HOST='' bash -o pipefail -c "$2"
     fi
 }
-volume() { if [ "$1" = data ]; then echo ketabch-data_media; else echo ketabch_media; fi; }
+volume() { if [ "$1" = data ]; then echo varaq-data_media; else echo varaq_media; fi; }
 
 # Everything in the database, in a fixed order, as one number.
 database_sum() {
-    on "$1" "docker compose exec -T db pg_dump -U ketabch ketabch" < /dev/null \
+    on "$1" "docker compose exec -T db pg_dump -U varaq varaq" < /dev/null \
         | grep -Ev '^\\(un)?restrict ' | LC_ALL=C sort | sha256sum
 }
 files_sum() {
@@ -52,9 +52,9 @@ copy_data() {
     dump="backups/db/move-$(date +%Y-%m-%d_%H%M%S).dump"
     mkdir -p backups/db
     say "Copying the database (a copy stays in $dump)"
-    on "$from" "docker compose exec -T db pg_dump -U ketabch --format=custom ketabch" < /dev/null > "$dump"
-    on "$to" "docker compose exec -T db sh -c 'dropdb -U ketabch --if-exists --force ketabch && createdb -U ketabch ketabch'" < /dev/null
-    on "$to" "docker compose exec -T db pg_restore -U ketabch -d ketabch --exit-on-error --single-transaction" < "$dump"
+    on "$from" "docker compose exec -T db pg_dump -U varaq --format=custom varaq" < /dev/null > "$dump"
+    on "$to" "docker compose exec -T db sh -c 'dropdb -U varaq --if-exists --force varaq && createdb -U varaq varaq'" < /dev/null
+    on "$to" "docker compose exec -T db pg_restore -U varaq -d varaq --exit-on-error --single-transaction" < "$dump"
     [ "$(database_sum "$from")" = "$(database_sum "$to")" ] || die 'The copied database is not the same.'
 
     say 'Copying covers and recordings'
@@ -138,24 +138,24 @@ setup() {
     there 'systemctl enable --now docker' < /dev/null
 
     say 'Connecting the two servers'
-    local make_key='umask 077; mkdir -p /etc/wireguard; test -s /etc/wireguard/ketabch.key || wg genkey > /etc/wireguard/ketabch.key; cat /etc/wireguard/ketabch.key'
+    local make_key='umask 077; mkdir -p /etc/wireguard; test -s /etc/wireguard/varaq.key || wg genkey > /etc/wireguard/varaq.key; cat /etc/wireguard/varaq.key'
     local site_key data_key
     site_key=$(bash -c "$make_key")
     data_key=$(there "$make_key" < /dev/null)
-    (umask 077; tunnel_config $SITE_TUNNEL "$site_key" "$(wg pubkey <<< "$data_key")" $DATA_TUNNEL "$DATA_IP" > /etc/wireguard/ketabch.conf)
+    (umask 077; tunnel_config $SITE_TUNNEL "$site_key" "$(wg pubkey <<< "$data_key")" $DATA_TUNNEL "$DATA_IP" > /etc/wireguard/varaq.conf)
     tunnel_config $DATA_TUNNEL "$data_key" "$(wg pubkey <<< "$site_key")" $SITE_TUNNEL "$site_ip" \
-        | there 'umask 077; cat > /etc/wireguard/ketabch.conf'
+        | there 'umask 077; cat > /etc/wireguard/varaq.conf'
     # Docker can only listen on the tunnel's address once the tunnel is there.
-    there 'mkdir -p /etc/systemd/system/docker.service.d && cat > /etc/systemd/system/docker.service.d/ketabch.conf && systemctl daemon-reload' <<'UNIT'
+    there 'mkdir -p /etc/systemd/system/docker.service.d && cat > /etc/systemd/system/docker.service.d/varaq.conf && systemctl daemon-reload' <<'UNIT'
 [Unit]
-Wants=wg-quick@ketabch.service
-After=wg-quick@ketabch.service
+Wants=wg-quick@varaq.service
+After=wg-quick@varaq.service
 UNIT
     local open='if command -v ufw > /dev/null && ufw status | grep -q "^Status: active"; then ufw allow proto udp from OTHER to any port PORT; fi'
     open=${open/PORT/$PORT}
     bash -c "${open/OTHER/$DATA_IP}" < /dev/null
     there "${open/OTHER/$site_ip}" < /dev/null
-    local start='systemctl enable wg-quick@ketabch && systemctl restart wg-quick@ketabch'
+    local start='systemctl enable wg-quick@varaq && systemctl restart wg-quick@varaq'
     bash -c "$start"
     there "$start" < /dev/null
     local try
@@ -193,7 +193,7 @@ move() {
         || die 'Update the site first: docker compose up --detach --build'
     on data 'docker compose up --detach --wait --wait-timeout 120' < /dev/null
     local need free
-    need=$(docker run --rm -v ketabch_media:/data:ro $IMAGE du -sk /data < /dev/null | cut -f 1)
+    need=$(docker run --rm -v varaq_media:/data:ro $IMAGE du -sk /data < /dev/null | cut -f 1)
     free=$(there 'df -Pk /var/lib/docker' < /dev/null | awk 'NR == 2 {print $4}')
     [ "$free" -gt $((need + 2097152)) ] || die "The data server has too little space: $((free / 1024)) MB free."
 
@@ -233,6 +233,7 @@ status() {
 }
 
 test -f .env || die 'There is no .env file here.'
+[ -z "$(docker ps --all --quiet --filter label=com.docker.compose.project=ketabch)" ] || die 'This server still runs under the old name. Run deploy/rename-to-varaq.sh first.'
 case "${1:-}" in
     setup) setup "${@:2}" ;;
     move | back | status) "$1" ;;

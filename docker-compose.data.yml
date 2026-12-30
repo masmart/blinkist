@@ -1,6 +1,6 @@
 # The data server: only the database and the files. They listen on the private
 # tunnel address alone, never on the internet. See deploy/data-server.sh.
-name: ketabch-data
+name: varaq-data
 
 services:
   db:

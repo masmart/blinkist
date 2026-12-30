@@ -11,7 +11,7 @@ cd android
 ./gradlew assembleRelease
 ```
 
-فایل نصب در `app/build/outputs/apk/release` ساخته می‌شود. اپ به سایتی وصل می‌شود که نشانی‌اش در `gradle.properties`، در خط `ketabch.server` است.
+فایل نصب در `app/build/outputs/apk/release` ساخته می‌شود. اپ به سایتی وصل می‌شود که نشانی‌اش در `gradle.properties`، در خط `varaq.server` است.
 
 ### سرور آزمایشی
 
@@ -20,7 +20,7 @@ cd android
 ```
 python ios/Tools/demo_server.py
 adb reverse tcp:5055 tcp:5055
-cd android && ./gradlew -Pketabch.server=http://localhost:5055 installDebug
+cd android && ./gradlew -Pvaraq.server=http://localhost:5055 installDebug
 ```
 
 ## پیش از انتشار
@@ -29,19 +29,19 @@ cd android && ./gradlew -Pketabch.server=http://localhost:5055 installDebug
 - برای بازار، مایکت یا Google Play کلید امضای خودتان لازم است. بدون آن، فایل نصب با کلید آزمایشی امضا می‌شود و فقط برای امتحان خوب است. کلید را بسازید و جای امنی نگه دارید؛ با گم شدنش دیگر نمی‌شود اپ را به‌روز کرد:
 
   ```
-  keytool -genkeypair -v -keystore ketabch.jks -alias ketabch -keyalg RSA -keysize 4096 -validity 10000
-  export KETABCH_KEYSTORE=$PWD/ketabch.jks KETABCH_KEYSTORE_PASSWORD=… KETABCH_KEY_ALIAS=ketabch KETABCH_KEY_PASSWORD=…
+  keytool -genkeypair -v -keystore varaq.jks -alias varaq -keyalg RSA -keysize 4096 -validity 10000
+  export VARAQ_KEYSTORE=$PWD/varaq.jks VARAQ_KEYSTORE_PASSWORD=… VARAQ_KEY_ALIAS=varaq VARAQ_KEY_PASSWORD=…
   ./gradlew assembleRelease bundleRelease
   ```
 
   کلید و رمزش را در ریپو نگذارید. ریپو عمومی است.
-- شناسهٔ اپ `app.ketabch.android` است و پس از انتشار عوض نمی‌شود. برای هر نسخهٔ تازه، `versionCode` را در `app/build.gradle.kts` یکی بالا ببرید.
+- شناسهٔ اپ `app.varaq.android` است و پس از انتشار عوض نمی‌شود. برای هر نسخهٔ تازه، `versionCode` را در `app/build.gradle.kts` یکی بالا ببرید.
 - متن قوانین و حریم خصوصی سایت باید منتشر شده باشد؛ اپ به آن‌ها پیوند می‌دهد.
 - اپ مثل نسخهٔ آی‌فون عمداً دکمه یا پیوند خرید اشتراک ندارد. فروشگاه‌ها فروش اشتراک داخل اپ را به پرداخت خودشان محدود می‌کنند. کاربری که در سایت مشترک شده، با ورود به حساب به همه‌چیز دسترسی دارد.
 
 ## ساختار
 
-کد در `app/src/main/kotlin/app/ketabch` است:
+کد در `app/src/main/kotlin/app/varaq` است:
 
 | پوشه | کار |
 | --- | --- |

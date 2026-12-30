@@ -16,7 +16,7 @@ class BaseConfig:
     APP_NAME = 'Varaq'
     SECRET_KEY = environ.get('SECRET_KEY')
     SQLALCHEMY_DATABASE_URI = environ.get(
-        'DATABASE_URL', 'postgresql://127.0.0.1:5432/blinkist'
+        'DATABASE_URL', 'postgresql://127.0.0.1:5432/varaq'
     )
     # The database can be on another server; replace connections that were cut.
     SQLALCHEMY_ENGINE_OPTIONS = {'pool_pre_ping': True}

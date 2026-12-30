@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Walks through the app on the running emulator: tools/walk.sh phone|tablet
-# The debug build must point at the demo server (-Pketabch.server=http://localhost:5055).
+# The debug build must point at the demo server (-Pvaraq.server=http://localhost:5055).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 device=${1:-phone}
 shots=build/shots/$device
-app=app.ketabch.android
+app=app.varaq.android
 
 adb reverse tcp:5055 tcp:5055
 adb shell settings put secure immersive_mode_confirmations confirmed
@@ -25,7 +25,7 @@ adb shell mkdir -p /data/local/tmp/shots
 # `am instrument` ends well even when a test fails, so the words of its answer count.
 run() {
   echo "== $1"
-  adb shell am instrument -w -e tablet "$tablet" -e class "app.ketabch.WalkThrough#$1" "$app.test/androidx.test.runner.AndroidJUnitRunner" | tee /tmp/walk.txt
+  adb shell am instrument -w -e tablet "$tablet" -e class "app.varaq.WalkThrough#$1" "$app.test/androidx.test.runner.AndroidJUnitRunner" | tee /tmp/walk.txt
   grep -q '^OK (1 test)' /tmp/walk.txt
 }
 
@@ -50,7 +50,7 @@ release=app/build/outputs/apk/release/app-release.apk
 if [ -f "$release" ]; then
   adb uninstall "$app" > /dev/null
   adb install "$release"
-  adb shell am start -W -n "$app/app.ketabch.app.MainActivity"
+  adb shell am start -W -n "$app/app.varaq.app.MainActivity"
   sleep 20
   adb shell screencap -p /data/local/tmp/shots/30-release.png
   adb shell pidof "$app" || { echo "The release build does not start"; failed=1; }

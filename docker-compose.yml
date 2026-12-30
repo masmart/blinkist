@@ -1,14 +1,14 @@
-name: ketabch
+name: varaq
 
 x-app: &app
   build: .
-  image: ketabch-web
+  image: varaq-web
   restart: unless-stopped
   env_file: .env
   environment: &app-env
     FLASK_ENV: production
     # DATA_HOST is set when the data lives on its own server (docker-compose.split.yml).
-    DATABASE_URL: postgresql://ketabch:${DB_PASSWORD:?Set DB_PASSWORD in .env}@${DATA_HOST:-db}:5432/ketabch?connect_timeout=10&keepalives_idle=30
+    DATABASE_URL: postgresql://varaq:${DB_PASSWORD:?Set DB_PASSWORD in .env}@${DATA_HOST:-db}:5432/varaq?connect_timeout=10&keepalives_idle=30
     SITE_URL: https://${DOMAIN:?Set DOMAIN in .env}
     TRUSTED_PROXIES: "1"
     COOKIE_SECURE: "true"
@@ -61,12 +61,12 @@ services:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ketabch
-      POSTGRES_DB: ketabch
+      POSTGRES_USER: varaq
+      POSTGRES_DB: varaq
       POSTGRES_PASSWORD: ${DB_PASSWORD}
     volumes: ["db-data:/var/lib/postgresql/data"]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ketabch"]
+      test: ["CMD-SHELL", "pg_isready -U varaq"]
       interval: 5s
       timeout: 3s
       retries: 20
@@ -99,8 +99,8 @@ services:
     entrypoint: ["/bin/sh", "/backup.sh"]
     environment:
       PGHOST: ${DATA_HOST:-db}
-      PGUSER: ketabch
-      PGDATABASE: ketabch
+      PGUSER: varaq
+      PGDATABASE: varaq
       PGPASSWORD: ${DB_PASSWORD}
       KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
     volumes:

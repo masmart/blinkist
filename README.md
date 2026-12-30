@@ -88,14 +88,14 @@ Copy-Item .env.example .env
 
 ```powershell
 $env:SECRET_KEY = "یک-رشته-تصادفی-و-طولانی"
-$env:DATABASE_URL = "postgresql://USER:PASSWORD@127.0.0.1:5432/blinkist"
+$env:DATABASE_URL = "postgresql://USER:PASSWORD@127.0.0.1:5432/varaq"
 ```
 
 > اگر رمز دیتابیس دارای `@`، `#`، `%` یا `:` است، آن را URL-encode کنید. هیچ رمز یا کلید واقعی را در Git ثبت نکنید.
 
 ### ۴. آماده‌سازی دیتابیس
 
-ابتدا دیتابیس خالی `blinkist` را بسازید. ساختار دیتابیس فقط از migrationها ایجاد می‌شود و دادهٔ نمونه اختیاری است:
+ابتدا دیتابیس خالی `varaq` را بسازید. ساختار دیتابیس فقط از migrationها ایجاد می‌شود و دادهٔ نمونه اختیاری است:
 
 ```powershell
 python -m flask --app app db upgrade
@@ -148,6 +148,8 @@ docker compose exec web flask make-admin you@example.com
 گواهی HTTPS خودکار گرفته می‌شود و migrationها در هر بار بالا آمدن اجرا می‌شوند. برای نسخهٔ تازه، `git pull` و دوباره همان `docker compose up` را اجرا کنید.
 
 **عوض کردن دامنه:** سه رکورد DNS دامنهٔ تازه را بسازید و بعد `deploy/domain.sh example.com` را روی سرور سایت اجرا کنید. اگر رکوردها هنوز درست نباشند، چیزی عوض نمی‌شود. دامنهٔ قبلی هم کار می‌کند: صفحه‌هایش به دامنهٔ تازه می‌روند و اپ‌های قدیمی قطع نمی‌شوند. نشانی اپ‌ها در `android/gradle.properties` و `ios/Config/Server.xcconfig` است.
+
+**سروری که با نام قبلی نصب شده:** بعد از `git pull` و پیش از هر `docker compose up`، یک بار `deploy/rename-to-varaq.sh` را با root روی سرور سایت اجرا کنید. کانتینرها، volumeها، دیتابیس و سرور دیتا نام تازه می‌گیرند. اگر وسط راه خطا بدهد، سایت با نام قبلی دوباره بالا می‌آید.
 
 **ایمیل:** تا `MAIL_SERVER` تنظیم نشده، تأیید ایمیل، بازیابی رمز و یادآوری اشتراک خاموش‌اند.
 

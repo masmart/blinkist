@@ -1,7 +1,7 @@
 // Keeps the site's own files and the books saved for offline reading.
 // Everything asks the network first, so a new release is never held back.
 const SHELL = 'varaq-shell-v1';
-const BOOKS = 'ketabch-books';
+const BOOKS = 'varaq-books';
 const FILES = [
     '/offline',
     '/static/css/dist/output.css', '/static/css/style.css', '/static/css/fonts.css',
@@ -18,9 +18,20 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
     event.waitUntil(caches.keys().then((names) => Promise.all(
-        names.filter((name) => name !== SHELL && name !== BOOKS).map((name) => caches.delete(name)),
+        names.filter((name) => name !== SHELL && name !== BOOKS).map(async (name) => {
+            if (name.endsWith('-books')) await keepBooks(name);
+            return caches.delete(name);
+        }),
     )).then(() => self.clients.claim()));
 });
+
+// Books saved while the product had another name move to the current cache.
+async function keepBooks(name) {
+    const [from, to] = await Promise.all([caches.open(name), caches.open(BOOKS)]);
+    for (const request of await from.keys()) {
+        await to.put(request, await from.match(request));
+    }
+}
 
 async function staticFile(request) {
     const cache = await caches.open(SHELL);

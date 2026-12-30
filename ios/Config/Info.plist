@@ -10,7 +10,7 @@
 	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
-	<key>KetabchServer</key>
+	<key>VaraqServer</key>
 	<string>$(SERVER_URL)</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>

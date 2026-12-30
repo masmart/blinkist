@@ -4,15 +4,15 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
-val server = providers.gradleProperty("ketabch.server").get().trimEnd('/')
-val keyFile: String? = System.getenv("KETABCH_KEYSTORE")
+val server = providers.gradleProperty("varaq.server").get().trimEnd('/')
+val keyFile: String? = System.getenv("VARAQ_KEYSTORE")
 
 android {
-    namespace = "app.ketabch"
+    namespace = "app.varaq"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "app.ketabch.android"
+        applicationId = "app.varaq.android"
         minSdk = 26
         targetSdk = 36
         versionCode = 1
@@ -25,9 +25,9 @@ android {
         if (keyFile != null) {
             create("store") {
                 storeFile = file(keyFile)
-                storePassword = System.getenv("KETABCH_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("KETABCH_KEY_ALIAS")
-                keyPassword = System.getenv("KETABCH_KEY_PASSWORD")
+                storePassword = System.getenv("VARAQ_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("VARAQ_KEY_ALIAS")
+                keyPassword = System.getenv("VARAQ_KEY_PASSWORD")
             }
         }
     }

@@ -187,8 +187,8 @@ def test_shelves(app, guest, phone, book):
 def test_links_come_from_the_panel(app, guest):
     assert guest('GET', '/links').json == []
     with app.app_context():
-        settings.save({'telegram': 'https://t.me/ketabch'})
-    assert guest('GET', '/links').json[0]['url'] == 'https://t.me/ketabch'
+        settings.save({'telegram': 'https://t.me/varaq'})
+    assert guest('GET', '/links').json[0]['url'] == 'https://t.me/varaq'
 
 
 def test_interests(phone, book):

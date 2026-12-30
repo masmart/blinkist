@@ -128,9 +128,9 @@ def test_nobody_has_to_confirm_without_a_mail_server(client, book):
 
 
 def test_links_in_mail_ignore_a_forged_host(app, client, outbox, member):
-    app.config['SITE_URL'] = 'https://ketabch.example/'
+    app.config['SITE_URL'] = 'https://varaq.example/'
     client.post('/user/forgot', data={'email': 'reader@example.com'}, headers={'Host': 'evil.test'})
-    assert 'https://ketabch.example/user/reset/' in outbox[0][2]
+    assert 'https://varaq.example/user/reset/' in outbox[0][2]
     assert 'evil.test' not in outbox[0][2]
 
 
@@ -195,7 +195,7 @@ def test_reminder_goes_out_once_and_only_when_access_really_ends(app, member, re
         db.session.commit()
     runner = app.test_cli_runner()
     assert runner.invoke(args=['daily']).exit_code == 1
-    app.config['SITE_URL'] = 'https://ketabch.example'
+    app.config['SITE_URL'] = 'https://varaq.example'
     assert '1 reminders' in runner.invoke(args=['daily']).output
     assert '0 reminders' in runner.invoke(args=['daily']).output
     assert outbox[0][0] == 'reader@example.com'
@@ -229,13 +229,13 @@ def test_contact_form(app, client, admin):
 
 
 def test_search_engine_files(app, client, book):
-    app.config['SITE_URL'] = 'https://ketabch.example'
-    assert 'Sitemap: https://ketabch.example/sitemap.xml' in client.get('/robots.txt').text
+    app.config['SITE_URL'] = 'https://varaq.example'
+    assert 'Sitemap: https://varaq.example/sitemap.xml' in client.get('/robots.txt').text
     sitemap = client.get('/sitemap.xml').text
     for path in ('/book/atomic', '/category/psychology', '/author/1'):
-        assert f'<loc>https://ketabch.example{path}</loc>' in sitemap
+        assert f'<loc>https://varaq.example{path}</loc>' in sitemap
     page = client.get('/book/atomic').text
-    assert '<link rel="canonical" href="https://ketabch.example/book/atomic">' in page
+    assert '<link rel="canonical" href="https://varaq.example/book/atomic">' in page
     assert '<meta name="description" content="کوتاه. شرح">' in page
     assert '"@type": "Book"' in page
     assert client.get('/healthz').json == {'status': 'ok'}
