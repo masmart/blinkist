@@ -17,7 +17,7 @@
         {% if orders %}
         <details class="mt-6"><summary class="cursor-pointer text-blue">پرداخت‌ها</summary>
             <ul class="mt-2 divide-y divide-lightest-grey text-sm">
-                {% for order in orders %}<li><a class="flex flex-wrap justify-between gap-2 py-2" href="{{ url_for('subscription_bp.result_view', token=order.token) }}"><span>{{ order.plan_name }} · {{ order.created_at|jalali }}</span><span>{{ order.amount|toman }} · {{ {'paid': 'پرداخت‌شده', 'pending': 'در انتظار', 'failed': 'ناموفق'}[order.status] }}</span></a></li>{% endfor %}
+                {% for order in orders %}<li><a class="flex flex-wrap justify-between gap-2 py-2" href="{{ url_for('subscription_bp.result_view', token=order.token) }}"><span>{{ order.plan_name }} · {{ order.created_at|jalali }}</span><span>{{ order.amount|toman if order.amount else 'رایگان' }} · {{ {'paid': 'پرداخت‌شده', 'pending': 'در انتظار', 'failed': 'ناموفق'}[order.status] }}</span></a></li>{% endfor %}
             </ul>
         </details>
         {% endif %}

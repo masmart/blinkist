@@ -5,7 +5,7 @@
 {% block content %}
 <section class="w-full max-w-[40rem] mx-auto pt-6 m:pt-16 px-4 m:px-12 pb-16 text-midnight">
     {% if order.status == 'paid' %}
-    <h1 class="font-bold text-h2 mb-4">پرداخت انجام شد</h1>
+    <h1 class="font-bold text-h2 mb-4">{{ 'پرداخت انجام شد' if order.amount else 'اشتراک فعال شد' }}</h1>
     <p class="mb-6">{% if until %}اشتراک شما تا {{ until|jalali }} فعال است.{% else %}مدت این اشتراک تمام شده است.{% endif %}</p>
     {% elif order.status == 'failed' %}
     <h1 class="font-bold text-h2 mb-4">پرداخت انجام نشد</h1>

@@ -14,7 +14,7 @@
         <div class="flex justify-between items-center mb-4"><h2 class="font-bold">طرح‌ها</h2><a class="rounded-md bg-midnight px-4 py-2 text-sm font-medium text-white hover:text-white" href="{{ url_for('admin_bp.plan_edit_view') }}">افزودن طرح</a></div>
         <ul class="divide-y divide-gray-200">
             {% for item in plans %}
-            <li class="flex items-center justify-between gap-4 py-3"><a class="hover:text-blue" href="{{ url_for('admin_bp.plan_edit_view', id=item.id) }}">{{ item.name }}<span class="block text-sm text-mid-grey">{{ item.days|fa }} روز · {{ item.price|toman }}{% if not item.on_sale %} · پنهان{% endif %}</span></a>{% with kind='plan' %}{% include 'components/admin_delete.html' %}{% endwith %}</li>
+            <li class="flex items-center justify-between gap-4 py-3"><a class="hover:text-blue" href="{{ url_for('admin_bp.plan_edit_view', id=item.id) }}">{{ item.name }}<span class="block text-sm text-mid-grey">{{ item.days|fa }} روز · {{ item.price|toman if item.price else 'رایگان' }}{% if not item.on_sale %} · پنهان{% endif %}</span></a>{% with kind='plan' %}{% include 'components/admin_delete.html' %}{% endwith %}</li>
             {% else %}<li class="py-3 text-mid-grey">هنوز طرحی نساخته‌اید.</li>{% endfor %}
         </ul>
     </section>

@@ -7,14 +7,16 @@
     <h1 class="font-bold text-h2 mb-6">{{ plan.name }}</h1>
     <dl class="grid grid-cols-2 gap-3 rounded bg-pale-mint-grey p-4 mb-6">
         <dt>مدت</dt><dd>{{ plan.days|fa }} روز</dd>
-        <dt>قیمت</dt><dd>{{ plan.price|toman }}</dd>
+        <dt>قیمت</dt><dd>{{ plan.price|toman if plan.price else 'رایگان' }}</dd>
         {% if coupon %}<dt>تخفیف {{ coupon.percent|fa }}٪</dt><dd>{{ discount|toman }}</dd>{% endif %}
         <dt class="font-bold">مبلغ پرداخت</dt><dd class="font-bold">{{ amount|toman if amount else 'رایگان' }}</dd>
     </dl>
+    {% if plan.price %}
     <form method="get" class="flex gap-2 mb-8">
         <input name="code" value="{{ code }}" maxlength="40" dir="ltr" autocomplete="off" aria-label="کد تخفیف" placeholder="کد تخفیف" class="w-full h-12 rounded border-2 border-light-grey px-3 focus:border-green focus:ring-0">
         <button class="rounded border-2 border-midnight px-6 font-medium shrink-0">اعمال</button>
     </form>
+    {% endif %}
     <form method="post" action="{{ url_for('subscription_bp.buy_view', plan_id=plan.id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         {% if coupon %}<input type="hidden" name="code" value="{{ coupon.code }}">{% endif %}

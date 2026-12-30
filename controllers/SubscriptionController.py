@@ -14,15 +14,23 @@ def plans_view():
     member = current_user.is_authenticated
     return render_template(
         'views/subscription/plans.html', plans=subscription_service.plans(),
+        can_sell=subscription_service.can_sell,
+        taken=subscription_service.free_plans_taken(current_user.id) if member else set(),
         until=subscription_service.access_until(current_user.id) if member else None,
         trial_days=settings.trial_days() if member and subscription_service.trial_offered(current_user) else 0,
     )
 
 
 def _plan_on_sale(plan_id):
-    if not subscription_service.on_sale():
+    plan = Plans.active().filter_by(id=plan_id, on_sale=True).first_or_404()
+    if not subscription_service.can_sell(plan):
         abort(404)
-    return Plans.active().filter_by(id=plan_id, on_sale=True).first_or_404()
+    return plan
+
+
+def _already_taken():
+    flash('این طرح رایگان را قبلاً گرفته‌اید. هر عضو یک بار می‌تواند آن را فعال کند.', 'error')
+    return redirect(url_for('subscription_bp.plans_view'))
 
 
 @login_required
@@ -42,6 +50,8 @@ def checkout_view(plan_id):
     plan = _plan_on_sale(plan_id)
     if AuthService.needs_verification(current_user):
         return redirect(url_for('user_bp.verify_notice_view'))
+    if plan.id in subscription_service.free_plans_taken(current_user.id) and plan.price == 0:
+        return _already_taken()
     code = request.args.get('code', '').strip().upper()
     coupon = None
     if code:
@@ -63,6 +73,8 @@ def buy_view(plan_id):
         return redirect(url_for('user_bp.verify_notice_view'))
     code = request.form.get('code', '')
     order = subscription_service.open_order(current_user.id, plan, code)
+    if order is None and plan.price == 0:
+        return _already_taken()
     if order is None:
         flash('این کد تخفیف دیگر قابل استفاده نیست.', 'error')
         return redirect(url_for('subscription_bp.checkout_view', plan_id=plan_id))

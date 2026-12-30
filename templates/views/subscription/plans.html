@@ -22,13 +22,15 @@
         <div class="flex flex-col rounded border-2 border-light-grey p-6 text-midnight">
             <h2 class="font-bold text-h35">{{ plan.name }}</h2>
             <p class="text-dark-grey mb-4">{{ plan.days|fa }} روز</p>
-            <p class="font-bold text-h3 mb-2">{{ plan.price|toman }}</p>
+            <p class="font-bold text-h3 mb-2">{{ plan.price|toman if plan.price else 'رایگان' }}</p>
             <p class="text-dark-grey mb-6">{{ plan.description }}</p>
-            {% if subscription_on_sale %}
+            {% if plan.price == 0 and plan.id in taken %}
+            <p class="mt-auto rounded bg-pale-mint-grey text-center text-dark-grey py-3">قبلاً فعال کرده‌اید</p>
+            {% elif can_sell(plan) %}
             {% if current_user.is_authenticated %}
-            <a class="mt-auto text-center rounded bg-green font-bold py-3 hover:bg-green-1" href="{{ url_for('subscription_bp.checkout_view', plan_id=plan.id) }}">{{ 'تمدید' if until else 'خرید' }}</a>
+            <a class="mt-auto text-center rounded bg-green font-bold py-3 hover:bg-green-1" href="{{ url_for('subscription_bp.checkout_view', plan_id=plan.id) }}">{{ 'فعال کردن رایگان' if plan.price == 0 else 'تمدید' if until else 'خرید' }}</a>
             {% else %}
-            <a class="mt-auto text-center rounded bg-green font-bold py-3 hover:bg-green-1" href="{{ url_for('user_bp.login_view', next=request.path) }}">ورود و خرید</a>
+            <a class="mt-auto text-center rounded bg-green font-bold py-3 hover:bg-green-1" href="{{ url_for('user_bp.login_view', next=request.path) }}">{{ 'ورود و خرید' if plan.price else 'ورود و فعال کردن رایگان' }}</a>
             {% endif %}
             {% else %}
             <p class="mt-auto rounded bg-pale-mint-grey text-center text-dark-grey py-3">خرید آنلاین به‌زودی</p>

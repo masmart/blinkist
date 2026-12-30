@@ -209,4 +209,5 @@ def settings_view():
     return render_template(
         'admin/settings.html', values=values, addresses=addresses, socials=settings.SOCIALS,
         gateway=get_gateway(), plans=Plans.active().filter_by(on_sale=True).count(),
+        free_plans=Plans.active().filter_by(on_sale=True, price=0).count(),
     ), status

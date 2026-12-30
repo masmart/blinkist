@@ -157,7 +157,6 @@ def register_template_helpers(app):
         return {
             'nav_groups': lambda: grouped(Categories.active().order_by(Categories.name).all()),
             'subscription_required': subscription_service.required(),
-            'subscription_on_sale': subscription_service.on_sale(),
             'site_root': lambda: site_url('main').rstrip('/'),
             'site_pages': published_slugs,
             'needs_verification': lambda: current_user.is_authenticated and AuthService.needs_verification(current_user),

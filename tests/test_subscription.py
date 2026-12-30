@@ -156,6 +156,32 @@ def test_subscription_pages_render(app, client, member, admin, shop):
     assert member.get('/admin/orders').status_code == 403
 
 
+def test_a_free_plan_needs_no_gateway_and_is_taken_once(app, client, member, admin, reader, shop):
+    app.config['PAYMENT_GATEWAY'] = ''
+    assert admin.post('/admin/plans/add', data={'name': 'هدیه', 'days': 180, 'price': 0, 'on-sale': 'on'}).status_code == 302
+    assert admin.post('/admin/plans/add', data={'name': 'x', 'days': 5, 'price': 500}).status_code == 400
+    assert 'value="0"' in admin.get('/admin/plans/edit?id=2').text
+    assert 'اگر قفل را روشن کنید' not in admin.get('/admin/settings').text
+    assert 'ورود و فعال کردن رایگان' in client.get('/subscription/').text
+    assert client.post('/subscription/buy/2').headers['Location'].startswith('/user/login')
+    assert 'فعال کردن رایگان' in member.get('/subscription/').text
+    assert 'کد تخفیف' not in member.get('/subscription/checkout/2').text
+    # The plan that costs something still waits for a gateway.
+    assert member.post('/subscription/buy/1').status_code == 404
+
+    result = member.post('/subscription/buy/2', data={'code': 'NOTHING'}).headers['Location']
+    assert result.startswith('/subscription/result/')
+    assert 'اشتراک فعال شد' in member.get(result).text
+    assert days_left(app, reader) == 180
+    assert member.get(f"/book/{shop['paid']}/reader/0").status_code == 200
+
+    assert member.post('/subscription/buy/2').headers['Location'] == '/subscription/'
+    assert member.get('/subscription/checkout/2').headers['Location'] == '/subscription/'
+    assert 'قبلاً فعال کرده‌اید' in member.get('/subscription/').text
+    assert days_left(app, reader) == 180
+    assert admin.get('/admin/orders').status_code == 200
+
+
 def test_production_refuses_the_test_gateway():
     settings = {'SECRET_KEY': 'x', 'ALLOW_TEST_GATEWAY': False}
     for name in ('test', 'missing'):

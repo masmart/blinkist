@@ -29,9 +29,10 @@ class SubscriptionService:
     def required():
         return settings.subscription_required()
 
-    def on_sale(self):
-        """Never sell access while everything is free."""
-        return self.required() and get_gateway() is not None
+    def can_sell(self, plan):
+        """Never sell access while everything is free. Only a plan that costs
+        something needs a gateway."""
+        return self.required() and (plan.price == 0 or get_gateway() is not None)
 
     @staticmethod
     def _valid():
@@ -120,6 +121,13 @@ class SubscriptionService:
     def plans(self):
         return Plans.active().filter_by(on_sale=True).order_by(Plans.days, Plans.price).all()
 
+    @staticmethod
+    def free_plans_taken(user_id):
+        """Ids of the free plans this member has had. Each can be taken once,
+        or one member could go on adding free days for ever."""
+        orders = Orders.query.filter_by(user_id=user_id, gateway='free', status=Orders.PAID)
+        return {order.plan_id for order in orders}
+
     def find_coupon(self, code, user_id, lock=False):
         """Return a coupon this member can use now, or None."""
         query = Coupons.active().filter_by(code=(code or '').strip().upper())
@@ -144,7 +152,7 @@ class SubscriptionService:
     @staticmethod
     def price(plan, coupon):
         """Return ``(amount, discount)`` in toman."""
-        if coupon is None:
+        if coupon is None or plan.price == 0:
             return plan.price, 0
         if coupon.percent == 100:
             return 0, plan.price
@@ -152,13 +160,20 @@ class SubscriptionService:
         return amount, plan.price - amount
 
     def open_order(self, user_id, plan, code=''):
-        """Return a new order, or None when the coupon cannot be used."""
-        gateway = get_gateway()
+        """Return a new order, or None when the coupon cannot be used or the
+        member has had this free plan before."""
+        gateway, is_free = get_gateway(), plan.price == 0
         order = Orders(
             token=token_urlsafe(32), user_id=user_id, plan_id=plan.id, plan_name=plan.name,
-            days=plan.days, gateway=gateway.name, status=Orders.PENDING,
+            days=plan.days, gateway=gateway.name if gateway else 'free', status=Orders.PENDING,
         )
         with transaction() as session:
+            if is_free:
+                code = ''
+                # The lock keeps two clicks at once from both getting the plan.
+                session.query(Users.id).filter_by(id=user_id).with_for_update().one()
+                if plan.id in self.free_plans_taken(user_id):
+                    return None
             coupon = self.find_coupon(code, user_id, lock=True) if code else None
             if code and coupon is None:
                 return None
@@ -166,7 +181,7 @@ class SubscriptionService:
             order.coupon_id = coupon.id if coupon else None
             if order.amount == 0:
                 # Nothing to pay, so no gateway is involved.
-                order.gateway, order.status, order.paid_at = 'coupon', Orders.PAID, datetime.utcnow()
+                order.gateway, order.status, order.paid_at = 'free' if is_free else 'coupon', Orders.PAID, datetime.utcnow()
             session.add(order)
             session.flush()
             if order.status == Orders.PAID:

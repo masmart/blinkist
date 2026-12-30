@@ -491,8 +491,8 @@ def plan_edit_view():
     errors = _missing({'نام': values['name']})
     if values['days'] not in range(1, MAX_DAYS + 1):
         errors.append('مدت باید بین ۱ تا ۳۶۶۰ روز باشد.')
-    if values['price'] not in range(1000, 1_000_000_001):
-        errors.append('قیمت را به تومان و حداقل ۱۰۰۰ وارد کنید.')
+    if values['price'] != 0 and values['price'] not in range(1000, 1_000_000_001):
+        errors.append('قیمت را به تومان وارد کنید: صفر برای طرح رایگان، یا حداقل ۱۰۰۰.')
     if errors:
         return _invalid('admin/plan_edit.html', errors, plan=SimpleNamespace(id=plan.id if plan else None, **values))
     with transaction() as session:

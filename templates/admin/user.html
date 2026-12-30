@@ -60,7 +60,7 @@
     <section class="bg-white p-6 shadow sm:rounded-lg">
         <h2 class="font-bold mb-2">سفارش‌ها</h2>
         <ul class="divide-y divide-gray-200 text-sm">
-            {% for order in orders %}<li class="flex justify-between gap-4 py-3"><span>{{ order.plan_name }} · {{ order.amount|toman }} · {{ order.created_at|jalali }}</span><span>{{ {'paid': 'پرداخت‌شده', 'pending': 'در انتظار', 'failed': 'ناموفق'}[order.status] }}</span></li>
+            {% for order in orders %}<li class="flex justify-between gap-4 py-3"><span>{{ order.plan_name }} · {{ order.amount|toman if order.amount else 'رایگان' }} · {{ order.created_at|jalali }}</span><span>{{ {'paid': 'پرداخت‌شده', 'pending': 'در انتظار', 'failed': 'ناموفق'}[order.status] }}</span></li>
             {% else %}<li class="py-3 text-mid-grey">سفارشی ندارد.</li>{% endfor %}
         </ul>
     </section>
