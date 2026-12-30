@@ -173,6 +173,7 @@ def register_template_helpers(app):
             'ending_soon': lambda: current_user.is_authenticated and subscription_service.required()
             and subscription_service.ending_soon(current_user.id),
             'membership_offer': membership_offer,
+            'can_play': lambda: not subscription_service.required() or subscription_service.is_subscriber(current_user.id),
             'site_catalogue': catalogue,
             'site_socials': socials,
             'audio_accept': AUDIO_ACCEPT,

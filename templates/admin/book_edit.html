@@ -16,7 +16,7 @@
         </div>
         <div class="rounded-md bg-pale-mint-grey p-4 space-y-3">
             <label class="block text-sm font-medium text-gray-700">فایل صوتی کل کتاب (M4A، MP3 یا WAV)<input type="file" name="book-audio-file" accept="{{ audio_accept }}" class="mt-2 block max-w-full"></label>
-            {% if whole %}<audio controls preload="none" src="{{ whole.file|media }}" class="w-full"></audio><p class="text-xs text-mid-grey">فایل تازه جای این یکی را می‌گیرد.</p>{% endif %}
+            {% if whole %}{% if can_play() %}<audio controls preload="none" src="{{ whole.file|media }}" class="w-full"></audio>{% else %}<p class="text-xs text-mid-grey">برای پخش این فایل، حساب شما هم اشتراک لازم دارد.</p>{% endif %}<p class="text-xs text-mid-grey">فایل تازه جای این یکی را می‌گیرد.</p>{% endif %}
             <p class="text-xs text-mid-grey">اگر برای هر ایده فایل جدا دارید، بعد از ذخیره از بخش «صوت‌ها» اضافه کنید. وقتی صوت ایده‌ها باشد، همان‌ها پخش می‌شوند.</p>
         </div>
         <div class="grid m:grid-cols-2 gap-6">

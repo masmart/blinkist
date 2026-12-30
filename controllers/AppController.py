@@ -177,7 +177,7 @@ def _user(user):
         'trial_days': settings.trial_days() if subscription_service.trial_offered(user) else 0,
         'can_read_all': (
             not auth_service.needs_verification(user)
-            and (not subscription_service.required() or user.is_admin or subscription_service.is_subscriber(user.id))
+            and (not subscription_service.required() or subscription_service.is_subscriber(user.id))
         ),
     }
 

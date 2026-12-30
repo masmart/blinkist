@@ -52,9 +52,10 @@ class SubscriptionService:
         ).scalar()
 
     def can_read(self, user, book_id):
-        """Apply the access rule to a visitor, signed in or not."""
+        """Apply the access rule to a visitor, signed in or not. Admins need a
+        subscription like everyone else."""
         if user.is_authenticated and not AuthService.needs_verification(user):
-            if not self.required() or user.is_admin or self.is_subscriber(user.id):
+            if not self.required() or self.is_subscriber(user.id):
                 return True
         daily = book_service.daily()
         return daily is not None and daily.id == book_id
@@ -63,7 +64,7 @@ class SubscriptionService:
         """When a copy saved now must stop working."""
         now = datetime.utcnow()
         month = now + timedelta(days=30)
-        if not self.required() or user.is_admin:
+        if not self.required():
             return month
         until = self.access_until(user.id) if self.is_subscriber(user.id) else None
         # Without a subscription this can only be the free title of the day.
@@ -131,7 +132,7 @@ class SubscriptionService:
     def offer(self, user):
         """The plans to show a member who just signed up; empty when there is
         nothing this member could get now or needs to."""
-        if user.is_admin or not self.required() or self.access_until(user.id):
+        if not self.required() or self.access_until(user.id):
             return []
         return [plan for plan in self.plans() if self.can_sell(plan)]
 

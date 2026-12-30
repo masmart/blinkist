@@ -65,7 +65,14 @@ def test_paywall_covers_text_audio_and_actions(app, client, member, admin, shop)
     assert 'خواندن با اشتراک' in client.get(paid).text
     for browser in (client, member):
         assert browser.get(f"/book/{shop['free']}/reader/0").status_code == 200
+    # An admin needs a subscription too.
+    assert admin.get(f'{paid}/reader/0').headers['Location'] == '/subscription/'
+    assert admin.get(media).status_code == 403
+    assert 'اشتراک لازم دارد' in admin.get(f'/admin/books/audio/edit?id=1&book_id={book_id}').text
+    admin.post('/admin/subscriptions/grant', data={'email': 'boss@example.com', 'days': 7})
     assert admin.get(f'{paid}/reader/0').status_code == 200
+    assert admin.get(media).status_code == 302
+    assert '<audio' in admin.get(f'/admin/books/audio/edit?id=1&book_id={book_id}').text
     admin.post('/admin/subscriptions/grant', data={'email': 'reader@example.com', 'days': 7})
     assert member.get(f'{paid}/reader/0').status_code == 200
     assert member.get(media).status_code == 302

@@ -11,7 +11,7 @@
             <option value="whole" {% if audio and not audio.idea_id %}selected{% endif %}>کل کتاب، در یک فایل</option>
             {% for item in ideas %}<option value="{{ item.id }}" {% if audio and audio.idea_id == item.id %}selected{% endif %}>{{ item.title }}</option>{% endfor %}
         </select></label>
-        {% if audio %}<audio controls preload="none" src="{{ audio.file|media }}"></audio>{% endif %}
+        {% if audio and can_play() %}<audio controls preload="none" src="{{ audio.file|media }}"></audio>{% elif audio %}<p class="text-xs text-mid-grey">برای پخش این فایل، حساب شما هم اشتراک لازم دارد.</p>{% endif %}
         <label class="block text-sm font-medium text-gray-700">صوت اصلی (M4A، MP3 یا WAV)<input type="file" name="audio-file" accept="{{ audio_accept }}" class="mt-1 block max-w-full"></label>
         <label class="block text-sm font-medium text-gray-700">صوت نمونه برای مهمان‌ها، M4A یا MP3 یا WAV (اختیاری)<input type="file" name="audio-sample-file" accept="{{ audio_accept }}" class="mt-1 block max-w-full"></label>
     </div>
