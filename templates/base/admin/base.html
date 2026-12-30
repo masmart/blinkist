@@ -44,7 +44,7 @@
                     ('admin_bp.collections_view', 'مجموعه‌ها', 'collection'), ('admin_bp.topics_view', 'موضوع‌ها', 'topic'),
                     ('admin_bp.users_view', 'کاربران', 'user'),
                     ('admin_bp.shelves_view', 'قفسه‌های اشتراکی', 'shel'), ('admin_bp.subscriptions_view', 'اشتراک‌ها', 'subscription'), ('admin_bp.orders_view', 'سفارش‌ها', 'order'),
-                    ('admin_bp.import_view', 'ورود گروهی', 'import'), ('admin_bp.messages_view', 'پیام‌ها', 'message'),
+                    ('admin_bp.import_view', 'عملیات گروهی', 'import'), ('admin_bp.messages_view', 'پیام‌ها', 'message'),
                     ('admin_bp.report_view', 'گزارش‌ها', 'report'), ('admin_bp.settings_view', 'تنظیمات', 'setting'),
                     ('admin_bp.trash_view', 'حذف‌شده‌ها', 'trash')) %}
                 <a href="{{ url_for(endpoint) }}" class="py-4 border-b-4 {{ 'border-green text-blue' if key in (request.endpoint or '') else 'border-transparent hover:text-blue' }}">{{ label }}</a>

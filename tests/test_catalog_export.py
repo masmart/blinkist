@@ -52,3 +52,38 @@ def test_catalog_export_empty_database(admin):
 def test_catalog_export_requires_admin(client, member):
     assert client.get('/admin/import/export').status_code == 302
     assert member.get('/admin/import/export').status_code == 403
+
+
+def test_details_export_has_one_row_per_book_and_every_idea(app, admin):
+    with app.app_context():
+        book = make_book('first', ideas=0, title='کتاب اول')
+        book.description = '<p>بند یک &amp; دو</p><p>بند سوم</p><ul><li>الف</li><li>ب</li></ul>'
+        book.best_quote = '=جمله'
+        db.session.add_all([
+            Ideas(book_id=book.id, order=1, title='ایدهٔ یک', text='<p>متن\x07 یک</p>'),
+            Ideas(book_id=book.id, order=0, title='پیش‌گفتار', text='<p>' + 'آ' * 40_000 + '</p>'),
+            Ideas(book_id=book.id, order=2, title='حذف‌شده', text='متن', deleted_at=datetime.utcnow()),
+        ])
+        db.session.commit()
+        make_book('draft', ideas=0, title='پیش‌نویس', is_draft=True)
+        make_book('deleted', ideas=1, deleted_at=datetime.utcnow())
+
+    response = admin.get('/admin/import/export/details')
+    assert 'varaq-book-details.xlsx' in response.headers['Content-Disposition']
+    books, ideas = load_workbook(BytesIO(response.data)).worksheets
+    header, first, draft = books.values
+    assert header == ('عنوان', 'عنوان اصلی', 'زیرنویس', 'نویسنده', 'توضیحات', 'بهترین جملهٔ کتاب', 'ایده‌های کتاب')
+    assert first == (
+        'کتاب اول', 'first', 'کوتاه', 'نویسنده', 'بند یک & دو\n\nبند سوم\n\n- الف\n- ب', '=جمله', '۰. پیش‌گفتار\n۱. ایدهٔ یک',
+    )
+    assert draft[0] == 'پیش‌نویس' and draft[6] is None
+    rows = list(ideas.values)[1:]
+    assert [row[:3] for row in rows] == [('کتاب اول', '۰', 'پیش‌گفتار')] * 2 + [('کتاب اول', '۱', 'ایدهٔ یک')]
+    assert len(rows[0][3] + rows[1][3]) == 40_000 and rows[2][3] == 'متن یک'
+    page = admin.get('/admin/import').text
+    assert 'عملیات گروهی' in page and '/admin/import/export/details' in page
+
+
+def test_details_export_requires_admin(client, member):
+    assert client.get('/admin/import/export/details').status_code == 302
+    assert member.get('/admin/import/export/details').status_code == 403

@@ -1,14 +1,24 @@
 {% extends 'base/admin/base.html' %}
 
-{% block header %}<h1 class="mx-auto max-w-7xl py-4 px-4 lg:px-8 text-lg font-medium text-dark-grey">ورود گروهی از اکسل</h1>{% endblock %}
+{% block header %}<h1 class="mx-auto max-w-7xl py-4 px-4 lg:px-8 text-lg font-medium text-dark-grey">عملیات گروهی</h1>{% endblock %}
 
 {% block content %}
+<section class="bg-white p-6 shadow sm:rounded-lg mb-6">
+    <h2 class="font-bold text-midnight mb-2">خروجی اطلاعات کتاب‌ها</h2>
+    <p class="text-sm text-dark-grey mb-4">هر کتاب یک ردیف دارد: عنوان، عنوان اصلی، زیرنویس، نویسنده، توضیحات، بهترین جملهٔ کتاب و ایده‌های کتاب. متن کامل ایده‌ها در برگهٔ دوم همان فایل است. پیش‌نویس‌ها هم می‌آیند.</p>
+    <a class="inline-block rounded-md bg-midnight px-4 py-2 text-sm font-medium text-white hover:text-white" href="{{ url_for('admin_bp.export_details_view') }}">دریافت خروجی اکسل</a>
+</section>
 <section class="bg-white p-6 shadow sm:rounded-lg mb-6">
     <h2 class="font-bold text-midnight mb-2">خروجی تمام کتاب‌ها و بلینک‌ها</h2>
     <p class="text-sm text-dark-grey mb-4">نام فارسی و انگلیسی تمام کتاب‌ها، شامل پیش‌نویس‌ها، همراه عنوان بلینک‌ها به‌ترتیب در اکسل می‌آید. هر بلینک یک ردیف دارد؛ کتاب بدون بلینک هم در خروجی هست.</p>
     <a class="inline-block rounded-md border border-midnight px-4 py-2 text-sm font-medium" href="{{ url_for('admin_bp.export_books_view') }}">دریافت خروجی اکسل</a>
 </section>
-<p class="mb-6 text-sm">برای صوت‌ها به <a class="text-blue" href="{{ url_for('admin_bp.import_audio_view') }}">ورود گروهی صوت از پوشه</a> بروید.</p>
+<section class="bg-white p-6 shadow sm:rounded-lg mb-6">
+    <h2 class="font-bold text-midnight mb-2">ورود صوت از پوشه</h2>
+    <p class="text-sm text-dark-grey mb-4">یک پوشه را انتخاب کنید تا فایل‌های صوتی به کتاب‌ها و ایده‌هایشان وصل شوند.</p>
+    <a class="inline-block rounded-md border border-midnight px-4 py-2 text-sm font-medium" href="{{ url_for('admin_bp.import_audio_view') }}">رفتن به ورود صوت</a>
+</section>
+<h2 class="font-bold text-midnight mb-3">ورود کتاب و ایده از اکسل</h2>
 <ol class="list-decimal pr-6 space-y-2 text-sm text-dark-grey mb-6">
     <li>قالب را بگیرید: <a class="text-blue" href="{{ url_for('admin_bp.import_template_view') }}">قالب خالی</a> یا <a class="text-blue" href="{{ url_for('admin_bp.import_template_view', books=1) }}">قالب همراه کتاب‌های بدون متن</a> یا <a class="text-blue" href="{{ url_for('admin_bp.import_template_view', covers=1) }}">قالب همراه کتاب‌های بدون کاور</a>. راهنمای پر کردن در برگهٔ اول است.</li>
     <li>برگهٔ «ایده‌ها» را پر کنید و ردیف‌هایی را که پر نکرده‌اید پاک کنید.</li>

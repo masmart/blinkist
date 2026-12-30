@@ -22,6 +22,6 @@
     <li class="flex justify-between px-4 py-3"><span>{{ book.title }}</span><a class="text-blue" href="{{ url_for('admin_bp.idea_edit_view', book_id=book.id) }}">افزودن ایده</a></li>
     {% endfor %}
 </ul>
-<p class="mt-4 text-sm"><a class="text-blue" href="{{ url_for('admin_bp.import_view') }}">ورود گروهی متن از اکسل</a></p>
+<p class="mt-4 text-sm"><a class="text-blue" href="{{ url_for('admin_bp.import_view') }}">عملیات گروهی: ورود و خروجی اکسل و صوت</a></p>
 {% endif %}
 {% endblock %}

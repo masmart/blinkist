@@ -545,7 +545,7 @@ def subscription_revoke_view(subscription_id):
     return redirect(url_for('admin_bp.subscriptions_view'))
 
 
-# Bulk import --------------------------------------------------------------
+# Bulk work ----------------------------------------------------------------
 def import_view():
     report = None
     if request.method == 'POST':
@@ -569,14 +569,21 @@ def import_template_view():
     return send_file(importer.template(books, ideas='covers' not in request.args), as_attachment=True, download_name='varaq-books.xlsx')
 
 
-def export_books_view():
+def _excel(file, name):
     response = send_file(
-        importer.export_catalog(), as_attachment=True,
-        download_name='varaq-books-and-blinks.xlsx',
+        file, as_attachment=True, download_name=name,
         mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     )
     response.headers['Cache-Control'] = 'no-store'
     return response
+
+
+def export_books_view():
+    return _excel(importer.export_catalog(), 'varaq-books-and-blinks.xlsx')
+
+
+def export_details_view():
+    return _excel(importer.export_details(), 'varaq-book-details.xlsx')
 
 
 def import_audio_view():

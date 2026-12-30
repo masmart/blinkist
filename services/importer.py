@@ -5,6 +5,7 @@ updates that book, and an empty cell leaves the stored value alone. The whole
 file is checked first; one wrong row means that nothing is saved.
 """
 from datetime import datetime
+from html import unescape
 from io import BytesIO
 import re
 from zipfile import BadZipFile
@@ -12,7 +13,9 @@ from zipfile import BadZipFile
 from markupsafe import escape
 from openpyxl import Workbook, load_workbook
 from openpyxl.cell import WriteOnlyCell
+from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.styles import Alignment, Font
+from openpyxl.utils import get_column_letter
 from openpyxl.utils.exceptions import InvalidFileException
 
 from models.Author import Authors
@@ -26,6 +29,8 @@ from services.unit_of_work import transaction
 # Filled rows in one sheet. This many are stored well within the server's time and memory.
 MAX_ROWS = 50_000
 MAX_ERRORS = 50
+# Excel keeps no more characters than this in one cell.
+CELL_LIMIT = 32_767
 
 BOOK_SHEET, IDEA_SHEET = 'کتاب‌ها', 'ایده‌ها'
 BOOK_COLUMNS = {
@@ -305,27 +310,58 @@ def template(books=(), ideas=True):
     return output
 
 
+def to_plain(html):
+    """Turn stored paragraphs and lists back into text that a cell can show."""
+    text = re.sub(r'\s+', ' ', str(html or ''))
+    text = re.sub(r'<li\b[^>]*>', '\n- ', text)
+    text = re.sub(r'<br\b[^>]*>|</?(?:ul|ol)\b[^>]*>', '\n', text)
+    text = re.sub(r'</?(?:p|div|h[1-6]|blockquote)\b[^>]*>', '\n\n', text)
+    text = unescape(re.sub(r'<[^>]+>', '', text))
+    text = '\n'.join(line.strip() for line in text.split('\n'))
+    return re.sub(r'\n{3,}', '\n\n', text).strip()
+
+
+def _export_sheet(workbook, name, columns):
+    """Add a sheet with ``(title, width)`` columns and return the function that
+    adds a row to it."""
+    sheet = workbook.create_sheet(name)
+    sheet.sheet_view.rightToLeft = True
+    sheet.freeze_panes = 'A2'
+    for number, (_, width) in enumerate(columns, start=1):
+        sheet.column_dimensions[get_column_letter(number)].width = width
+    plain, bold = Font(), Font(bold=True)
+    alignment = Alignment(vertical='top', wrap_text=True)
+    count = 0
+
+    def append(values, font=plain):
+        nonlocal count
+        cells = []
+        for value in values:
+            cell = WriteOnlyCell(sheet, value=ILLEGAL_CHARACTERS_RE.sub('', value or ''))
+            # Everything is text, even when it begins with "=".
+            cell.data_type = 's'
+            cell.font = font
+            cell.alignment = alignment
+            cells.append(cell)
+        sheet.append(cells)
+        count += 1
+        sheet.auto_filter.ref = f'A1:{get_column_letter(len(columns))}{count}'
+
+    append([title for title, _ in columns], bold)
+    return append
+
+
+def _file(workbook):
+    output = BytesIO()
+    workbook.save(output)
+    output.seek(0)
+    return output
+
+
 def export_catalog():
     """Export every kept book, including drafts, with its ordered blink titles."""
     workbook = Workbook(write_only=True)
-    sheet = workbook.create_sheet('کتاب‌ها و بلینک‌ها')
-    sheet.sheet_view.rightToLeft = True
-    sheet.freeze_panes = 'A2'
-    for column, width in (('A', 40), ('B', 50), ('C', 100)):
-        sheet.column_dimensions[column].width = width
-
-    def append(values, header=False):
-        cells = []
-        for value in values:
-            cell = WriteOnlyCell(sheet, value=value or '')
-            # Book and blink titles are text, even when they begin with "=".
-            cell.data_type = 's'
-            cell.font = Font(bold=header)
-            cell.alignment = Alignment(vertical='top', wrap_text=True)
-            cells.append(cell)
-        sheet.append(cells)
-
-    append(('اسم کتاب', 'اسم انگلیسی کتاب', 'اسم بلینک'), header=True)
+    append = _export_sheet(workbook, 'کتاب‌ها و بلینک‌ها', (('اسم کتاب', 40), ('اسم انگلیسی کتاب', 50), ('اسم بلینک', 100)))
     rows = Books.query.with_entities(
         Books.title, Books.original_title, Ideas.title,
     ).outerjoin(
@@ -333,12 +369,35 @@ def export_catalog():
     ).filter(
         Books.deleted_at.is_(None),
     ).order_by(Books.id, Ideas.order, Ideas.id).yield_per(1000)
-    count = 1
     for row in rows:
         append(row)
-        count += 1
-    sheet.auto_filter.ref = f'A1:C{count}'
-    output = BytesIO()
-    workbook.save(output)
-    output.seek(0)
-    return output
+    return _file(workbook)
+
+
+def export_details():
+    """Export every kept book, including drafts: one row for each book with the
+    titles of its ideas, and a second sheet with the text of every idea."""
+    ideas = Ideas.query.join(Books, Ideas.book_id == Books.id).filter(
+        Ideas.deleted_at.is_(None), Books.deleted_at.is_(None),
+    ).order_by(Books.id, Ideas.order, Ideas.id)
+    titles = {}
+    for book_id, order, title in ideas.with_entities(Ideas.book_id, Ideas.order, Ideas.title):
+        titles.setdefault(book_id, []).append(f'{fa_digits(order)}. {title}')
+
+    workbook = Workbook(write_only=True)
+    append = _export_sheet(workbook, BOOK_SHEET, (
+        ('عنوان', 36), ('عنوان اصلی', 40), ('زیرنویس', 44), ('نویسنده', 26), ('توضیحات', 80),
+        ('بهترین جملهٔ کتاب', 50), ('ایده‌های کتاب', 70),
+    ))
+    for book in Books.kept().order_by(Books.id):
+        append((
+            book.title, book.original_title, book.tagline, book.author_name, to_plain(book.description)[:CELL_LIMIT],
+            book.best_quote, '\n'.join(titles.get(book.id, ()))[:CELL_LIMIT],
+        ))
+    append = _export_sheet(workbook, 'متن ایده‌ها', (('عنوان کتاب', 36), ('شماره', 10), ('عنوان ایده', 50), ('متن', 120)))
+    for book_title, order, title, text in ideas.with_entities(Books.title, Ideas.order, Ideas.title, Ideas.text).yield_per(500):
+        text = to_plain(text)
+        # Text too long for one cell goes on in the next row.
+        for start in range(0, len(text) or 1, CELL_LIMIT):
+            append((book_title, fa_digits(order), title, text[start:start + CELL_LIMIT]))
+    return _file(workbook)
