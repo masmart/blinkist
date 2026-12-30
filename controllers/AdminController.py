@@ -569,21 +569,13 @@ def import_template_view():
     return send_file(importer.template(books, ideas='covers' not in request.args), as_attachment=True, download_name='varaq-books.xlsx')
 
 
-def _excel(file, name):
+def export_details_view():
     response = send_file(
-        file, as_attachment=True, download_name=name,
+        importer.export_details(), as_attachment=True, download_name='varaq-books-and-ideas.xlsx',
         mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     )
     response.headers['Cache-Control'] = 'no-store'
     return response
-
-
-def export_books_view():
-    return _excel(importer.export_catalog(), 'varaq-books-and-blinks.xlsx')
-
-
-def export_details_view():
-    return _excel(importer.export_details(), 'varaq-book-details.xlsx')
 
 
 def import_audio_view():

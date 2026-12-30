@@ -5,13 +5,8 @@
 {% block content %}
 <section class="bg-white p-6 shadow sm:rounded-lg mb-6">
     <h2 class="font-bold text-midnight mb-2">خروجی اطلاعات کتاب‌ها</h2>
-    <p class="text-sm text-dark-grey mb-4">هر کتاب یک ردیف دارد: عنوان، عنوان اصلی، زیرنویس، نویسنده، توضیحات، بهترین جملهٔ کتاب و ایده‌های کتاب. متن کامل ایده‌ها در برگهٔ دوم همان فایل است. پیش‌نویس‌ها هم می‌آیند.</p>
+    <p class="text-sm text-dark-grey mb-4">هر ایده یک ردیف دارد و مشخصات کتابش در همان ردیف تکرار می‌شود. کتاب بدون ایده و پیش‌نویس‌ها هم می‌آیند. ساختن فایل ممکن است چند ثانیه طول بکشد.</p>
     <a class="inline-block rounded-md bg-midnight px-4 py-2 text-sm font-medium text-white hover:text-white" href="{{ url_for('admin_bp.export_details_view') }}">دریافت خروجی اکسل</a>
-</section>
-<section class="bg-white p-6 shadow sm:rounded-lg mb-6">
-    <h2 class="font-bold text-midnight mb-2">خروجی تمام کتاب‌ها و بلینک‌ها</h2>
-    <p class="text-sm text-dark-grey mb-4">نام فارسی و انگلیسی تمام کتاب‌ها، شامل پیش‌نویس‌ها، همراه عنوان بلینک‌ها به‌ترتیب در اکسل می‌آید. هر بلینک یک ردیف دارد؛ کتاب بدون بلینک هم در خروجی هست.</p>
-    <a class="inline-block rounded-md border border-midnight px-4 py-2 text-sm font-medium" href="{{ url_for('admin_bp.export_books_view') }}">دریافت خروجی اکسل</a>
 </section>
 <section class="bg-white p-6 shadow sm:rounded-lg mb-6">
     <h2 class="font-bold text-midnight mb-2">ورود صوت از پوشه</h2>

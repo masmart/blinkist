@@ -17,6 +17,7 @@ from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.styles import Alignment, Font
 from openpyxl.utils import get_column_letter
 from openpyxl.utils.exceptions import InvalidFileException
+from sqlalchemy.orm import selectinload
 
 from models.Author import Authors
 from models.Book import Books, Ideas, book_authors, book_categories
@@ -321,13 +322,24 @@ def to_plain(html):
     return re.sub(r'\n{3,}', '\n\n', text).strip()
 
 
-def _export_sheet(workbook, name, columns):
-    """Add a sheet with ``(title, width)`` columns and return the function that
-    adds a row to it."""
-    sheet = workbook.create_sheet(name)
+EXPORT_COLUMNS = (
+    ('عنوان', 36), ('عنوان اصلی', 40), ('دسته‌بندی‌های دیگر (اختیاری)', 32), ('زیرنویس', 44), ('نویسنده', 26),
+    ('توضیحات', 80), ('بهترین جملهٔ کتاب', 50), ('مناسب چه کسی است؟ (۱)', 40), ('مناسب چه کسی است؟ (۲)', 40),
+    ('مناسب چه کسی است؟ (۳)', 40), ('عنوان ایده‌های کتاب', 50), ('متن ایده کتاب', 120),
+)
+
+
+def export_details():
+    """Export every kept book, including drafts, with one row for each idea.
+
+    The book's own columns are the same in all its rows, so sorting and
+    filtering keep working. A book without ideas has one row.
+    """
+    workbook = Workbook(write_only=True)
+    sheet = workbook.create_sheet(BOOK_SHEET)
     sheet.sheet_view.rightToLeft = True
     sheet.freeze_panes = 'A2'
-    for number, (_, width) in enumerate(columns, start=1):
+    for number, (_, width) in enumerate(EXPORT_COLUMNS, start=1):
         sheet.column_dimensions[get_column_letter(number)].width = width
     plain, bold = Font(), Font(bold=True)
     alignment = Alignment(vertical='top', wrap_text=True)
@@ -337,7 +349,7 @@ def _export_sheet(workbook, name, columns):
         nonlocal count
         cells = []
         for value in values:
-            cell = WriteOnlyCell(sheet, value=ILLEGAL_CHARACTERS_RE.sub('', value or ''))
+            cell = WriteOnlyCell(sheet, value=ILLEGAL_CHARACTERS_RE.sub('', value or '')[:CELL_LIMIT])
             # Everything is text, even when it begins with "=".
             cell.data_type = 's'
             cell.font = font
@@ -345,59 +357,23 @@ def _export_sheet(workbook, name, columns):
             cells.append(cell)
         sheet.append(cells)
         count += 1
-        sheet.auto_filter.ref = f'A1:{get_column_letter(len(columns))}{count}'
 
-    append([title for title, _ in columns], bold)
-    return append
-
-
-def _file(workbook):
+    append([title for title, _ in EXPORT_COLUMNS], bold)
+    books = {book.id: (
+        book.title, book.original_title, '، '.join(category.name for category in book.categories[1:]), book.tagline,
+        book.author_name, to_plain(book.description), book.best_quote,
+        book.who_should_read_1, book.who_should_read_2, book.who_should_read_3,
+    ) for book in Books.kept().options(selectinload(Books.categories))}
+    rows = Books.query.with_entities(Books.id, Ideas.title, Ideas.text).outerjoin(
+        Ideas, (Ideas.book_id == Books.id) & Ideas.deleted_at.is_(None),
+    ).filter(Books.deleted_at.is_(None)).order_by(Books.id, Ideas.order, Ideas.id).yield_per(500)
+    for book_id, title, text in rows:
+        text = to_plain(text)
+        # Text too long for one cell goes on in the next row.
+        for start in range(0, len(text) or 1, CELL_LIMIT):
+            append(books[book_id] + (title, text[start:start + CELL_LIMIT]))
+    sheet.auto_filter.ref = f'A1:{get_column_letter(len(EXPORT_COLUMNS))}{count}'
     output = BytesIO()
     workbook.save(output)
     output.seek(0)
     return output
-
-
-def export_catalog():
-    """Export every kept book, including drafts, with its ordered blink titles."""
-    workbook = Workbook(write_only=True)
-    append = _export_sheet(workbook, 'کتاب‌ها و بلینک‌ها', (('اسم کتاب', 40), ('اسم انگلیسی کتاب', 50), ('اسم بلینک', 100)))
-    rows = Books.query.with_entities(
-        Books.title, Books.original_title, Ideas.title,
-    ).outerjoin(
-        Ideas, (Ideas.book_id == Books.id) & Ideas.deleted_at.is_(None),
-    ).filter(
-        Books.deleted_at.is_(None),
-    ).order_by(Books.id, Ideas.order, Ideas.id).yield_per(1000)
-    for row in rows:
-        append(row)
-    return _file(workbook)
-
-
-def export_details():
-    """Export every kept book, including drafts: one row for each book with the
-    titles of its ideas, and a second sheet with the text of every idea."""
-    ideas = Ideas.query.join(Books, Ideas.book_id == Books.id).filter(
-        Ideas.deleted_at.is_(None), Books.deleted_at.is_(None),
-    ).order_by(Books.id, Ideas.order, Ideas.id)
-    titles = {}
-    for book_id, order, title in ideas.with_entities(Ideas.book_id, Ideas.order, Ideas.title):
-        titles.setdefault(book_id, []).append(f'{fa_digits(order)}. {title}')
-
-    workbook = Workbook(write_only=True)
-    append = _export_sheet(workbook, BOOK_SHEET, (
-        ('عنوان', 36), ('عنوان اصلی', 40), ('زیرنویس', 44), ('نویسنده', 26), ('توضیحات', 80),
-        ('بهترین جملهٔ کتاب', 50), ('ایده‌های کتاب', 70),
-    ))
-    for book in Books.kept().order_by(Books.id):
-        append((
-            book.title, book.original_title, book.tagline, book.author_name, to_plain(book.description)[:CELL_LIMIT],
-            book.best_quote, '\n'.join(titles.get(book.id, ()))[:CELL_LIMIT],
-        ))
-    append = _export_sheet(workbook, 'متن ایده‌ها', (('عنوان کتاب', 36), ('شماره', 10), ('عنوان ایده', 50), ('متن', 120)))
-    for book_title, order, title, text in ideas.with_entities(Books.title, Ideas.order, Ideas.title, Ideas.text).yield_per(500):
-        text = to_plain(text)
-        # Text too long for one cell goes on in the next row.
-        for start in range(0, len(text) or 1, CELL_LIMIT):
-            append((book_title, fa_digits(order), title, text[start:start + CELL_LIMIT]))
-    return _file(workbook)
