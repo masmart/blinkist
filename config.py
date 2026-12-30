@@ -40,6 +40,9 @@ class BaseConfig:
     # How many proxies in front of the app may set X-Forwarded-* headers.
     TRUSTED_PROXIES = int(environ.get('TRUSTED_PROXIES', '0'))
 
+    # Microsoft Clarity project that records visits; empty turns it off.
+    CLARITY_ID = ''
+
     MAIL_SERVER = environ.get('MAIL_SERVER', '')
     MAIL_PORT = int(environ.get('MAIL_PORT', '587'))
     MAIL_USE_TLS = _as_bool('MAIL_USE_TLS', True)
@@ -82,6 +85,7 @@ class TestingConfig(BaseConfig):
 
 
 class ProductionConfig(BaseConfig):
+    CLARITY_ID = environ.get('CLARITY_ID', '101ay12ma0k')
     DEBUG = False
     TESTING = False
 

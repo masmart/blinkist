@@ -6,7 +6,7 @@
 <main class="flex flex-col items-center px-4 py-16 m:py-24">
     <h1 class="text-h2 font-bold text-midnight mb-2">تأیید ایمیل</h1>
     
-    <p class="text-dark-grey text-center max-w-md leading-7">پیوند تأیید را به <bdi>{{ current_user.email }}</bdi> فرستاده‌ایم. برای خواندن کتاب‌ها آن را باز کنید. پوشهٔ هرزنامه را هم ببینید. اگر ایمیل اشتباه است، همین‌جا درستش کنید.</p>
+    <p class="text-dark-grey text-center max-w-md leading-7">پیوند تأیید را به <bdi data-clarity-mask="true">{{ current_user.email }}</bdi> فرستاده‌ایم. برای خواندن کتاب‌ها آن را باز کنید. پوشهٔ هرزنامه را هم ببینید. اگر ایمیل اشتباه است، همین‌جا درستش کنید.</p>
     <div class="w-full max-w-md">
         {% include 'components/flash.html' %}
         <form method="post" class="space-y-4 mt-4">

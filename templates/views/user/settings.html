@@ -6,7 +6,7 @@
 {% macro action(name) %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="{{ name }}">{% endmacro %}
 
 {% block content %}
-<section class="member-page settings">
+<section class="member-page settings" data-clarity-mask="true">
     {% include 'components/settings_tabs.html' %}
     {% if tab == 'account' %}
     {% if subscription_required or until or orders %}
