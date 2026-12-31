@@ -70,9 +70,8 @@ private struct StartPage: View {
         VStack(alignment: .leading, spacing: 0) {
             CoverWall(books: books)
             VStack(alignment: .leading, spacing: 14) {
-                Image(systemName: "book.fill")
-                    .font(.system(size: 17)).foregroundStyle(Color.navy)
-                    .frame(width: 40, height: 40).background(Color.leaf, in: .circle)
+                Image("logo").resizable()
+                    .frame(width: 40, height: 40).clipShape(.rect(cornerRadius: 10))
                     .accessibilityHidden(true)
                 Text("ایده‌های بزرگ را در \(Text("۱۵ دقیقه").foregroundStyle(Color.accentColor)) یاد بگیرید")
                     .font(.largeTitle.bold()).foregroundStyle(Color.ink)

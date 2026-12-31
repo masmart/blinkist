@@ -69,6 +69,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
@@ -185,7 +186,7 @@ private fun Start(books: List<Book>, next: () -> Unit, signIn: () -> Unit) {
             Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)).widthIn(max = 560.dp).fillMaxWidth().padding(24.dp),
             Arrangement.spacedBy(10.dp),
         ) {
-            Box(Modifier.size(42.dp).background(Leaf, CircleShape), Alignment.Center) { Symbol(R.drawable.ic_menu_book_fill, size = 22.dp, tint = Navy) }
+            Image(painterResource(R.drawable.logo_mark), null, Modifier.size(42.dp).background(colorResource(R.color.logo_navy), RoundedCornerShape(10.dp)))
             Text(marked("ایده‌های بزرگ را در ", "۱۵ دقیقه", " یاد بگیرید"), style = Type.large, color = colors.ink)
             Text("چکیدهٔ کتاب‌های غیرداستانی، به فارسی و به انتخاب شما.", color = colors.quiet)
             Spacer(Modifier.height(4.dp))
