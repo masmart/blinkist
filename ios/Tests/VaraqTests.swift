@@ -235,3 +235,93 @@ final class TastesTests: XCTestCase {
         session.signOut()
     }
 }
+
+@MainActor
+final class ShortsTests: XCTestCase {
+    private func storage() -> UserDefaults { UserDefaults(suiteName: UUID().uuidString)! }
+
+    private func short(_ id: String, asks: Bool = true, categories: [Int] = [], kind: Short.Kind = .new) -> Short {
+        Short(
+            book: Book(slug: id, title: id, author: "", tagline: "", minutes: 1, ideas: 1, ratings: 0, hasAudio: false),
+            kind: kind, headline: "h", about: "a b c", speech: nil,
+            question: asks ? .init(text: "q", options: ["x", "y", "z"], answer: 1) : nil,
+            takeaways: .init(title: "t", points: []), categories: categories
+        )
+    }
+
+    func testAShortMovesOnByItselfAndEnds() {
+        let log = ShortsLog(storage: storage()), player = ShortsPlayer(log: log), first = short("a")
+        player.open(first)
+        player.tick(60)
+        XCTAssertEqual(player.stage(of: first), .cover, "Nothing moves while another page is in front")
+        player.isActive = true
+        player.isPaused = true
+        player.tick(60)
+        XCTAssertEqual(player.stage(of: first), .cover)
+        player.isPaused = false
+        for stage in [Short.Stage.about, .question, .answer, .takeaways, .takeaways] {
+            player.tick(60)
+            XCTAssertEqual(player.stage(of: first), stage)
+        }
+        XCTAssertEqual(log.watched, ["a"])
+        XCTAssertFalse(player.next())
+        player.back()
+        XCTAssertEqual(player.stage(of: first), .question)
+        player.answer(2)
+        XCTAssertEqual(player.choice(in: first), 2)
+        XCTAssertEqual(player.stage(of: first), .answer)
+        player.open(short("b", asks: false))
+        XCTAssertEqual(player.stage(of: first), .answer, "One scrolled away stays as it was")
+    }
+
+    func testMovingFifteenSeconds() {
+        let player = ShortsPlayer(log: ShortsLog(storage: storage())), item = short("a", asks: false)
+        player.isActive = true
+        player.open(item)
+        player.next()
+        player.tick(3)
+        player.move(by: -15)
+        XCTAssertEqual(player.elapsed, 0)
+        XCTAssertEqual(player.stage(of: item), .about)
+        player.move(by: 15)
+        XCTAssertEqual(player.stage(of: item), .takeaways)
+    }
+
+    func testFreeShortsAreCountedByDay() {
+        let storage = storage(), today = Date.now
+        let log = ShortsLog(storage: storage, now: today)
+        for id in ["a", "b", "a"] { log.watch(id, now: today) }
+        XCTAssertTrue(log.isLocked("c", free: 2))
+        XCTAssertFalse(log.isLocked("a", free: 2), "A finished one opens again")
+        XCTAssertFalse(log.isLocked("c", free: 0))
+        XCTAssertEqual(ShortsLog(storage: storage, now: today).watched, ["a", "b"])
+        let tomorrow = today.addingTimeInterval(86400)
+        XCTAssertEqual(ShortsLog(storage: storage, now: tomorrow).watched, [])
+        log.startDay(tomorrow)
+        XCTAssertFalse(log.isLocked("c", free: 2))
+    }
+
+    func testOpinionsChangeTheOrder() {
+        let storage = storage(), log = ShortsLog(storage: storage)
+        let all = [short("day", kind: .today), short("a", categories: [1]), short("b", categories: [2]), short("c", categories: [2]), short("d", categories: [3])]
+        XCTAssertEqual(log.sorted(all).map(\.id), ["day", "a", "b", "c", "d"])
+        log.judge(all[2], true)
+        log.judge(all[1], false)
+        XCTAssertEqual(ShortsLog(storage: storage).sorted(all).map(\.id), ["day", "b", "c", "d"])
+        log.judge(all[1], false)
+        log.judge(all[2], true)
+        XCTAssertEqual(log.sorted(all).map(\.id), ["day", "a", "b", "c", "d"], "The second tap takes it back")
+        log.watch("day")
+        XCTAssertEqual(log.sorted(all).last?.id, "day")
+    }
+
+    func testSpokenWordsFollowTheRecording() {
+        let words = SpokenWords("یک دو سه. " + Array(repeating: "کلمه", count: 9).joined(separator: " "))
+        XCTAssertEqual(words.list.count, 12)
+        XCTAssertEqual(words.index(at: 0), 0)
+        XCTAssertEqual(words.index(at: 1), 11)
+        XCTAssertEqual(words.page(of: 8), 0..<9)
+        XCTAssertEqual(words.page(of: 9), 9..<12)
+        XCTAssertEqual(SpokenWords("").page(of: SpokenWords("").index(at: 0.5)), 0..<0)
+    }
+}

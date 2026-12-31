@@ -11,7 +11,7 @@ from models.User import Users
 from services import settings
 from services.auth import AuthService
 from services.books import book_service
-from services.mail import site_url, try_mail
+from services.mail import mail_enabled, site_url, try_mail
 from services.payments import PaymentFailed, PaymentUnavailable, get_gateway
 from services.text import jalali_date
 from services.unit_of_work import transaction
@@ -289,6 +289,13 @@ class SubscriptionService:
         """The end of access when it is at most three days away."""
         until = self.access_until(user_id)
         return until if until and until - datetime.utcnow() <= timedelta(days=3) else None
+
+    @staticmethod
+    def trial_reminder():
+        """Days from the start of a trial to its letter, as send_reminders below
+        counts them, or None when no letter would go out."""
+        days = settings.trial_days()
+        return days - min(3, days // 2) if days > 1 and mail_enabled() else None
 
     def send_reminders(self):
         """Write once to each member whose last period is about to end."""

@@ -11,7 +11,7 @@ extension Color {
 }
 
 extension Color {
-    private static func pair(_ light: UInt32, _ dark: UInt32) -> Color {
+    static func pair(_ light: UInt32, _ dark: UInt32) -> Color {
         Color(UIColor {
             let value = $0.userInterfaceStyle == .dark ? dark : light
             return UIColor(red: CGFloat(value >> 16 & 0xFF) / 255, green: CGFloat(value >> 8 & 0xFF) / 255, blue: CGFloat(value & 0xFF) / 255, alpha: 1)

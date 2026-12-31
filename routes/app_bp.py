@@ -20,6 +20,7 @@ for path, view, *methods in (
     ('/me/trial', api.start_trial, 'POST'),
     ('/me/interests', api.interests, 'GET', 'PUT'),
     ('/home', api.home, 'GET'),
+    ('/shorts', api.shorts, 'GET'),
     ('/library', api.library, 'GET'),
     ('/links', api.links, 'GET'),
     ('/shelves', api.shelves, 'GET', 'POST'),

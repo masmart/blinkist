@@ -30,6 +30,7 @@ from services.mail import mail_enabled, site_url, try_mail
 from services.onboarding import grouped
 from services.seo import plain
 from services.shelves import shelf_service
+from services.shorts import free_shorts, shorts as find_shorts
 from services.storage import media_url, object_name_from, storage_service
 from services.subscriptions import subscription_service
 from services.text import normalize_query
@@ -175,6 +176,7 @@ def _user(user):
         'subscription_required': subscription_service.required(),
         'access_until': _moment(subscription_service.access_until(user.id)),
         'trial_days': settings.trial_days() if subscription_service.trial_offered(user) else 0,
+        'trial_reminder': subscription_service.trial_reminder(),
         'can_read_all': (
             not auth_service.needs_verification(user)
             and (not subscription_service.required() or subscription_service.is_subscriber(user.id))
@@ -368,7 +370,17 @@ def home():
             _collection(item) for item in Collections.active().order_by(Collections.created_at.desc()).limit(20)
         ],
         'trial_days': settings.trial_days() if subscription_service.required() and not signed_in else 0,
+        'trial_reminder': subscription_service.trial_reminder(),
     })
+
+
+def shorts():
+    items = find_shorts(current_user)
+    for item in items:
+        item.update(book=_book(item['book']), headline=item['book'].tagline)
+        if item['speech']:
+            item['speech']['audio'] = _picture(item['speech']['audio'])
+    return jsonify({'free': free_shorts(current_user), 'items': items})
 
 
 def books():

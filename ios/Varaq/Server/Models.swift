@@ -102,6 +102,50 @@ struct Home: Codable {
     var collections: [BookSet]
     /// Days a new reader can try everything; missing on older servers.
     var trialDays: Int?
+    /// The day of the trial on which a letter goes out, if one does.
+    var trialReminder: Int?
+}
+
+/// One book in a few screens.
+struct Short: Codable, Hashable, Identifiable {
+    enum Kind: String, Codable {
+        case today, you, demand, new, popular
+    }
+
+    struct Speech: Codable, Hashable {
+        var audio: URL
+        var text: String
+    }
+
+    struct Question: Codable, Hashable {
+        var text: String
+        var options: [String]
+        /// The place of the right option.
+        var answer: Int
+    }
+
+    struct Takeaways: Codable, Hashable {
+        var title: String
+        var points: [String]
+    }
+
+    var book: Book
+    var kind: Kind
+    var headline: String
+    var about: String
+    var speech: Speech?
+    var question: Question?
+    var takeaways: Takeaways
+    /// Ids of the book's categories.
+    var categories: [Int]
+
+    var id: String { book.slug }
+}
+
+struct Shorts: Codable {
+    /// How many can be finished in a day; 0 for no limit.
+    var free: Int
+    var items: [Short]
 }
 
 struct BookPage: Codable {
@@ -199,6 +243,7 @@ struct User: Codable, Equatable {
     var subscriptionRequired: Bool
     var accessUntil: Date?
     var trialDays: Int
+    var trialReminder: Int?
     var canReadAll: Bool
 }
 

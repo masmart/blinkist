@@ -208,3 +208,48 @@ def test_closing_an_account_erases_it(app, guest, phone, book):
         assert Bookmarks.query.count() == 0
         assert db.session.get(Books, book)
     assert guest('POST', '/register', {'email': 'phone@example.com', 'password': PASSWORD}).status_code == 201
+
+
+def test_shorts(app, guest, phone, book):
+    with app.app_context():
+        for name in ('one', 'two', 'three'):
+            make_book(name, ideas=0, who_should_read_1='کسی که وقت کم دارد')
+        idea = Ideas.query.filter_by(book_id=book, order=1).one()
+        idea.sample_text = '<p>چند <b>کلمه</b> از متن.</p>'
+        db.session.add(Audios(book_id=book, idea_id=idea.id, file='a.mp3', sample_file='https://example.com/a.mp3', order=1))
+        db.session.commit()
+    found = guest('GET', '/shorts').json
+    assert found['free'] == 0
+    assert found == guest('GET', '/shorts').json, 'the order holds all day'
+    first = found['items'][0]
+    assert (first['book']['slug'], first['kind'], first['headline'], first['about']) == ('atomic', 'today', 'کوتاه', 'شرح')
+    assert first['speech'] == {'audio': 'https://example.com/a.mp3', 'text': 'چند کلمه از متن.'}
+    assert first['takeaways'] == {'title': 'نکته‌های کلیدی', 'points': ['ایده 1', 'ایده 2']}
+    question = first['question']
+    assert len(set(question['options'])) == 3 and question['options'][question['answer']] == 'atomic'
+    other = found['items'][1]
+    assert other['speech'] is None and other['takeaways']['points'] == ['کسی که وقت کم دارد']
+    assert len({item['book']['slug'] for item in phone('GET', '/shorts').json['items']}) == 4
+
+
+def test_shorts_are_counted_without_access_and_never_give_the_answer_away(app, guest, phone):
+    with app.app_context():
+        for name in ('one', 'two', 'three'):
+            made = make_book(name)
+            made.description = '<p>کتاب one را نویسنده نوشته است.</p>' if name == 'one' else made.description
+        db.session.commit()
+    app.config.update(SUBSCRIPTION_REQUIRED=True, TRIAL_DAYS=7)
+    found = guest('GET', '/shorts').json
+    assert found['free'] == 6 == phone('GET', '/shorts').json['free']
+    assert next(item for item in found['items'] if item['book']['slug'] == 'one')['question'] is None
+    phone('POST', '/me/trial')
+    assert phone('GET', '/shorts').json['free'] == 0
+
+
+def test_trial_letter_is_announced_only_when_it_is_sent(app, guest):
+    app.config.update(SUBSCRIPTION_REQUIRED=True, TRIAL_DAYS=7)
+    assert guest('GET', '/home').json['trial_reminder'] is None
+    app.config['MAIL_SERVER'] = 'mail.example.com'
+    assert guest('GET', '/home').json['trial_reminder'] == 4
+    app.config['TRIAL_DAYS'] = 1
+    assert guest('GET', '/home').json['trial_reminder'] is None

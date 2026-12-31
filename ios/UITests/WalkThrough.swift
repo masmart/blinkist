@@ -8,7 +8,8 @@ final class WalkThrough: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments = ["-reset"]
+        // Shorts move on by themselves, faster than a slow machine takes pictures.
+        app.launchArguments = ["-reset", "-still"]
         app.launchEnvironment = ["VARAQ_SERVER": "http://localhost:5055"]
     }
 
@@ -51,6 +52,39 @@ final class WalkThrough: XCTestCase {
         Thread.sleep(forTimeInterval: 0.8)
     }
 
+    /// Pages above and below are there too, so find the one on screen.
+    @discardableResult
+    private func visible(_ query: XCUIElementQuery, _ wait: TimeInterval = 30, line: UInt = #line) -> XCUIElement {
+        let end = Date.now.addingTimeInterval(wait)
+        repeat {
+            if let found = query.allElementsBoundByIndex.first(where: { $0.exists && $0.isHittable }) { return found }
+            Thread.sleep(forTimeInterval: 0.5)
+        } while Date.now < end
+        XCTFail("\(query) is not on screen", line: line)
+        return query.firstMatch
+    }
+
+    private func isVisible(_ query: XCUIElementQuery) -> Bool {
+        query.allElementsBoundByIndex.contains { $0.exists && $0.isHittable }
+    }
+
+    /// Goes through every stage of the short on screen, or first to the next one.
+    private func finishShort(_ name: String) {
+        let book = app.buttons.matching(identifier: "short"), option = app.buttons.matching(identifier: "short-option-0")
+        if isVisible(book) { app.swipeUp() }
+        shot("\(name)-cover")
+        for stage in 1...6 {
+            visible(app.buttons.matching(identifier: "short-forward")).tap()
+            shot("\(name)-\(stage)")
+            if isVisible(option) {
+                visible(option).tap()
+                shot("\(name)-\(stage)-answer")
+            }
+            if isVisible(book) { return }
+        }
+        XCTFail("The short has no end")
+    }
+
     func testReaderJourney() {
         XCUIDevice.shared.orientation = isPad ? .landscapeLeft : .portrait
         app.launch()
@@ -89,8 +123,11 @@ final class WalkThrough: XCTestCase {
         Thread.sleep(forTimeInterval: 1)
         shot("03-books-next")
         if app.buttons["skip"].exists { app.buttons["skip"].tap() }
-        find(app.buttons["journey-sign-up"])
+        find(app.buttons["journey-continue"])
         shot("03-journey")
+        app.buttons["journey-continue"].tap()
+        find(app.buttons["journey-sign-up"])
+        shot("03-journey-days")
         app.buttons["journey-sign-up"].tap()
 
         let email = find(app.textFields["email"])
@@ -115,6 +152,7 @@ final class WalkThrough: XCTestCase {
 
         // The trial opens every book.
         find(gift).tap()
+        find(app.buttons["journey-continue"]).tap()
         find(app.buttons["trial"])
         shot("04-trial")
         app.buttons["trial"].tap()
@@ -126,10 +164,15 @@ final class WalkThrough: XCTestCase {
         if !isPad { app.navigationBars.buttons.firstMatch.tap() }
 
         open("کوتاه")
-        find(app.buttons["short"].firstMatch)
-        shot("05-short")
+        find(app.staticTexts["راهنمای کوتاه‌ها"])
+        shot("05-shorts-guide")
         app.swipeUp()
-        shot("05-short-next")
+        for number in 1...2 { finishShort("05-short-\(number)") }
+        visible(app.buttons.matching(identifier: "short-like")).tap()
+        XCTAssertFalse(app.buttons["short-count"].exists, "The trial has no limit")
+        visible(app.buttons.matching(identifier: "short")).tap()
+        find(app.buttons["read"])
+        back(to: "کوتاه")
 
         open("جستجو")
         shot("05-search")
@@ -242,7 +285,7 @@ final class WalkThrough: XCTestCase {
     }
 
     func testDarkMode() {
-        app.launchArguments = ["-reset", "-dark", "-welcomed", "YES"]
+        app.launchArguments = ["-reset", "-dark", "-still", "-welcomed", "YES", "-shorts-guide", "YES"]
         app.launch()
         find(app.buttons["daily"])
         shot("20-dark-home")
@@ -252,5 +295,15 @@ final class WalkThrough: XCTestCase {
         app.buttons["read"].tap()
         find(app.textViews["idea-text"].firstMatch)
         shot("21-dark-reader")
+        app.buttons["close-reader"].tap()
+        open("کوتاه")
+        finishShort("22-dark-short")
+        // A guest has a few shorts a day.
+        visible(app.buttons.matching(identifier: "short-count")).tap()
+        find(app.buttons["journey-continue"])
+        shot("23-dark-journey")
+        app.buttons["journey-continue"].tap()
+        find(app.buttons["journey-sign-up"])
+        shot("23-dark-journey-days")
     }
 }

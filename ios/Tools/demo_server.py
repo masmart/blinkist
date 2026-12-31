@@ -77,6 +77,9 @@ TEXT = '''<p>این متن برای آزمایش اپ نوشته شده است. 
 <blockquote>مهم نیست قدم چقدر کوچک است؛ مهم این است که فردا هم برداشته شود.</blockquote>
 <p>اگر یک روز جا ماند، نگران نباشید. فقط نگذارید دو روز پشت سر هم بشود.</p>'''
 
+SAMPLE = '''<p>هر کار بزرگی از یک قدم کوچک شروع می‌شود. وقتی آن قدم را هر روز برداریم، کم‌کم راهی ساخته می‌شود که
+دیگر به فکر کردن نیازی ندارد و ما را با خودش جلو می‌برد.</p>'''
+
 BOOKS = (
     ('قدم‌های کوچک', 'Small Steps', 'چطور عادت‌های تازه می‌مانند', 'Psychology', 12, 4.6),
     ('ذهن آرام', 'A Calm Mind', 'راه‌هایی ساده برای روزهای شلوغ', 'Mindfulness', 9, 4.2),
@@ -125,7 +128,7 @@ def fill():
         db.session.add(book)
         db.session.flush()
         for order, idea in enumerate(IDEAS):
-            row = Ideas(book_id=book.id, order=order, title=idea, text=TEXT, sample_text='<p>نمونهٔ کوتاهی از متن این بخش.</p>')
+            row = Ideas(book_id=book.id, order=order, title=idea, text=TEXT, sample_text=SAMPLE)
             db.session.add(row)
             db.session.flush()
             if book.has_audio and order:

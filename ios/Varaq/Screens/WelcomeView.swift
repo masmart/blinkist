@@ -36,7 +36,7 @@ struct WelcomeView: View {
                     ProgressView()
                 }
             case .books: BooksPage(popular: home?.popular ?? [], categories: home?.categories ?? []) { go(.journey) }
-            case .journey: JourneyView(days: home?.trialDays ?? 0, signUp: { form = .signUp }, close: finish)
+            case .journey: JourneyView(days: home?.trialDays ?? 0, reminder: home?.trialReminder, signUp: { form = .signUp }, close: finish)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
