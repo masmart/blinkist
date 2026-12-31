@@ -3,7 +3,10 @@
 {% block header %}
 <div class="mx-auto max-w-7xl flex flex-wrap gap-4 items-center justify-between py-4 px-4 lg:px-8">
     <h1 class="text-lg font-medium text-dark-grey">مجموعه‌ها ({{ items.total|fa }})</h1>
-    <a href="{{ url_for('admin_bp.collection_edit_view') }}" class="rounded-md bg-midnight px-4 py-2 text-sm font-medium text-white hover:text-white">افزودن</a>
+    <div class="flex flex-wrap gap-3">
+        <a href="{{ url_for('admin_bp.collections_bulk_view') }}" class="rounded-md border border-midnight px-4 py-2 text-sm font-medium">ساخت گروهی با اکسل</a>
+        <a href="{{ url_for('admin_bp.collection_edit_view') }}" class="rounded-md bg-midnight px-4 py-2 text-sm font-medium text-white hover:text-white">افزودن</a>
+    </div>
 </div>
 {% endblock %}
 

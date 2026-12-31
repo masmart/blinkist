@@ -19,7 +19,7 @@ from models.Site import ContactMessages, SitePages
 from models.Subscription import Coupons, Orders, Plans, Subscriptions
 from models.Topic import Topics
 from models.User import Bookmarks, Users
-from services import book_update, importer, pages, recordings, settings
+from services import book_update, collection_import, importer, pages, recordings, settings
 from services.auth import AuthService
 from services.books import LANGUAGES, book_service
 from services.links import save_links
@@ -416,6 +416,25 @@ def collection_edit_view():
         save_links(collection_books, collection, 'collection_id', books)
     flash('مجموعه ذخیره شد.', 'success')
     return redirect(url_for('admin_bp.collections_view'))
+
+
+def collections_bulk_view():
+    report = None
+    if request.method == 'POST':
+        uploaded = request.files.get('file')
+        if not uploaded or not uploaded.filename.lower().endswith('.xlsx'):
+            flash('یک فایل اکسل با پسوند xlsx انتخاب کنید.', 'error')
+        else:
+            report = collection_import.run(uploaded.stream, save=request.form.get('action') == 'save')
+    status = 400 if report and report['errors'] else 200
+    return render_template('admin/collections_import.html', report=report, limit=importer.MAX_ERRORS), status
+
+
+def collections_template_view():
+    response = send_file(collection_import.template(), as_attachment=True, download_name='varaq-collections.xlsx')
+    # It lists the books of this moment.
+    response.headers['Cache-Control'] = 'no-store'
+    return response
 
 
 def topics_view():

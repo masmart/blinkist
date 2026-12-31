@@ -1,0 +1,42 @@
+{% extends 'base/admin/base.html' %}
+
+{% block header %}<h1 class="mx-auto max-w-7xl py-4 px-4 lg:px-8 text-lg font-medium text-dark-grey">ساخت گروهی مجموعه‌ها</h1>{% endblock %}
+
+{% block content %}
+<section class="bg-white p-6 shadow sm:rounded-lg mb-6">
+    <h2 class="font-bold text-midnight mb-2">۱. گرفتن تمپلیت</h2>
+    <p class="text-sm text-dark-grey mb-4">برگهٔ «مجموعه‌ها» خالی است و هر ردیفش یک مجموعهٔ تازه می‌شود. راهنما و فهرست کتاب‌ها و دسته‌بندی‌های سایت در برگه‌های بعدی هست تا نام‌ها را از آنجا کپی کنید.</p>
+    <a class="inline-block rounded-md border border-midnight px-4 py-2 text-sm font-medium" href="{{ url_for('admin_bp.collections_template_view') }}">دریافت تمپلیت خالی</a>
+</section>
+<section class="bg-white p-6 shadow sm:rounded-lg mb-6">
+    <h2 class="font-bold text-midnight mb-2">۲. فرستادن فایل پرشده</h2>
+    <ul class="list-disc pr-6 space-y-1 text-sm text-dark-grey mb-4">
+        <li>اول «بررسی» را بزنید. اگر حتی یک ردیف ایراد داشته باشد، چیزی ذخیره نمی‌شود.</li>
+        <li>با «ساختن»، مجموعه‌ها همان لحظه در سایت دیده می‌شوند. کاور را بعداً از صفحهٔ هر مجموعه بگذارید.</li>
+        <li>مجموعه‌ای که نامش از قبل در سایت باشد دوباره ساخته نمی‌شود.</li>
+    </ul>
+    <form method="post" enctype="multipart/form-data" class="space-y-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="file" name="file" accept=".xlsx" required aria-label="فایل اکسل مجموعه‌ها">
+        <div class="flex gap-3">
+            <button name="action" value="check" class="rounded-md border border-midnight px-4 py-2 text-sm font-medium">بررسی</button>
+            <button name="action" value="save" class="rounded-md bg-midnight px-4 py-2 text-sm font-medium text-white hover:text-white">ساختن</button>
+        </div>
+    </form>
+</section>
+{% if report %}
+<section class="bg-white p-6 shadow sm:rounded-lg" role="status">
+    {% if report.errors %}
+    <h2 class="font-bold text-red-800 mb-3">{{ report.errors|length|fa }} ایراد؛ چیزی ذخیره نشد</h2>
+    <ul class="list-disc pr-6 space-y-1 text-sm">{% for error in report.errors[:limit] %}<li>{{ error }}</li>{% endfor %}</ul>
+    {% if report.errors|length > limit %}<p class="text-sm mt-3">و {{ (report.errors|length - limit)|fa }} مورد دیگر.</p>{% endif %}
+    {% else %}
+    <h2 class="font-bold text-midnight mb-2">{{ report.collections|length|fa }} مجموعه {{ 'ساخته شد' if report.saved else 'آمادهٔ ساختن است' }}</h2>
+    {% if report.saved %}<p class="text-sm mb-3"><a class="text-blue" href="{{ url_for('admin_bp.collections_view') }}">دیدن مجموعه‌ها</a></p>
+    {% else %}<p class="text-sm mb-3">هنوز ذخیره نشده؛ همان فایل را دوباره انتخاب کنید و «ساختن» را بزنید.</p>{% endif %}
+    <ul class="list-disc pr-6 space-y-1 text-sm">{% for item in report.collections[:limit] %}<li><bdi class="font-medium">{{ item.name }}</bdi>: {{ item.books|fa }} کتاب{% if item.drafts %} ({{ item.drafts|fa }} کتاب پیش‌نویس است و تا انتشار دیده نمی‌شود){% endif %}</li>{% endfor %}</ul>
+    {% if report.collections|length > limit %}<p class="text-sm mt-3">و {{ (report.collections|length - limit)|fa }} مجموعهٔ دیگر.</p>{% endif %}
+    {% endif %}
+</section>
+{% endif %}
+{% endblock %}
