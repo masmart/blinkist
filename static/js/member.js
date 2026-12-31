@@ -155,7 +155,44 @@
         });
     }
 
+    // The top of a book's page takes a pale shade of its cover. Without it (an
+    // old browser, or a storage that lets no other site read) the colour stays.
+    function setTint(top) {
+        if (!top.dataset.tint) return;
+        const cover = new Image();
+        cover.crossOrigin = 'anonymous';
+        cover.addEventListener('load', () => {
+            const side = 32;
+            const canvas = document.createElement('canvas');
+            canvas.width = canvas.height = side;
+            const paper = canvas.getContext('2d', { willReadFrequently: true });
+            paper.drawImage(cover, 0, 0, side, side);
+            let dots;
+            try { dots = paper.getImageData(0, 0, side, side).data; } catch (error) { return; }
+            // Twelve groups of like colours; strong colours count for more.
+            const groups = Array.from({ length: 12 }, () => ({ weight: 0, x: 0, y: 0 }));
+            let all = 0;
+            for (let at = 0; at < dots.length; at += 4) {
+                if (dots[at + 3] < 200) continue;
+                const [red, green, blue] = [dots[at] / 255, dots[at + 1] / 255, dots[at + 2] / 255];
+                const strength = Math.max(red, green, blue) - Math.min(red, green, blue);
+                all += 1;
+                if (strength < 0.12) continue;
+                const angle = Math.atan2(Math.sqrt(3) * (green - blue), 2 * red - green - blue);
+                const group = groups[Math.floor((angle / Math.PI + 1) * 6) % 12];
+                group.weight += strength;
+                group.x += Math.cos(angle) * strength;
+                group.y += Math.sin(angle) * strength;
+            }
+            const best = groups.reduce((one, other) => (other.weight > one.weight ? other : one));
+            const hue = Math.round(Math.atan2(best.y, best.x) * 180 / Math.PI + 360) % 360;
+            top.style.setProperty('--tint', best.weight > all * 0.02 ? `hsl(${hue} 62% 85%)` : '#DDE7E4');
+        }, { once: true });
+        cover.src = top.dataset.tint;
+    }
+
     function open() {
+        document.querySelectorAll('[data-tint]').forEach(setTint);
         document.querySelectorAll('[data-hero]').forEach(setHero);
         document.querySelectorAll('[data-switches]').forEach(setSwitches);
         document.querySelectorAll('[data-check]').forEach(setCheck);

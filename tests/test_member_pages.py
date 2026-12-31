@@ -359,3 +359,20 @@ def test_a_book_keeps_its_language(app, admin, book):
     admin.post(f'/admin/books/edit?id={book}', data={'book-title': 'x', 'action': 'draft'})
     with app.app_context():
         assert db.session.get(Books, book).language == 'en'
+
+
+def test_the_page_of_a_book(app, member, book):
+    page = member.get('/book/atomic').text
+    assert 'class="book-top"' in page and 'data-tint=""' in page
+    assert re.search(r'href="/dashboard/explore" aria-current="page"', page)
+    assert 'id="rating"' not in page and 'خرید کتاب' not in page
+    with app.app_context():
+        item = db.session.get(Books, book)
+        item.cover_image, item.purchase_url = 'cover.png', 'https://shop.test/1'
+        db.session.commit()
+    member.get('/book/atomic/reader/0')
+    page = member.get('/book/atomic').text
+    assert 'data-tint="/upload/media/cover.png"' in page and 'https://shop.test/1' in page
+    assert page.index('دربارهٔ نویسنده') < page.index('id="rating"')
+    done = member.get('/book/atomic?finished=1').text
+    assert done.count('id="rating"') == 1 and done.index('id="rating"') < done.index('این کتاب دربارهٔ چیست؟')
