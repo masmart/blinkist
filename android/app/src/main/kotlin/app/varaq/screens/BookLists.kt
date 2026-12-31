@@ -40,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -88,13 +89,7 @@ fun BookCard(book: Book, modifier: Modifier = Modifier) {
     Box(modifier.clip(RoundedCornerShape(8.dp)).clickable { app.router.open(Route.OfBook(book)) }.testTag("book")) {
         Column(Modifier.padding(bottom = 6.dp), Arrangement.spacedBy(3.dp)) {
             ArchedCover(book)
-            Text(
-                // Room for the bookmark beside it.
-                book.title, Modifier.padding(top = 6.dp, end = 36.dp), style = Type.small.bold, color = colors.ink, maxLines = 2, overflow = TextOverflow.Ellipsis,
-            )
-            Text(book.author, style = Type.tiny, color = colors.quiet, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (book.tagline.isNotEmpty()) Text(book.tagline, style = Type.tiny, color = colors.ink, maxLines = 3, overflow = TextOverflow.Ellipsis)
-            BookFacts(book)
+            BookWords(book)
         }
         // As high as the cover, so the mark lands on the title's line.
         Box(Modifier.fillMaxWidth().aspectRatio(1f), Alignment.BottomEnd) {
@@ -107,6 +102,31 @@ fun BookCard(book: Book, modifier: Modifier = Modifier) {
             }
         }
     }
+}
+
+/** What a card says under its cover. */
+@Composable
+private fun BookWords(book: Book) = Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+    Text(
+        // Room for the bookmark beside it.
+        book.title, Modifier.padding(top = 6.dp, end = 36.dp), style = Type.small.bold, color = colors.ink, maxLines = 2, overflow = TextOverflow.Ellipsis,
+    )
+    Text(book.author, style = Type.tiny, color = colors.quiet, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    if (book.tagline.isNotEmpty()) Text(book.tagline, style = Type.tiny, color = colors.ink, maxLines = 3, overflow = TextOverflow.Ellipsis)
+    BookFacts(book)
+}
+
+/**
+ * Cards side by side, a square picture with words below it. A lazy row is only as high as the
+ * cards on screen, so the words of all of them, unseen, hold it open for the longest.
+ */
+@Composable
+private fun <T> CardRow(
+    items: List<T>, key: (T) -> Any, width: Dp, padding: PaddingValues = PaddingValues(horizontal = 16.dp),
+    words: @Composable (T) -> Unit, card: @Composable (T) -> Unit,
+) = Box {
+    Box(Modifier.width(width).padding(top = width, bottom = 10.dp).drawWithContent { }.clearAndSetSemantics { }) { for (item in items) words(item) }
+    LazyRow(contentPadding = padding, horizontalArrangement = Arrangement.spacedBy(18.dp)) { items(items, key) { card(it) } }
 }
 
 /** Keeps a book in the library, or asks a guest to make an account first. */
@@ -155,9 +175,7 @@ fun BookRow(title: String, books: List<Book>, hint: String? = null, more: BookLi
     val width = if (LocalWide.current) 190.dp else 166.dp
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionTitle(title, hint, more = more?.let { { TextButton({ router.open(Route.Books(it)) }) { Text("بیشتر") } } })
-        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-            items(books, { it.slug }) { BookCard(it, Modifier.width(width)) }
-        }
+        CardRow(books, { it.slug }, width, words = { BookWords(it) }) { BookCard(it, Modifier.width(width)) }
     }
 }
 
@@ -167,6 +185,13 @@ fun CollectionCard(item: BookSet, modifier: Modifier = Modifier) {
     val router = LocalApp.current.router
     Column(modifier.clip(RoundedCornerShape(8.dp)).clickable { router.open(Route.Collection(item)) }.padding(bottom = 6.dp), Arrangement.spacedBy(4.dp)) {
         Cover(item.cover, item.name, Modifier.fillMaxWidth())
+        CollectionWords(item)
+    }
+}
+
+@Composable
+private fun CollectionWords(item: BookSet) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(item.name, style = Type.small.bold, color = colors.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text(item.tagline, style = Type.tiny, color = colors.quiet, maxLines = 3, overflow = TextOverflow.Ellipsis)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -182,9 +207,7 @@ fun CollectionRow(items: List<BookSet>, hint: String? = null) {
     val width = if (LocalWide.current) 200.dp else 176.dp
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionTitle("مجموعه‌ها", hint)
-        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-            items(items, { it.slug }) { CollectionCard(it, Modifier.width(width)) }
-        }
+        CardRow(items, { it.slug }, width, words = { CollectionWords(it) }) { CollectionCard(it, Modifier.width(width)) }
     }
 }
 
@@ -290,8 +313,8 @@ private fun Books(filter: Map<String, String>, found: Found, isTyped: Boolean = 
                     wide {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             SectionTitle("مجموعه‌ها", modifier = Modifier)
-                            LazyRow(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                                items(found.collections, { it.slug }) { CollectionCard(it, Modifier.width(160.dp)) }
+                            CardRow(found.collections, { it.slug }, 160.dp, PaddingValues(0.dp), { CollectionWords(it) }) {
+                                CollectionCard(it, Modifier.width(160.dp))
                             }
                             if (found.books.isNotEmpty()) SectionTitle("کتاب‌ها", modifier = Modifier.padding(top = 12.dp))
                         }

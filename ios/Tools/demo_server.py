@@ -85,7 +85,8 @@ BOOKS = (
     ('ذهن آرام', 'A Calm Mind', 'راه‌هایی ساده برای روزهای شلوغ', 'Mindfulness', 9, 4.2),
     ('جلسه‌های کوتاه', 'Short Meetings', 'کار گروهی بدون هدر دادن وقت', 'Productivity', 14, 3.9),
     ('پول خرد', 'Loose Change', 'مدیریت خرج‌های روزمره', 'Money', 11, 4.4),
-    ('گفت‌وگوی سخت', 'The Hard Talk', 'چطور از مسئله‌ها حرف بزنیم', 'Communication', 16, 4.1),
+    # Longer than the others, to show that a row keeps its shape.
+    ('Difficult Conversations That Change Everything', 'The Hard Talk', 'How to talk about the things that matter most, even when nobody at the table wants to begin', 'Communication', 16, 4.1),
     ('شهر و درخت', 'City and Tree', 'طبیعت نزدیک‌تر از آن است که فکر می‌کنیم', 'Nature', 10, 4.8),
     ('خواب خوب', 'Good Sleep', 'شب‌های بهتر برای روزهای بهتر', 'Health', 13, 4.5),
     ('تیم تازه', 'The New Team', 'صد روز اول یک مدیر', 'Management', 18, 4.0),

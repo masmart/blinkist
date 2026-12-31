@@ -97,16 +97,7 @@ struct HomeView: View {
     private func collections(_ items: [BookSet]) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             SectionTitle(title: "مجموعه‌ها", hint: "کتاب‌هایی که کنار هم معنا پیدا می‌کنند")
-            ScrollView(.horizontal) {
-                LazyHStack(alignment: .top, spacing: 18) {
-                    ForEach(items) { item in
-                        NavigationLink(value: Route.collection(item)) { CollectionCard(item: item).frame(width: width == .regular ? 200 : 176) }
-                            .buttonStyle(.plain)
-                    }
-                }
-                .padding(.horizontal)
-            }
-            .scrollIndicators(.hidden)
+            CollectionRow(items: items, width: width == .regular ? 200 : 176)
         }
     }
 
@@ -237,7 +228,32 @@ struct CollectionCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Cover(address: item.cover, title: item.name)
+            // Always a whole square, however long the words are.
+            Cover(address: item.cover, title: item.name).fixedSize(horizontal: false, vertical: true)
+            CollectionWords(item: item)
+        }
+        .frame(maxHeight: .infinity, alignment: .top)
+        .contentShape(.rect)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+struct CollectionRow: View {
+    let items: [BookSet]
+    let width: CGFloat
+
+    var body: some View {
+        CardRow(items: items, width: width) { item in
+            NavigationLink(value: Route.collection(item)) { CollectionCard(item: item) }.buttonStyle(.plain)
+        } words: { CollectionWords(item: $0) }
+    }
+}
+
+private struct CollectionWords: View {
+    let item: BookSet
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
             Text(item.name).font(.subheadline.bold()).foregroundStyle(Color.ink).lineLimit(2).padding(.top, 4)
             Text(item.tagline).font(.caption).foregroundStyle(.secondary).lineLimit(3)
             HStack {
@@ -246,7 +262,7 @@ struct CollectionCard: View {
             }
         }
         .multilineTextAlignment(.leading)
-        .contentShape(.rect)
-        .accessibilityElement(children: .combine)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

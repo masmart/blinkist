@@ -83,15 +83,7 @@ struct FoundCollections: View {
         if !items.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
                 SectionTitle(title: "مجموعه‌ها")
-                ScrollView(.horizontal) {
-                    LazyHStack(alignment: .top, spacing: 18) {
-                        ForEach(items) { item in
-                            NavigationLink(value: Route.collection(item)) { CollectionCard(item: item).frame(width: 160) }.buttonStyle(.plain)
-                        }
-                    }
-                    .padding(.horizontal)
-                }
-                .scrollIndicators(.hidden)
+                CollectionRow(items: items, width: 160)
             }
         }
     }

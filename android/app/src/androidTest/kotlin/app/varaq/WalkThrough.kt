@@ -284,6 +284,14 @@ class WalkThrough {
             launch()
             find(tag("daily"))
             shot("20-dark-home")
+            // The end of a row, where a book with a long title is; its cover is as large as the others.
+            swipeUp()
+            val row = find(By.text("پرطرفدارها")).visibleBounds.bottom + phone.displayWidth / 5
+            repeat(3) {
+                phone.swipe(phone.displayWidth / 5, row, phone.displayWidth * 4 / 5, row, 20)
+                shot("20-dark-row-$it")
+            }
+            phone.swipe(phone.displayWidth / 2, phone.displayHeight * 3 / 10, phone.displayWidth / 2, phone.displayHeight * 8 / 10, 20)
             tap("daily")
             find(tag("read"))
             shot("20-dark-book")

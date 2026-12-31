@@ -294,11 +294,50 @@ final class WalkThrough: XCTestCase {
         find(app.staticTexts["ادامهٔ مطالعه"])
     }
 
+    /// A long title far down a row must not squeeze its cover or move it from the line of the others.
+    private func rowKeepsItsShape() {
+        let title = app.staticTexts["پرطرفدارها"].firstMatch
+        for _ in 1...6 where !title.exists || title.frame.minY > app.frame.height * 0.4 { drag(from: 0.7, to: 0.5) }
+        func card(_ name: String) -> XCUIElement? {
+            let cards = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).allElementsBoundByIndex
+            return cards.first { card in
+                let space = card.frame.minY - title.frame.maxY
+                return space > 0 && space < 120 && card.frame.midX > 0 && card.frame.midX < app.frame.width
+            }
+        }
+        // The book with the most ratings opens the row.
+        guard let first = card("ریاضی در آشپزخانه") else { return XCTFail("The row is missing") }
+        let top = first.frame.minY
+        let middle = (top + 60) / app.frame.height
+        var long = card("Difficult Conversations")
+        for _ in 1...8 where long == nil {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: middle))
+            start.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: middle)))
+            Thread.sleep(forTimeInterval: 1)
+            long = card("Difficult Conversations")
+        }
+        shot("20-dark-row")
+        guard let long else { return XCTFail("The long title is missing") }
+        XCTAssertEqual(long.frame.minY, top, accuracy: 1)
+        // A square cover and at least three lines under it.
+        XCTAssertGreaterThan(long.frame.height, long.frame.width + 60)
+    }
+
+    private func drag(from start: CGFloat, to end: CGFloat) {
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: start))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: end)))
+        Thread.sleep(forTimeInterval: 1)
+    }
+
     func testDarkMode() {
         app.launchArguments = ["-reset", "-dark", "-still", "-welcomed", "YES", "-shorts-guide", "YES"]
         app.launch()
         find(app.buttons["daily"])
         shot("20-dark-home")
+        rowKeepsItsShape()
+        app.terminate()
+        app.launch()
+        find(app.buttons["daily"])
         app.buttons["daily"].tap()
         find(app.buttons["read"])
         shot("20-dark-book")

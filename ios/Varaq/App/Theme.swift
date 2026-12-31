@@ -127,6 +127,8 @@ struct ArchedCover: View {
                     .frame(width: side, height: side, alignment: .bottom)
                 }
             }
+            // Always a whole square, however long the words below it are.
+            .fixedSize(horizontal: false, vertical: true)
             .task(id: book.cover) { tint = await Tint.of(book) }
     }
 }

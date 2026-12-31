@@ -16,6 +16,20 @@ struct BookCard: View {
                             .padding(.bottom, 18)
                     }
                 }
+            BookWords(book: book)
+        }
+        .frame(maxHeight: .infinity, alignment: .top)
+        .contentShape(.rect)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// What a card says under its cover.
+struct BookWords: View {
+    let book: Book
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
             Text(book.title).font(.subheadline.weight(.bold)).foregroundStyle(Color.ink).lineLimit(2).multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 // Room for the bookmark, which BookLink puts here.
@@ -27,9 +41,36 @@ struct BookCard: View {
             }
             BookFacts(book: book)
         }
-        .frame(maxHeight: .infinity, alignment: .top)
-        .contentShape(.rect)
-        .accessibilityElement(children: .combine)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// Cards side by side, a square picture with words below it. A lazy row is only
+/// as high as its first cards, so the words of all of them, unseen, hold it open
+/// for the longest. The pictures still load only when they come into view.
+struct CardRow<Item: Identifiable, Card: View, Words: View>: View {
+    let items: [Item]
+    let width: CGFloat
+    @ViewBuilder let card: (Item) -> Card
+    @ViewBuilder let words: (Item) -> Words
+
+    var body: some View {
+        ScrollView(.horizontal) {
+            ZStack(alignment: .topLeading) {
+                VStack(spacing: 6) {
+                    Color.clear.frame(width: width, height: width)
+                    ZStack(alignment: .top) {
+                        ForEach(items) { words($0).frame(width: width) }
+                    }
+                }
+                .hidden()
+                LazyHStack(alignment: .top, spacing: 18) {
+                    ForEach(items) { card($0).frame(width: width) }
+                }
+            }
+            .padding(.horizontal)
+        }
+        .scrollIndicators(.hidden)
     }
 }
 
@@ -177,15 +218,7 @@ struct BookRow: View {
         if !books.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
                 SectionTitle(title: title, hint: hint, more: more.map(Route.books))
-                ScrollView(.horizontal) {
-                    LazyHStack(alignment: .top, spacing: 18) {
-                        ForEach(books) { book in
-                            BookLink(book: book).frame(width: width == .regular ? 190 : 168)
-                        }
-                    }
-                    .padding(.horizontal)
-                }
-                .scrollIndicators(.hidden)
+                CardRow(items: books, width: width == .regular ? 190 : 168) { BookLink(book: $0) } words: { BookWords(book: $0) }
             }
         }
     }
