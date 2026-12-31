@@ -113,6 +113,7 @@
     </section>
     {% endif %}
 
+    {% if classics %}
     <section apply-mobile-padding="true" class="flex flex-col mb-12 m:mb-16  flex w-full max-w-[80rem] mx-auto m:px-12  ">
         <h2 class="mb-2 text-midnight px-4 m:px-0 font-bold text-h35">
             <span>عناوین پایه در {{ category.name }}</span>
@@ -128,5 +129,6 @@
             </div>
         </div>
     </section>
+    {% endif %}
 </div>
 {% endblock %}

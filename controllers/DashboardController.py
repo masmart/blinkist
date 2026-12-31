@@ -35,7 +35,7 @@ def free_view():
     return render_template(
         'views/dashboard/free.html', book=book, category=category, left=book_service.seconds_left(),
         locks=not subscription_service.is_subscriber(current_user.id) and subscription_service.required(),
-        popular=book_service.trending(category.id, 8, exclude_id=book.id) if category else [],
+        popular=book_service.trending(category.id, 8, exclude=[book.id]) if category else [],
     )
 
 

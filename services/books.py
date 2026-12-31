@@ -1,14 +1,16 @@
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import func, or_
+from sqlalchemy import func, literal, or_, select, union_all
 from sqlalchemy.exc import IntegrityError
 
 from config import db
+from models.Activity import ReadingProgress
 from models.Author import Authors
-from models.Book import Audios, Books, Ideas
+from models.Book import Audios, Books, Ideas, book_authors, book_categories, book_topics
 from models.Category import Categories
 from models.Collection import Collections
 from models.Site import DailyPicks
+from models.User import Bookmarks
 from services.text import like_pattern
 from services.unit_of_work import transaction
 
@@ -115,17 +117,43 @@ class BookService:
     def in_category(self, category_id):
         return Books.active().filter(Books.categories.any(Categories.id == category_id))
 
-    def similar(self, category_id, limit=10, exclude_id=None):
-        if category_id is None:
-            return []
-        query = self.in_category(category_id).filter(Books.id != (exclude_id or 0))
-        return query.order_by(Books.rating.desc().nullslast(), Books.id.desc()).limit(limit).all()
+    def similar(self, book, limit=10):
+        """Books that share the most authors, topics and categories with this one."""
+        shared = union_all(*(
+            select(table.c.book_id, literal(weight).label('weight')).where(column.in_([item.id for item in items]))
+            for table, column, items, weight in (
+                (book_authors, book_authors.c.author_id, book.authors, 3),
+                (book_topics, book_topics.c.topic_id, book.topics, 2),
+                (book_categories, book_categories.c.category_id, book.categories, 2),
+            )
+        )).subquery()
+        score = func.sum(shared.c.weight)
+        found = select(shared.c.book_id, score.label('score')).group_by(shared.c.book_id).subquery()
+        return Books.active().join(found, found.c.book_id == Books.id).filter(Books.id != book.id).order_by(
+            # Among equals, the nearest ones: otherwise a whole category would share one list.
+            found.c.score.desc(), Books.rating.desc().nullslast(), func.abs(Books.id - book.id), Books.id,
+        ).limit(limit).all()
 
-    def trending(self, category_id, limit=10, exclude_id=None):
+    def in_demand(self, limit=10, category_id=None, exclude=()):
+        """Books read or saved by the most members in the last 30 days, then the most rated ones."""
+        since = datetime.utcnow() - timedelta(days=30)
+        uses = union_all(
+            select(ReadingProgress.book_id, ReadingProgress.user_id).where(ReadingProgress.updated_at >= since),
+            select(Bookmarks.book_id, Bookmarks.user_id).where(Bookmarks.created_at >= since, Bookmarks.deleted_at.is_(None)),
+        ).subquery()
+        members = select(
+            uses.c.book_id, func.count(uses.c.user_id.distinct()).label('count')
+        ).group_by(uses.c.book_id).subquery()
+        query = self.in_category(category_id) if category_id else Books.active()
+        return query.outerjoin(members, members.c.book_id == Books.id).filter(Books.id.notin_(exclude)).order_by(
+            # Oldest first among equals, so that this is not one more list of the newest.
+            func.coalesce(members.c.count, 0).desc(), Books.total_rating.desc().nullslast(), Books.id,
+        ).limit(limit).all()
+
+    def trending(self, category_id, limit=10, exclude=()):
         if category_id is None:
             return []
-        query = self.in_category(category_id).filter(Books.id != (exclude_id or 0))
-        return query.order_by(*SORTS['relevant']).limit(limit).all()
+        return self.in_category(category_id).filter(Books.id.notin_(exclude)).order_by(*SORTS['relevant']).limit(limit).all()
 
     # The free title of the day --------------------------------------------
     @staticmethod

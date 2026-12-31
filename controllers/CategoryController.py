@@ -16,13 +16,14 @@ def category_list_view():
 def category_view(category_slug):
     category = Categories.active().filter_by(slug=category_slug).first_or_404()
     books = book_service.in_category(category.id)
+    popular = book_service.in_demand(8, category.id)
     template = 'views/category/category.html' if current_user.is_authenticated else 'views/main/category.html'
     return render_template(
         template,
         category=category,
         root_dir=url_for('category_bp.category_list_view'),
-        popular=book_service.similar(category.id, 8),
-        classics=book_service.trending(category.id, 20),
+        popular=popular,
+        classics=book_service.trending(category.id, 20, exclude=[book.id for book in popular]),
         newest=books.order_by(Books.id.desc()).limit(8).all(),
         topics=Topics.active().filter_by(category_id=category.id).order_by(Topics.name).all(),
         collections=Collections.active().filter(

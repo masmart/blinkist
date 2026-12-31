@@ -27,16 +27,16 @@ def _percent(position, ideas):
 
 def book_view(book_slug):
     book = _book_or_404(book_slug)
-    category_id = book.primary_category.id if book.primary_category else None
     ideas = book_service.ideas(book.id)
     daily = book_service.daily()
+    similar = book_service.similar(book)
     context = {
         'book': book,
         'ideas': ideas,
         'is_daily': daily is not None and daily.id == book.id,
         'sample': book_service.sample_audio(book.id),
-        'similar_books': book_service.similar(category_id, 10, exclude_id=book.id),
-        'trending_books': book_service.trending(category_id, 10, exclude_id=book.id),
+        'similar_books': similar,
+        'trending_books': book_service.in_demand(exclude=[book.id, *(item.id for item in similar)]),
     }
     if not current_user.is_authenticated:
         return render_template('views/main/book.html', **context)

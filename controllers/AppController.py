@@ -412,7 +412,6 @@ def book(slug):
     signed_in = current_user.is_authenticated
     ideas = book_service.ideas(found.id)
     sample = book_service.sample_audio(found.id)
-    category_id = found.primary_category.id if found.primary_category else None
     rating = library_service.rating(current_user.id, found.id) if signed_in else None
     author = found.primary_author
     return jsonify({
@@ -432,7 +431,7 @@ def book(slug):
         'saved': signed_in and bookmark_service.is_bookmarked(current_user.id, found.id),
         'my_rating': rating.score if rating else None,
         'progress': _progress(library_service.progress(current_user.id, found.id)) if signed_in else None,
-        'similar': [_book(item) for item in book_service.similar(category_id, 10, exclude_id=found.id)],
+        'similar': [_book(item) for item in book_service.similar(found)],
     })
 
 
