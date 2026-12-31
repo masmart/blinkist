@@ -49,7 +49,7 @@ GUIDE = (
     'اگر چند کتاب یک عنوان دارند، نشانی کتاب را بنویسید.',
     'بین دسته‌بندی‌ها ؛ یا ، بگذارید. نام‌ها در برگهٔ «فهرست دسته‌بندی‌ها» هست.',
     'اگر گردآورنده خالی بماند، «ورق» نوشته می‌شود.',
-    'عکس‌ها را در یک فایل zip کنار همین فایل بفرستید. اسم هر عکس نام یا نام انگلیسی مجموعه‌اش باشد، مثل Focus.jpg.',
+    'عکس‌ها را در یک فایل zip کنار همین فایل بفرستید. اسم هر عکس نام یا نام انگلیسی مجموعه‌اش باشد، مثل Focus.jpg یا 001-focus.jpg.',
     'اگر اسم عکس‌ها چیز دیگری است، مثلاً 1.jpg، آن را در ستون «نام عکس» بنویسید.',
 )
 
@@ -188,9 +188,19 @@ def _store(session, plans):
         save_links(collection_books, collection, 'collection_id', plan['books'])
 
 
+def _isolate(name):
+    """Keep a file name in its own direction inside a Persian line."""
+    return f'\u2068{name}\u2069'
+
+
 def _picture_key(name):
     """Compare a file name with a collection's name, whatever its ending."""
-    return loose_key(re.sub(r'\.(jpe?g|png|webp)$', '', str(name or ''), flags=re.IGNORECASE))
+    return loose_key(re.sub(r'\.(jpe?g|png|webp)$', '', str(name or ''), flags=re.IGNORECASE).replace('&', ' and '))
+
+
+def _picture_keys(name):
+    """What a file may be named after: all of its name, or the part after a number such as ``001-``."""
+    return [key for key in dict.fromkeys((_picture_key(name), _picture_key(re.sub(r'^\s*\d+[\s._-]+', '', name)))) if key]
 
 
 @contextmanager
@@ -221,14 +231,13 @@ def _match(files, targets, notes):
             places.setdefault(_picture_key(names[level]), []).append(place)
         levels.append(places)
     for entry, path in zip_entries(files):
-        key = _picture_key(path.name)
-        found = next((places[key] for places in levels if key and key in places), [])
+        found = next((places[key] for key in _picture_keys(path.name) for places in levels if key in places), [])
         if not found:
-            notes.append(f'عکس «{path.name}» با نام هیچ مجموعه‌ای یکی نیست.')
+            notes.append(f'عکس «{_isolate(path.name)}» با نام هیچ مجموعه‌ای یکی نیست.')
         elif len(found) > 1:
-            notes.append(f'عکس «{path.name}» به بیش از یک مجموعه می‌خورد. نام فارسی مجموعه را روی آن بگذارید.')
+            notes.append(f'عکس «{_isolate(path.name)}» به بیش از یک مجموعه می‌خورد. نام فارسی مجموعه را روی آن بگذارید.')
         elif found[0] in matched:
-            notes.append(f'عکس «{path.name}» کنار گذاشته شد، چون «{matched[found[0]][1]}» هم برای همان مجموعه است.')
+            notes.append(f'عکس «{_isolate(path.name)}» کنار گذاشته شد، چون «{_isolate(matched[found[0]][1])}» هم برای همان مجموعه است.')
         else:
             matched[found[0]] = entry, path.name
     for place, (entry, name) in list(matched.items()):
@@ -237,7 +246,7 @@ def _match(files, targets, notes):
         except (BadZipFile, zlib.error, RuntimeError, NotImplementedError, OSError):  # broken or locked with a password
             usable = None
         if not usable:
-            notes.append(f'«{name}» عکس JPG، PNG یا WebP با حجم حداکثر ۱۵ مگابایت نیست.')
+            notes.append(f'«{_isolate(name)}» عکس JPG، PNG یا WebP با حجم حداکثر ۱۵ مگابایت نیست.')
             del matched[place]
     return matched
 
@@ -252,7 +261,7 @@ def _attach(files, pictures, notes):
             notes.append(f'فضای ذخیره‌سازی جواب نداد و {fa_digits(len(pictures) - place)} عکس ذخیره نشد. همین zip را در بخش ۳ دوباره بفرستید.')
             break
         except (BadZipFile, zlib.error, RuntimeError, NotImplementedError, OSError):
-            notes.append(f'عکس «{name}» خراب است و خوانده نشد.')
+            notes.append(f'عکس «{_isolate(name)}» خراب است و خوانده نشد.')
             continue
         with transaction():
             # Only if nobody chose another cover in the meantime.
@@ -290,7 +299,7 @@ def run(stream, save, archive=None):
 def attach(archive, save, replace=False):
     """Give collections of the site the pictures named after them."""
     errors, notes = [], []
-    report = {'errors': errors, 'notes': notes, 'saved': False, 'names': [], 'had': 0, 'pictures': 0}
+    report = {'errors': errors, 'notes': notes, 'saved': False, 'names': [], 'without': [], 'had': 0, 'pictures': 0}
     with _open_zip(archive, errors) as files:
         if files is None:
             return report
@@ -298,6 +307,9 @@ def attach(archive, save, replace=False):
             Collections.id, Collections.name, Collections.original_name, Collections.slug, Collections.cover_image,
         ).order_by(Collections.id).all()
         matched = _match(files, [(row.name, row.original_name, row.slug) for row in rows], notes)
+        report['without'] = [
+            (row.name, row.original_name) for place, row in enumerate(rows) if not row.cover_image and place not in matched
+        ]
         pictures = []
         for place, (entry, name) in sorted(matched.items()):
             row = rows[place]

@@ -19,7 +19,7 @@
     <ul class="list-disc pr-6 space-y-1 text-sm text-dark-grey mb-4">
         <li>اول «بررسی» را بزنید. اگر حتی یک ردیف ایراد داشته باشد، چیزی ذخیره نمی‌شود.</li>
         <li>با «ساختن»، مجموعه‌ها همان لحظه در سایت دیده می‌شوند.</li>
-        <li>عکس‌ها را در یک فایل zip بدهید. اسم هر عکس نام یا نام انگلیسی مجموعه‌اش باشد، مثل <bdi>Focus.jpg</bdi>. اگر اسمش چیز دیگری است، آن را در ستون «نام عکس» بنویسید.</li>
+        <li>عکس‌ها را در یک فایل zip بدهید. اسم هر عکس نام یا نام انگلیسی مجموعه‌اش باشد، مثل <bdi>Focus.jpg</bdi>. شمارهٔ اول اسم، مثل <bdi>001-focus.jpg</bdi>، نادیده گرفته می‌شود. اگر اسمش چیز دیگری است، آن را در ستون «نام عکس» بنویسید.</li>
         <li>حجم اکسل و zip با هم تا {{ (config.MAX_CONTENT_LENGTH // 1048576)|fa }} مگابایت باشد. اگر بیشتر شد، بقیهٔ عکس‌ها را در بخش ۳ بفرستید.</li>
         <li>مجموعه‌ای که نامش از قبل در سایت باشد دوباره ساخته نمی‌شود.</li>
     </ul>
@@ -68,6 +68,7 @@
         {% if covers.had %}<p class="text-sm mb-3">{{ covers.had|fa }} مجموعه از قبل عکس داشت و دست نخورد.</p>{% endif %}
         {% if not covers.saved and covers.pictures %}<p class="text-sm mb-3">هنوز ذخیره نشده؛ همان فایل را دوباره انتخاب کنید و «وصل کردن عکس‌ها» را بزنید.</p>{% endif %}
         <p class="text-sm">{{ covers.names[:limit]|join('، ') }}{% if covers.names|length > limit %} و {{ (covers.names|length - limit)|fa }} مجموعهٔ دیگر{% endif %}</p>
+        {% if covers.without %}<details class="mt-4 text-sm"><summary class="cursor-pointer">{{ covers.without|length|fa }} مجموعهٔ سایت هنوز بدون عکس است و در این zip عکسی ندارد</summary><ul class="list-disc pr-6 mt-3 space-y-1">{% for name, original in covers.without %}<li><bdi>{{ name }}</bdi>: <bdi>{{ original }}</bdi></li>{% endfor %}</ul></details>{% endif %}
         {% if covers.notes %}<div class="mt-6">{{ problems(covers.notes, 'عکس‌هایی که وصل نمی‌شوند') }}</div>{% endif %}
         {% endif %}
     </div>

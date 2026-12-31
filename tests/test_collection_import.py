@@ -148,3 +148,16 @@ def test_a_broken_zip_or_storage(app, admin, storage, books, monkeypatch):
     monkeypatch.setattr(storage, 'put_object', refuse)
     page = send(admin, GOOD, pictures=pack(**{'focus.jpg': JPG})).text
     assert '۱ مجموعه ساخته شد' in page and 'بخش ۳ دوباره بفرستید' in page
+
+
+def test_numbered_pictures(app, admin, storage, books):
+    names = ('Building Habits That Stick', 'Notes & the Second Brain', '7 Habits', 'Habits', 'Lonely')
+    send(admin, *([f'م{place}', name, *GOOD[2:]] for place, name in enumerate(names)))
+    pictures = pack(**{
+        '001-building-habits-that-stick.png': PNG, '011-notes-and-the-second-brain.png': PNG, '7-habits.jpg': JPG, '012 habits.png': PNG,
+    })
+    page = admin.post(f'{URL}/pictures', data={'pictures': pictures, 'action': 'save'}).text
+    assert '۴ عکس وصل شد' in page and '۱ مجموعهٔ سایت هنوز بدون عکس' in page and 'Lonely' in page
+    with app.app_context():
+        covers = {item.original_name: item.cover_image for item in Collections.query}
+    assert covers['7 Habits'].endswith('.jpg') and covers['Habits'].endswith('.png') and covers['Lonely'] == ''
