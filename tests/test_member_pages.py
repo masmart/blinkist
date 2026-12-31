@@ -60,7 +60,7 @@ def test_suggestions_take_turns_and_open_books_continue(app, member, reader):
 def class_form(**values):
     day = (datetime.now(TEHRAN) + timedelta(days=3)).date().isoformat()
     return {'title': 'تمرکز', 'subtitle': 'در کار', 'speaker': 'مدرس', 'description': 'شرح', 'day': day, 'clock': '18:30',
-            'minutes': 60, 'color': 'mint', 'join-url': 'https://meet.test/room', 'recording-url': '', 'published': 'on', **values}
+            'minutes': 60, 'color': 'mint', 'language': 'fa', 'join-url': 'https://meet.test/room', 'recording-url': '', 'published': 'on', **values}
 
 
 def test_an_admin_plans_a_class_and_a_member_takes_a_seat(app, admin, member, reader):
@@ -405,3 +405,42 @@ def test_a_book_opened_from_outside_is_under_explore(member, book):
     for source in ('https://other.test/dashboard/library', 'http://localhost/nothing/here', 'http://localhost/dashboard'):
         page = member.get('/book/atomic', headers={'Referer': source})
         assert page.status_code == 200 and lit(page) == ['/dashboard/explore']
+
+
+def test_the_page_of_a_class_has_its_books_and_host(app, admin, member, book):
+    with app.app_context():
+        second = make_book('second', title='کتاب دوم').id
+        draft = make_book('hidden', title='کتاب پنهان', is_draft=True).id
+    host = {'speaker-bio': 'مربی گفت‌وگو', 'speaker-url': 'https://www.linkedin.com/in/x'}
+    form = class_form(language='en', before=[second, book, draft], after=[book], **host)
+    assert admin.post('/admin/masterclasses/add', data=form).status_code == 302
+    page = member.get('/dashboard/masterclasses/1').text
+    assert page.index('/book/second') < page.index('/book/atomic') and 'کتاب پنهان' not in page
+    assert 'انگلیسی' in page and 'مربی گفت‌وگو' in page and 'دنبال کردن در لینکدین' in page
+    assert page.count('role="tab"') == 2 and 'مرور کنید' in page
+    # The form keeps them, also after a mistake.
+    assert admin.get('/admin/masterclasses/edit?id=1').text.count('data-note') == 4
+    assert admin.post('/admin/masterclasses/edit?id=1', data={**form, 'title': ''}).text.count('data-note') == 4
+    assert admin.post('/admin/masterclasses/edit?id=1', data={**form, 'speaker-url': 'javascript:1'}).status_code == 400
+    admin.post('/admin/masterclasses/edit?id=1', data=class_form(before=[book]))
+    page = member.get('/dashboard/masterclasses/1').text
+    assert page.count('role="tab"') == 1 and '/book/second' not in page and 'با مدرس آشنا شوید' not in page
+
+
+def test_a_class_on_more_days(app, admin, member):
+    admin.post('/admin/masterclasses/add', data={**class_form(), 'speaker-image': (BytesIO(PICTURE), 'a.png')})
+    copy = admin.get('/admin/masterclasses/add?copy=1').text
+    assert 'value="تمرکز"' in copy
+    day = (datetime.now(TEHRAN) + timedelta(days=9)).date().isoformat()
+    admin.post('/admin/masterclasses/add?copy=1', data=class_form(day=day))
+    admin.post('/admin/masterclasses/add', data=class_form(title='دیگر'))
+    with app.app_context():
+        first, again = Masterclasses.query.filter_by(title='تمرکز').order_by(Masterclasses.id)
+        assert again.speaker_image == first.speaker_image and again.id != first.id
+        number = again.id
+    page = member.get('/dashboard/masterclasses/1').text
+    assert page.count('value="join"') == 2
+    member.post(f'/dashboard/masterclasses/{number}', data={'action': 'join'})
+    page = member.get('/dashboard/masterclasses/1').text
+    assert page.count('value="join"') == 1 and page.count('value="leave"') == 1
+    assert admin.get('/admin/masterclasses/add?copy=99').status_code == 404

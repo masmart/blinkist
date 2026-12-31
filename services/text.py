@@ -67,10 +67,17 @@ def day_name(day):
     return f'{WEEKDAYS[day.weekday()]} {jalali_date(datetime(day.year, day.month, day.day, 12))}'
 
 
+def tehran_day(value):
+    return day_name(value + timedelta(hours=3, minutes=30))
+
+
+def tehran_clock(value):
+    return fa_digits((value + timedelta(hours=3, minutes=30)).strftime('%H:%M'))
+
+
 def day_and_hour(value):
     """Write a UTC moment as a day and hour in Tehran."""
-    local = value + timedelta(hours=3, minutes=30)
-    return f'{day_name(local)}، ساعت {fa_digits(local.strftime("%H:%M"))}'
+    return f'{tehran_day(value)}، ساعت {tehran_clock(value)}'
 
 
 def normalize_query(value):

@@ -7,14 +7,15 @@ from flask import abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user
 from sqlalchemy import func, or_
 
-from controllers.AdminController import MAX_DAYS, _apply, _chosen, _file_errors, _invalid, _missing, _optional, _page, _text, _upload
+from controllers.AdminController import MAX_DAYS, _apply, _chosen, _file_errors, _find, _invalid, _missing, _optional, _page, _text, _upload
 from models.Book import Books
-from models.Extras import Infographics, Masterclasses, MasterclassSeats
+from models.Extras import Infographics, Masterclasses, MasterclassSeats, masterclass_after, masterclass_before
 from models.Mailing import ConnectionChecks, MailDeliveries, Mailings
 from models.Subscription import Gifts
 from models.User import Users
 from services import mailings
-from services.books import TEHRAN, book_service
+from services.books import LANGUAGES, TEHRAN, book_service
+from services.links import save_links
 from services.mail import mail_enabled
 from services.storage import IMAGE_EXTENSIONS
 from services.subscriptions import subscription_service
@@ -47,25 +48,34 @@ def _https(value):
 
 def masterclass_edit_view():
     item = _optional(Masterclasses)
+    # The same class on another day starts as a copy of this one.
+    source = item or (_find(Masterclasses, 'copy') if request.args.get('copy') else None)
     today = book_service.today()
-    day, clock = _tehran(item.starts_at) if item else (None, '18:00')
+    day, clock = _tehran(source.starts_at) if source else (None, '18:00')
+    if item is None:
+        day = None
     days = [today + timedelta(days=number) for number in range(DAYS_AHEAD)]
     if day and day not in days:
         days = sorted(days + [day])
     context = {
         'days': [(value, day_name(value)) for value in days], 'colors': Masterclasses.COLORS,
+        'languages': {code: names[0] for code, names in LANGUAGES.items()},
         'seats': MasterclassSeats.query.filter_by(masterclass_id=item.id).order_by(
             MasterclassSeats.created_at
         ).all() if item else [],
     }
     if request.method == 'GET':
-        blank = SimpleNamespace(id=None, is_draft=True, minutes=60, color='purple')
-        return render_template('admin/masterclass_edit.html', item=item or blank, day=day, clock=clock, **context)
+        blank = SimpleNamespace(is_draft=True, minutes=60, color='purple', language='fa')
+        return render_template(
+            'admin/masterclass_edit.html', item=source or blank, item_id=item.id if item else None, day=day, clock=clock,
+            before=source.books_before if source else [], after=source.books_after if source else [], **context
+        )
 
     values = {
         'title': _text('title', 255), 'subtitle': _text('subtitle', 255), 'speaker': _text('speaker', 255),
         'description': _text('description'), 'minutes': request.form.get('minutes', type=int),
-        'color': _text('color'), 'join_url': _text('join-url', 2083), 'recording_url': _text('recording-url', 2083),
+        'color': _text('color'), 'language': _text('language'), 'speaker_bio': _text('speaker-bio'),
+        'speaker_url': _text('speaker-url', 2083), 'join_url': _text('join-url', 2083), 'recording_url': _text('recording-url', 2083),
         'is_draft': 'published' not in request.form,
     }
     day = {value.isoformat(): value for value in days}.get(_text('day'))
@@ -79,20 +89,28 @@ def masterclass_edit_view():
         errors.append('مدت کلاس باید بین ۵ تا ۶۰۰ دقیقه باشد.')
     if values['color'] not in Masterclasses.COLORS:
         errors.append('یکی از رنگ‌ها را انتخاب کنید.')
-    if not _https(values['join_url']) or not _https(values['recording_url']):
+    if values['language'] not in LANGUAGES:
+        errors.append('زبان کلاس را انتخاب کنید.')
+    before, after = _chosen(Books, 'before', errors), _chosen(Books, 'after', errors)
+    if not all(_https(values[name]) for name in ('join_url', 'recording_url', 'speaker_url')):
         errors.append('پیوندها باید کامل باشند و با https شروع شوند.')
     errors += _file_errors('speaker-image', IMAGE_EXTENSIONS, label='عکس مدرس')
     if errors:
-        typed = SimpleNamespace(id=item.id if item else None, speaker_image=item.speaker_image if item else None, **values)
-        return _invalid('admin/masterclass_edit.html', errors, item=typed, day=day, clock=clock, **context)
+        typed = SimpleNamespace(speaker_image=source.speaker_image if source else None, **values)
+        return _invalid(
+            'admin/masterclass_edit.html', errors, item=typed, item_id=item.id if item else None, day=day, clock=clock,
+            before=before, after=after, **context
+        )
     image = _upload('speaker-image', 'MINIO_BOOK_COVER_BUCKET', IMAGE_EXTENSIONS) if request.files.get('speaker-image') else None
     with transaction() as session:
-        item = item or Masterclasses()
+        item = item or Masterclasses(speaker_image=source.speaker_image if source else None)
         _apply(item, values)
         item.starts_at = datetime.combine(day, moment) - TEHRAN.utcoffset(None)
         if image:
             item.speaker_image = image
         session.add(item)
+        save_links(masterclass_before, item, 'masterclass_id', before)
+        save_links(masterclass_after, item, 'masterclass_id', after)
     flash('کلاس ذخیره شد.' if not values['is_draft'] else 'پیش‌نویس کلاس ذخیره شد و در سایت دیده نمی‌شود.', 'success')
     return redirect(url_for('admin_bp.masterclasses_view'))
 

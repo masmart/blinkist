@@ -6,9 +6,21 @@ from flask_login import current_user, login_required
 from sqlalchemy.exc import IntegrityError
 
 from models.Extras import Infographics, Masterclasses, MasterclassSeats
+from services.books import LANGUAGES
 from services.unit_of_work import transaction
 
 LONGEST = timedelta(days=1)
+
+
+def _published(books):
+    return [book for book in books if book.deleted_at is None and not book.is_draft]
+
+
+def _dates(item):
+    """The coming times of a class: every one with this title and host."""
+    same = Masterclasses.active().filter_by(title=item.title, subtitle=item.subtitle, speaker=item.speaker)
+    coming = same.filter(Masterclasses.starts_at > datetime.utcnow() - LONGEST).order_by(Masterclasses.starts_at)
+    return [other for other in coming if not other.is_over]
 
 
 @login_required
@@ -47,7 +59,18 @@ def masterclass_view(masterclass_id):
                 pass  # A second click.
             flash('جای شما در این کلاس ثبت شد.', 'success')
         return redirect(url_for('dashboard_bp.masterclass_view', masterclass_id=masterclass_id))
-    return render_template('views/dashboard/masterclass.html', item=item, seated=seat.first() is not None)
+    dates = _dates(item)
+    seats = {row.masterclass_id for row in MasterclassSeats.query.filter(
+        MasterclassSeats.user_id == current_user.id, MasterclassSeats.masterclass_id.in_([other.id for other in dates]),
+    )}
+    return render_template(
+        'views/dashboard/masterclass.html', item=item, dates=dates, seats=seats,
+        language=LANGUAGES.get(item.language, LANGUAGES['fa'])[0],
+        parts=[part for part in (
+            ('before', 'آماده شوید', 'پیش از کلاس این کتاب‌ها را بخوانید', _published(item.books_before)),
+            ('after', 'مرور کنید', 'بعد از کلاس با این کتاب‌ها ادامه دهید', _published(item.books_after)),
+        ) if part[3]],
+    )
 
 
 @login_required

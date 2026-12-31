@@ -1,6 +1,6 @@
 // Keeps the site's own files and the books saved for offline reading.
 // Everything asks the network first, so a new release is never held back.
-const SHELL = 'varaq-shell-v3';
+const SHELL = 'varaq-shell-v4';
 const BOOKS = 'varaq-books';
 const FILES = [
     '/offline',

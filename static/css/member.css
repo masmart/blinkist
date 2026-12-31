@@ -137,17 +137,59 @@
 .class-card strong { font-size: .95rem; }
 .class-card em { font-size: .78rem; font-style: normal; }
 .class-card svg:not(.icon) { position: absolute; inset: auto 0 .6rem; width: 100%; fill: var(--wave); }
-.class-card img, .class-face { position: absolute; bottom: .75rem; left: calc(50% - 1.5rem); width: 3rem; height: 3rem; border-radius: 50%; object-fit: cover; }
+.class-card > img, .class-face { position: absolute; bottom: .75rem; left: calc(50% - 1.5rem); width: 3rem; height: 3rem; border-radius: 50%; object-fit: cover; }
 .class-face { display: grid; place-items: center; background: #113149; color: #fff; font-size: 1.2rem; font-weight: 700; }
 .class-live { position: absolute; top: .4rem; left: .4rem; display: flex; align-items: center; gap: .25rem; padding: 0 .5rem; border-radius: 1rem; background: #ffffffd9; color: #3C4649; font-size: .7rem; }
 .class-live .icon { width: .85rem; height: .85rem; }
-.class-page { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 2.5rem; }
-.class-page > div { flex: 1 1 20rem; display: grid; justify-items: start; gap: 1rem; }
-.class-page h1 { font-size: 1.8rem; font-weight: 700; line-height: 1.6; }
-.class-page .class-card { width: 16rem; height: 16rem; }
-.class-page .class-card strong { font-size: 1.3rem; }
-.class-page .class-card em { font-size: 1rem; }
-.class-page .class-card :is(img, .class-face) { bottom: 1rem; left: calc(50% - 2.1rem); width: 4.2rem; height: 4.2rem; }
+.class-page { display: flex; flex-direction: row-reverse; justify-content: space-between; align-items: flex-start; gap: 3rem; width: 100%; max-width: 71rem; margin-inline: auto; padding: 2.5rem 1rem 5rem; color: #113149; }
+.class-main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 3.5rem; min-width: 0; max-width: 48rem; }
+.class-page h1 { font-size: 2rem; font-weight: 700; line-height: 1.5; }
+.class-page h2 { display: flex; align-items: center; gap: .6rem; margin-bottom: 1rem; font-size: 1.4rem; font-weight: 700; }
+.class-facts { display: flex; flex-wrap: wrap; row-gap: .3rem; margin-top: .75rem; }
+.class-facts li { display: flex; align-items: center; gap: .5rem; }
+.class-facts li:not(:last-child)::after { content: "·"; margin-inline: .1rem .6rem; }
+.class-facts .icon { width: 1.15rem; height: 1.15rem; }
+.class-date { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; padding-block: 1rem; }
+.class-date + .class-date { border-top: 1px solid #E3EAED; }
+.class-date > p { display: grid; gap: .6rem; }
+.class-date small { color: #6F787D; font-size: 1em; }
+.class-date > div { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; }
+.class-date .pill { min-width: 10.5rem; min-height: 2.6rem; font-weight: 500; }
+.class-seat { color: #0A7A5A; }
+.class-leave { min-height: 2.6rem; color: #2367E9; }
+.class-leave:hover { color: #113149; }
+.class-tabs { display: flex; gap: 1.5rem; margin-bottom: 1.5rem; }
+.class-tabs button { padding: .6rem .8rem; border-bottom: 3px solid transparent; color: #3C4649; }
+.class-tabs button:hover { color: #2367E9; }
+.class-tabs [aria-selected=true] { border-color: #2367E9; color: #113149; }
+.class-books { display: flex; flex-wrap: wrap; gap: 1.5rem 1rem; }
+.class-host { display: flex; align-items: center; gap: 2.5rem; padding: 1.25rem 2rem; border-radius: 1.5rem; background: #F8FAF9; }
+.class-photo { flex: none; display: grid; place-items: center; width: 10rem; height: 10rem; border-radius: 50%; overflow: hidden; background: #113149; color: #fff; font-size: 3.5rem; font-weight: 700; }
+.class-photo img, .class-voice img { width: 100%; height: 100%; object-fit: cover; }
+.class-host h2 { margin-bottom: .25rem; }
+.class-host a { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.5rem; color: #2367E9; font-weight: 500; }
+.class-host a:hover { color: #113149; }
+.class-eyebrow { color: #6B4FD0; font-weight: 700; }
+.class-poster.class-card { width: 18rem; height: 18rem; padding: 2.75rem 1.25rem 0; border-radius: .9rem; }
+.class-poster.class-card strong { font-size: 1.55rem; }
+.class-poster.class-card em { margin-top: .25rem; font-size: 1.15rem; }
+.class-poster.class-card svg { bottom: .25rem; }
+.class-voice { position: absolute; bottom: 2.15rem; left: 5.65rem; display: grid; place-items: center; width: 4.2rem; height: 4.2rem; border-radius: 50%; overflow: hidden; background: #113149; color: #fff; font-size: 1.6rem; font-weight: 700; }
+.class-voice img { position: static !important; }
+.class-page :focus-visible { outline: 3px solid #2367E9; outline-offset: 2px; }
+@media (max-width: 1023px) {
+    .class-page { flex-direction: column; gap: 1.75rem; padding-top: 1.5rem; }
+    .class-poster.class-card { align-self: center; }
+    .class-main { width: 100%; gap: 2.5rem; }
+}
+@media (max-width: 599px) {
+    .class-page h1 { font-size: 1.6rem; }
+    .class-date > div, .class-date form { width: 100%; }
+    .class-date :is(.pill, .class-leave) { width: 100%; }
+    .class-books { flex-wrap: nowrap; margin-inline: -1rem; padding-inline: .5rem; overflow-x: auto; }
+    .class-host { flex-direction: column; align-items: flex-start; gap: 1.25rem; padding: 1.5rem; }
+    .class-photo { width: 7rem; height: 7rem; font-size: 2.5rem; }
+}
 .class-about { color: #3C4649; line-height: 2; white-space: pre-line; }
 
 /* Infographics. */

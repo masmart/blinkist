@@ -139,7 +139,7 @@ def register_template_helpers(app):
     from services.catalogue import catalogue
     from services.settings import socials
     from services.storage import AUDIO_ACCEPT, cover_url, media_url
-    from services.text import day_and_hour, fa_digits, format_rating, format_toman, jalali_date
+    from services.text import day_and_hour, fa_digits, format_rating, format_toman, jalali_date, tehran_clock, tehran_day
     from services.auth import AuthService
     from services.mail import site_url
     from services.onboarding import grouped
@@ -152,6 +152,8 @@ def register_template_helpers(app):
     app.add_template_filter(format_toman, 'toman')
     app.add_template_filter(jalali_date, 'jalali')
     app.add_template_filter(day_and_hour, 'moment')
+    app.add_template_filter(tehran_day, 'day')
+    app.add_template_filter(tehran_clock, 'clock')
     app.add_template_filter(media_url, 'media')
     app.add_template_filter(plain, 'plain')
     app.add_template_filter(cover_url, 'cover')

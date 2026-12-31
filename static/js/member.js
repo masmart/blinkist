@@ -191,7 +191,28 @@
         cover.src = top.dataset.tint;
     }
 
+    function setParts(section) {
+        const tabs = [...section.querySelectorAll('[role=tab]')];
+        const pick = (chosen) => tabs.forEach((tab) => {
+            tab.setAttribute('aria-selected', tab === chosen);
+            tab.tabIndex = tab === chosen ? 0 : -1;
+            document.getElementById(tab.getAttribute('aria-controls')).hidden = tab !== chosen;
+        });
+        tabs.forEach((tab, place) => {
+            tab.addEventListener('click', () => pick(tab));
+            tab.addEventListener('keydown', (event) => {
+                // Right to left: the left arrow goes on.
+                const step = { ArrowLeft: 1, ArrowRight: -1 }[event.key];
+                if (!step) return;
+                const next = tabs[(place + step + tabs.length) % tabs.length];
+                pick(next);
+                next.focus();
+            });
+        });
+    }
+
     function open() {
+        document.querySelectorAll('[data-parts]').forEach(setParts);
         document.querySelectorAll('[data-tint]').forEach(setTint);
         document.querySelectorAll('[data-hero]').forEach(setHero);
         document.querySelectorAll('[data-switches]').forEach(setSwitches);
