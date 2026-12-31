@@ -33,7 +33,7 @@
 </head>
 
 <body class="h-full">
-    {% include 'components/header.html' %}
+    {% with bare=True %}{% include 'components/header.html' %}{% endwith %}
     <div class="min-h-full">
         <nav class="bg-light-pale-mint-grey" aria-label="مدیریت">
             <div class="mx-auto max-w-7xl px-4 lg:px-8 admin-nav items-center text-sm font-medium text-midnight">

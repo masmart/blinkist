@@ -38,7 +38,10 @@ def test_every_member_page_has_the_header_and_the_small_footer(app, reader, memb
 
 
 def test_the_panel_has_them_too(admin):
-    assert small_frame(admin.get('/admin/').text) == (1, 1, 0)
+    page = admin.get('/admin/').text
+    assert small_frame(page) == (1, 1, 0)
+    bar = page[page.index('class="site-header"'):page.index('aria-label="مدیریت"')]
+    assert 'varaq-logo.svg' in bar and bar.count('<a ') == 1 and '<input' not in bar and '<button' not in bar
 
 
 def test_a_member_still_sees_the_large_footer_on_the_home_page(reader, member):
