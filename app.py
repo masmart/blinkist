@@ -6,6 +6,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 
 from config import db, get_config, login_manager
 
+from datetime import datetime
 import os
 
 csrf = CSRFProtect()
@@ -143,7 +144,7 @@ def register_template_helpers(app):
     from services.auth import AuthService
     from services.mail import site_url
     from services.onboarding import grouped
-    from services.pages import published_slugs
+    from services.pages import footer_links, published_slugs
     from services.seo import plain
     from services.subscriptions import subscription_service
 
@@ -176,6 +177,9 @@ def register_template_helpers(app):
             'subscription_required': subscription_service.required(),
             'site_root': lambda: site_url('main').rstrip('/'),
             'site_pages': published_slugs,
+            'footer_links': footer_links,
+            'this_year': lambda: jalali_date(datetime.utcnow()).split()[-1],
+            'analytics_on': lambda: request.cookies.get('analytics') != 'off',
             'menu_place': menu.current,
             'needs_verification': lambda: current_user.is_authenticated and AuthService.needs_verification(current_user),
             'ending_soon': lambda: current_user.is_authenticated and subscription_service.required()

@@ -70,16 +70,6 @@
         <h2>حریم خصوصی</h2>
         <p>انتخاب کنید ورق در این مرورگر چه کوکی‌هایی داشته باشد. هر وقت خواستید عوضش کنید.</p>
         <button type="button" class="small-button" data-dialog="cookies">تنظیم کوکی‌ها</button>
-        <dialog class="door" id="cookies" aria-labelledby="cookies-title">
-            <button type="button" class="door-close" data-dialog-close aria-label="بستن">{{ icon('close') }}</button>
-            <h2 id="cookies-title">کوکی‌ها</h2>
-            <form method="post" class="switches">
-                {{ action('cookies') }}
-                <label class="switch-row"><span><strong>ضروری</strong>برای ورود به حساب و امنیت لازم است و خاموش نمی‌شود.</span><input type="checkbox" class="switch" checked disabled></label>
-                <label class="switch-row"><span><strong>آمار استفاده</strong>با Microsoft Clarity می‌بینیم صفحه‌ها چطور استفاده می‌شوند تا بهترشان کنیم.</span><input type="checkbox" class="switch" name="analytics" {% if analytics %}checked{% endif %}></label>
-                <button class="door-main">ذخیره</button>
-            </form>
-        </dialog>
     </section>
     <section>
         <div class="team">

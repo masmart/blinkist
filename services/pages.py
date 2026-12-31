@@ -1,11 +1,49 @@
-"""Terms, privacy and contact pages: drafts here, final text in the database."""
+"""Terms, privacy and the other fixed pages: drafts here, final text in the database."""
+from types import SimpleNamespace
+
 from models.Site import SitePages
 
-TITLES = {'terms': 'قوانین استفاده', 'privacy': 'حریم خصوصی', 'contact': 'تماس با ما'}
+TITLES = {
+    'legal': 'اطلاعات حقوقی', 'terms': 'قوانین استفاده', 'privacy': 'حریم خصوصی',
+    'accessibility': 'دسترس‌پذیری', 'my-data': 'اطلاعات من را نفروشید', 'contact': 'تماس با ما',
+}
+# In the order of the footer. The contact page has a form and a view of its own.
+FOOTER = ('legal', 'terms', 'privacy', 'accessibility', 'my-data')
+# These only describe what the site does, so they show until an admin changes them.
+READY = {'accessibility'}
 
 # Whatever only the owner knows is written in [[ ]]; a page that still holds
 # one cannot be published.
 DRAFTS = {
+    'legal': '''<h2>مسئول این سایت</h2>
+<p>ورق (varaq.online) متعلق به شرکت پردازش موازی افراست.</p>
+<p>شمارهٔ ثبت: [[شمارهٔ ثبت شرکت]]<br>شناسهٔ ملی: [[شناسهٔ ملی]]<br>مدیرعامل: [[نام مدیرعامل]]<br>نشانی: [[نشانی پستی]]</p>
+<h2>راه تماس</h2>
+<p>تلفن: [[شمارهٔ تلفن]]<br>ایمیل: [[ایمیل پشتیبانی]]</p>
+<h2>مجوزها</h2>
+<p>[[شمارهٔ مجوزها یا نماد اعتماد الکترونیکی]]</p>
+<h2>حقوق محتوا</h2>
+<p>نام و نشان ورق، طراحی سایت و متن‌ها و صوت‌های آن بدون اجازهٔ کتبی ما بازنشر نمی‌شود. نام کتاب‌ها و نویسنده‌ها متعلق به صاحبان آن‌هاست. اگر فکر می‌کنید چیزی در ورق حق شما را زیر پا گذاشته، از صفحهٔ تماس خبر بدهید.</p>''',
+    'accessibility': '''<p>می‌خواهیم هر کسی بتواند از ورق استفاده کند، با هر دستگاه و هر توانایی.</p>
+<h2>چیزهایی که هست</h2>
+<ul>
+<li>در صفحهٔ مطالعه اندازهٔ متن و رنگ زمینه را خودتان انتخاب می‌کنید.</li>
+<li>کتاب‌هایی که صوت دارند را می‌توانید گوش کنید.</li>
+<li>منوها، پنجره‌ها و دکمه‌ها را با صفحه‌کلید هم می‌شود باز و بسته کرد.</li>
+<li>اگر در دستگاهتان حرکت‌ها را کم کرده باشید، منوی کناری هم بدون حرکت باز می‌شود.</li>
+</ul>
+<h2>چیزهایی که هنوز کامل نیست</h2>
+<p>سایت هنوز با همهٔ برنامه‌های صفحه‌خوان آزمایش نشده است و ممکن است در بعضی صفحه‌ها به مشکل بخورید.</p>
+<h2>به ما بگویید</h2>
+<p>اگر بخشی از سایت برایتان سخت یا ناممکن است، از صفحهٔ تماس بنویسید کدام صفحه بود و از چه دستگاهی استفاده می‌کردید.</p>''',
+    'my-data': '''<p>ورق اطلاعات شخصی شما را نمی‌فروشد.</p>
+<h2>چه چیزی با دیگران در میان می‌گذاریم</h2>
+<ul>
+<li><strong>آمار استفاده:</strong> Microsoft Clarity نشان می‌دهد صفحه‌ها چطور استفاده می‌شوند. این را می‌توانید همین‌جا خاموش کنید.</li>
+<li><strong>خرید:</strong> مبلغ و کد پیگیری خرید به درگاه پرداخت می‌رسد تا پرداخت انجام شود.</li>
+</ul>
+<h2>انتخاب با شماست</h2>
+<p>دکمهٔ پایین را بزنید و «آمار استفاده» را خاموش کنید. این انتخاب برای همین مرورگر است. برای گرفتن یا پاک کردن اطلاعات حسابتان از صفحهٔ تماس پیام بدهید.</p>''',
     'terms': '''<h2>دربارهٔ این قوانین</h2>
 <p>ورق را [[نام کامل شرکت یا شخص مسئول]] اداره می‌کند. با ساختن حساب یا استفاده از سایت، این قوانین را می‌پذیرید.</p>
 <h2>حساب کاربری</h2>
@@ -47,11 +85,21 @@ def stored(slug):
 
 def published(slug):
     """The page visitors may read, or None."""
-    return SitePages.query.filter_by(slug=slug, published=True).first()
+    page = stored(slug)
+    if page is None and slug in READY:
+        return SimpleNamespace(body=DRAFTS[slug], updated_at=None)
+    return page if page and page.published else None
 
 
 def published_slugs():
-    return {row.slug for row in SitePages.query.filter_by(published=True).with_entities(SitePages.slug)}
+    kept = dict(SitePages.query.with_entities(SitePages.slug, SitePages.published).all())
+    return {slug for slug in TITLES if kept.get(slug, slug in READY)}
+
+
+def footer_links():
+    """The fixed pages visitors may read, as (address name, title) pairs."""
+    ready = published_slugs()
+    return [(slug, TITLES[slug]) for slug in FOOTER if slug in ready]
 
 
 def has_blanks(body):

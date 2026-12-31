@@ -6,7 +6,8 @@
 {% block content %}
 <section class="w-full max-w-[48rem] mx-auto pt-6 m:pt-16 px-4 pb-16">
     <h1 class="text-midnight font-bold text-h2 mb-2">{{ title }}</h1>
-    <p class="text-mid-grey text-sm mb-8">آخرین تغییر: {{ page.updated_at|jalali }}</p>
+    {% if page.updated_at %}<p class="text-mid-grey text-sm mb-8">آخرین تغییر: {{ page.updated_at|jalali }}</p>{% endif %}
     <div class="rich-text text-dark-grey leading-8">{{ page.body|safe }}</div>
+    {% if slug == 'my-data' %}<button type="button" data-dialog="cookies" class="mt-8 rounded bg-green text-midnight font-bold px-8 py-3 hover:bg-green-1">تنظیم کوکی‌ها</button>{% endif %}
 </section>
 {% endblock %}

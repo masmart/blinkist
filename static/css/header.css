@@ -53,6 +53,27 @@ body:has(> .shell) { display: flex; flex-direction: column; }
 .socials a { display: block; padding: .6rem; color: #3C4649; }
 .socials a:hover { color: #2367E9; }
 .socials svg { width: 1.4rem; height: 1.4rem; }
+/* The last line of every footer: fixed pages, cookies and the language of the site. */
+.footer-legal { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; margin-top: 2.5rem; color: #3C4649; font-size: .85rem; }
+.footer-legal ul { display: flex; flex-wrap: wrap; row-gap: .25rem; margin-inline-start: -.9rem; }
+.footer-legal li { padding: .4rem .9rem; line-height: 1.2; }
+.footer-legal li + li { position: relative; }
+.footer-legal li + li::before { content: ""; position: absolute; right: 0; top: .45rem; bottom: .45rem; width: 1px; background: #6F787D; }
+.footer-legal :is(a, button):hover { color: #2367E9; }
+.footer-language { display: flex; align-items: center; gap: .75rem; }
+.footer-language svg { width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 1.7; }
+.footer-language select { min-width: 7.5rem; padding: .5rem 1rem .5rem 2.25rem; border: 1px solid #BCC8CD; border-radius: .4rem; background-color: transparent; background-position: left .6rem center; font-size: .85rem; }
+.small-footer .footer-legal { flex: 1 0 100%; margin-top: 0; }
+
+.site-map { max-width: 46rem; margin-inline: auto; padding: 1rem 1.25rem 3rem; color: #113149; }
+.site-map h1 { margin-block: 2rem; padding-bottom: 2.25rem; border-bottom: 3px solid #2CDE80; font-size: 1.4rem; font-weight: 700; }
+.site-map section { margin-top: 2.75rem; }
+.site-map h2 { margin-bottom: 1.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid #D5DDE0; font-size: 1.05rem; font-weight: 700; }
+.site-map h3 { margin-block: 2rem 1rem; font-weight: 700; }
+.site-map ul { columns: 3; column-gap: 1.75rem; color: #3C4649; font-size: .85rem; line-height: 1.6; }
+.site-map li { break-inside: avoid; padding-block: .25rem; overflow-wrap: anywhere; }
+.site-map a:hover { color: #2367E9; }
+@media (max-width: 639px) { .site-map ul { columns: 2; } }
 .has-player .shell ~ .site-footer { padding-bottom: calc(var(--player) + 1.5rem); }
 @media (min-width: 768px) {
     .shell-shade { display: none; }
@@ -80,6 +101,9 @@ body:has(> .shell) { display: flex; flex-direction: column; }
     .side-bar { z-index: 60; width: min(20rem, 80vw); background: #fff; visibility: hidden; transform: translateX(100%); transition: transform .3s, visibility .3s; }
     .side-bar.is-open { visibility: visible; transform: none; }
     .small-footer { flex-direction: column; text-align: center; }
+    .footer-legal, .small-footer .footer-legal { flex: none; justify-content: center; }
+    .footer-legal ul { justify-content: center; margin: 0; }
+    .footer-legal li + li::before { content: none; }
     .side-close { display: block; width: 2.75rem; margin: -1rem auto 1rem .75rem; padding: .7rem; color: #6F787D; }
     .shell-shade { position: fixed; z-index: 55; inset: 0; background: #3c464980; }
 }
@@ -118,6 +142,19 @@ body:has(> .shell) { display: flex; flex-direction: column; }
 .door-main { height: 3.5rem; border-radius: .4rem; background: #113149; color: #fff; font-weight: 700; }
 .door-main:hover { background: #1D4A6B; }
 .door p { font-size: .9rem; line-height: 1.9; color: #6F787D; }
+
+/* On and off switches. The input itself is the switch. */
+.switch { appearance: none; position: relative; flex: none; width: 2.9rem; height: 1.25rem; margin: 0; border: 0 !important; border-radius: 1rem; background: #E3EAED !important; cursor: pointer; transition: background .2s; }
+.switch::before { content: ""; position: absolute; top: -.2rem; right: 0; width: 1.65rem; height: 1.65rem; border: 2px solid #BCC8CD; border-radius: 50%; background: #fff; transition: transform .2s; }
+.switch:checked { background: #0A7A5A !important; }
+.switch:checked::before { border-color: #0A7A5A; transform: translateX(-1.25rem); }
+.switch:focus { box-shadow: none; }
+.switch:focus-visible { outline: 3px solid #2367E9; outline-offset: 5px; }
+.switch:disabled { cursor: default; }
+.switch-row { display: flex; align-items: center; gap: 1rem; padding-block: 1.1rem; cursor: pointer; }
+.switch-row > span { flex: 1; color: #3C4649; font-size: .9rem; line-height: 1.8; text-align: right; }
+.switch-row strong { display: block; color: #113149; font-size: 1rem; font-weight: 500; }
+
 .offer { padding-bottom: 1.5rem; text-align: center; }
 .offer h2 { margin-bottom: .75rem; }
 .offer ul { display: grid; gap: .6rem; margin-block: 1.5rem; }

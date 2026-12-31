@@ -35,10 +35,6 @@
                     <li><a href="{{ url_for('user_bp.login_view') }}" data-door class="text-sm text-mid-grey hover:text-blue-1">ورود</a></li>
                     {% endif %}
                     {% if not bare and subscription_required %}<li><a href="{{ url_for('subscription_bp.plans_view') }}" class="text-sm text-mid-grey hover:text-blue-1">طرح‌ها و قیمت‌ها</a></li>{% endif %}
-                    {% set ready = () if bare else site_pages() %}
-                    {% for slug, label in (('terms', 'قوانین استفاده'), ('privacy', 'حریم خصوصی')) if slug in ready %}
-                    <li><a href="{{ url_for('site_bp.' ~ slug) }}" class="text-sm text-mid-grey hover:text-blue-1">{{ label }}</a></li>
-                    {% endfor %}
                     <li><a href="{{ url_for('site_bp.contact_view') }}" class="text-sm text-mid-grey hover:text-blue-1">تماس با ما</a></li>
                 </ul>
             </div>
@@ -51,7 +47,8 @@
                 </ul>
             </div>
         </div>
-        <p class="mt-12 border-t border-light-grey pt-6 text-xs text-gray-500">تمامی حقوق متعلق به شرکت پردازش موازی افرا می‌باشد</p>
+        {% include 'components/footer_legal.html' %}
+        <p class="mt-6 border-t border-light-grey pt-6 text-xs text-gray-500">تمامی حقوق متعلق به شرکت پردازش موازی افرا می‌باشد</p>
     </div>
 </footer>
 {% if not bare and not member %}{% include 'components/door.html' %}{% endif %}

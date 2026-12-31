@@ -659,7 +659,7 @@ def site_page_view(slug):
     if slug not in pages.TITLES:
         abort(404)
     page = pages.stored(slug)
-    body, published = (page.body, page.published) if page else (pages.DRAFTS[slug], False)
+    body, published = (page.body, page.published) if page else (pages.DRAFTS[slug], slug in pages.READY)
     if request.method == 'POST':
         body, wanted = _text('body'), request.form.get('action') == 'publish'
         if not body:

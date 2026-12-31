@@ -1,13 +1,12 @@
-{# The one-line footer of the pages behind the log-in. Visitors' pages have footer.html. #}
+{# The short footer of the pages behind the log-in. Visitors' pages have footer.html. #}
 <footer class="site-footer small-footer">
     <a href="{{ url_for('main') }}" class="site-logo"><img src="{{ url_for('static', filename='images/varaq-logo.svg') }}" alt="ورق"></a>
     <nav aria-label="پیوندهای پایین صفحه">
-        {% set ready = site_pages() %}
         <a href="{{ url_for('category_bp.category_list_view') }}">دسته‌بندی‌ها</a>
         {% if subscription_required %}<a href="{{ url_for('subscription_bp.plans_view') }}">طرح‌ها و قیمت‌ها</a>{% endif %}
-        {% for slug, label in (('terms', 'قوانین استفاده'), ('privacy', 'حریم خصوصی')) if slug in ready %}<a href="{{ url_for('site_bp.' ~ slug) }}">{{ label }}</a>{% endfor %}
         <a href="{{ url_for('site_bp.contact_view') }}">تماس با ما</a>
     </nav>
     {% include 'components/socials.html' %}
     <p>تمامی حقوق متعلق به شرکت پردازش موازی افرا می‌باشد</p>
+    {% include 'components/footer_legal.html' %}
 </footer>

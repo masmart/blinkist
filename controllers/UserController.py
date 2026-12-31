@@ -1,7 +1,7 @@
 import re
 from secrets import choice
 
-from flask import abort, current_app, flash, jsonify, redirect, render_template, request, session, url_for
+from flask import abort, flash, jsonify, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 from flask_wtf import FlaskForm
 from sqlalchemy import func
@@ -236,18 +236,6 @@ def settings_view():
             mailings.choose(user, request.form.getlist('letter') if 'all' in request.form else [])
             flash('انتخاب ایمیل‌ها ذخیره شد.', 'success')
             return redirect(url_for('user_bp.settings_view', tab='letters'))
-        elif action == 'cookies':
-            flash('انتخاب کوکی‌ها ذخیره شد.', 'success')
-            response = redirect(url_for('user_bp.settings_view'))
-            if 'analytics' in request.form:
-                response.delete_cookie('analytics')
-            else:
-                response.set_cookie(
-                    'analytics', 'off', max_age=365 * 86400, samesite='Lax', secure=current_app.config['SESSION_COOKIE_SECURE'],
-                )
-                for name in ('_clck', '_clsk'):
-                    response.delete_cookie(name)
-            return response
         else:
             abort(400)
         return redirect(url_for('user_bp.settings_view'))
@@ -257,7 +245,6 @@ def settings_view():
         context = {
             'until': subscription_service.access_until(current_user.id),
             'orders': subscription_service.orders_of(current_user.id),
-            'analytics': request.cookies.get('analytics') != 'off',
         }
     elif tab == 'content':
         languages = book_service.languages()

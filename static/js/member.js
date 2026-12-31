@@ -219,11 +219,6 @@
         document.querySelectorAll('[data-check]').forEach(setCheck);
         setCopy();
         document.querySelectorAll('[data-print]').forEach((button) => button.addEventListener('click', () => window.print()));
-        document.querySelectorAll('[data-dialog]').forEach((button) => {
-            const dialog = document.getElementById(button.dataset.dialog);
-            button.addEventListener('click', () => dialog.showModal());
-            dialog.querySelector('[data-dialog-close]').addEventListener('click', () => dialog.close());
-        });
     }
 
     if (window.Turbo) document.addEventListener('turbo:load', open);

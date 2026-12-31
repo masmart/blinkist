@@ -1,0 +1,28 @@
+{# The last line of every footer. ``bare`` leaves out everything that needs the database. #}
+{% macro line(slug, label) %}<li><a href="{{ url_for('site_bp.' ~ slug) }}">{{ label }}</a></li>{% endmacro %}
+{% set papers = ('legal', 'terms', 'privacy') %}
+{% set pages = [] if bare else footer_links() %}
+<div class="footer-legal">
+    <ul>
+        <li>© ورق {{ this_year() }}</li>
+        {{ line('site_map_view', 'نقشهٔ سایت') }}
+        {% for slug, label in pages if slug in papers %}{{ line(slug, label) }}{% endfor %}
+        {% if not bare %}<li><button type="button" data-dialog="cookies">تنظیم کوکی‌ها</button></li>{% endif %}
+        {% for slug, label in pages if slug not in papers %}{{ line(slug, label) }}{% endfor %}
+    </ul>
+    {# Persian is the only language of the site itself so far. #}
+    <label class="footer-language"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 4 6 4 9s-1 6-4 9c-3-3-4-6-4-9s1-6 4-9z"/></svg><span class="sr-only">زبان سایت</span><select autocomplete="off"><option>فارسی</option></select></label>
+</div>
+{% if not bare %}
+<dialog class="door" id="cookies" aria-labelledby="cookies-title">
+    <button type="button" class="door-close" data-dialog-close aria-label="بستن"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19" /></svg></button>
+    <h2 id="cookies-title">کوکی‌ها</h2>
+    <form method="post" action="{{ url_for('site_bp.cookies_view') }}" class="switches">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') if request.method == 'GET' else url_for('main') }}">
+        <label class="switch-row"><span><strong>ضروری</strong>برای ورود به حساب و امنیت لازم است و خاموش نمی‌شود.</span><input type="checkbox" class="switch" checked disabled></label>
+        <label class="switch-row"><span><strong>آمار استفاده</strong>با Microsoft Clarity می‌بینیم صفحه‌ها چطور استفاده می‌شوند تا بهترشان کنیم.</span><input type="checkbox" class="switch" name="analytics" {% if analytics_on() %}checked{% endif %}></label>
+        <button class="door-main">ذخیره</button>
+    </form>
+</dialog>
+{% endif %}

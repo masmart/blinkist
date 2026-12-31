@@ -1,0 +1,51 @@
+{% extends 'base/plain.html' %}
+{% macro section(title) %}
+<section>
+    <h2>{{ title }}</h2>
+    {{ caller() }}
+</section>
+{% endmacro %}
+{% macro row(address, label) %}<li><a href="{{ address }}">{{ label }}</a></li>{% endmacro %}
+
+{% block title %}نقشهٔ سایت - ورق{% endblock %}
+{% block robots %}<meta name="description" content="همهٔ صفحه‌ها، دسته‌بندی‌ها و کتاب‌های ورق در یک صفحه.">{% endblock %}
+{% block header %}{% endblock %}
+{% block footer %}{% include 'components/footer_small.html' %}{% endblock %}
+
+{% block content %}
+<main class="site-map">
+    <a href="{{ url_for('main') }}" class="site-logo"><img src="{{ url_for('static', filename='images/varaq-logo.svg') }}" alt="ورق"></a>
+    {% include 'components/flash.html' %}
+    <h1>نقشهٔ سایت</h1>
+    {% call section('عمومی') %}
+    <ul>
+        {{ row(url_for('main'), 'خانه') }}
+        {% if subscription_required %}{{ row(url_for('subscription_bp.plans_view'), 'طرح‌ها و قیمت‌ها') }}{{ row(url_for('subscription_bp.gift_view'), 'کارت هدیه') }}{% endif %}
+        {{ row(url_for('site_bp.contact_view', about='team'), 'ورق برای تیم‌ها') }}
+        {{ row(url_for('category_bp.category_list_view'), 'دسته‌بندی‌ها') }}
+        {{ row(url_for('topic_bp.index'), 'موضوع‌ها') }}
+        {{ row(url_for('author_bp.index'), 'نویسنده‌ها') }}
+        {{ row(url_for('site_bp.contact_view'), 'تماس با ما') }}
+        {% for slug, label in footer_links() %}{{ row(url_for('site_bp.' ~ slug), label) }}{% endfor %}
+    </ul>
+    {% endcall %}
+    {% if collections %}
+    {% call section('مجموعه‌ها') %}
+    <ul>{% for item in collections %}{{ row(url_for('collection_bp.collection_view', slug=item.slug), item.name) }}{% endfor %}</ul>
+    {% endcall %}
+    {% endif %}
+    {% if categories %}
+    {% call section('کتاب‌ها بر اساس دسته‌بندی') %}
+    <ul>{% for item in categories %}{{ row(url_for('category_bp.category_view', category_slug=item.slug), 'همهٔ کتاب‌های «' ~ item.name ~ '»') }}{% endfor %}</ul>
+    {% endcall %}
+    {% endif %}
+    {% if letters %}
+    {% call section('کتاب‌های ورق') %}
+    {% for letter, books in letters %}
+    <h3>{{ letter }}</h3>
+    <ul>{% for title, slug in books %}{{ row(url_for('book_bp.book_view', book_slug=slug), title) }}{% endfor %}</ul>
+    {% endfor %}
+    {% endcall %}
+    {% endif %}
+</main>
+{% endblock %}

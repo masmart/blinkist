@@ -216,6 +216,32 @@ def test_terms_stay_hidden_until_the_blanks_are_filled(client, admin):
     assert admin.get('/admin/pages/nope').status_code == 404
 
 
+def test_the_last_line_of_the_footer(client, admin):
+    page = client.get('/').text
+    assert 'href="/sitemap"' in page and 'data-dialog="cookies"' in page and 'href="/accessibility"' in page
+    assert 'href="/legal"' not in page and 'href="/my-data"' not in page
+    assert client.get('/accessibility').status_code == 200 and client.get('/my-data').status_code == 404
+    admin.post('/admin/pages/my-data', data={'body': '<p>متن</p>', 'action': 'publish'})
+    assert 'data-dialog="cookies" class' in client.get('/my-data').text
+    assert 'href="/my-data"' in client.get('/').text
+    # A page that shows without having been published can still be taken down.
+    admin.post('/admin/pages/accessibility', data={'body': '<p>متن</p>', 'action': 'draft'})
+    assert client.get('/accessibility').status_code == 404
+
+
+def test_the_site_map_lists_books_by_letter(app, client, book):
+    with app.app_context():
+        for slug, title in (('a', 'آب'), ('p', '«پول»'), ('b', 'باران'), ('n', '۱۵ راز'), ('z', 'Zen'), ('k', 'كار')):
+            make_book(slug, title=title)
+        make_book('hidden', title='پنهان').is_draft = True
+        db.session.commit()
+    page = client.get('/sitemap').text
+    letters = re.findall(r'<h3>(.)</h3>', page)
+    assert letters[0] == '#' and letters[-1] == 'Z' and letters[1:4] == ['ا', 'ب', 'پ'] and 'ک' in letters
+    assert '/book/p"' in page and '/category/psychology' in page and 'پنهان' not in page
+    assert 'noindex' not in page
+
+
 def test_contact_form(app, client, admin):
     good = {'name': 'سارا', 'email': 'sara@example.com', 'message': '<b>سلام</b> یک سؤال دارم'}
     assert client.post('/contact', data={**good, 'message': 'کم'}).status_code == 400

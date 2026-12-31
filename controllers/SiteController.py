@@ -15,6 +15,8 @@ from models.Topic import Topics
 from services import pages
 from services.limits import allow
 from services.mail import site_url, try_mail
+from services.sitemap import site_map
+from services.text import safe_next
 from services.unit_of_work import transaction
 
 EMAIL = re.compile(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
@@ -24,7 +26,7 @@ def page_view(slug):
     page = pages.published(slug)
     if page is None:
         abort(404)
-    return render_template('views/site/page.html', title=pages.TITLES[slug], page=page)
+    return render_template('views/site/page.html', slug=slug, title=pages.TITLES[slug], page=page)
 
 
 def contact_view():
@@ -54,6 +56,26 @@ def contact_view():
     return render_template('views/site/contact.html', page=pages.published('contact'), form=form), status
 
 
+def site_map_view():
+    """Every public page of the site for people; ``sitemap_view`` is for search engines."""
+    return render_template('views/site/sitemap.html', **site_map())
+
+
+def cookies_view():
+    """Keep in this browser whether its visits may be recorded."""
+    flash('انتخاب کوکی‌ها ذخیره شد.', 'success')
+    response = redirect(safe_next('main'))
+    if 'analytics' in request.form:
+        response.delete_cookie('analytics')
+    else:
+        response.set_cookie(
+            'analytics', 'off', max_age=365 * 86400, samesite='Lax', secure=current_app.config['SESSION_COOKIE_SECURE'],
+        )
+        for name in ('_clck', '_clsk'):
+            response.delete_cookie(name)
+    return response
+
+
 def health_view():
     db.session.execute(text('SELECT 1'))
     return jsonify({'status': 'ok'})
@@ -71,7 +93,7 @@ def sitemap_view():
     home = site_url('main')
     base = home.rstrip('/')
     links = [(home, None)]
-    for endpoint in ('category_bp.category_list_view', 'author_bp.index', 'topic_bp.index', 'site_bp.contact_view'):
+    for endpoint in ('category_bp.category_list_view', 'author_bp.index', 'topic_bp.index', 'site_bp.contact_view', 'site_bp.site_map_view'):
         links.append((base + url_for(endpoint), None))
     for slug in pages.published_slugs() - {'contact'}:
         links.append((base + url_for(f'site_bp.{slug}'), None))

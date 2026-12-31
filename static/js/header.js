@@ -74,6 +74,10 @@
         });
     }
 
+    function setDialog(button) {
+        button.addEventListener('click', () => document.getElementById(button.dataset.dialog).showModal());
+    }
+
     function setOffer(offer) {
         offer.querySelectorAll('[data-offer-close]').forEach((button) => button.addEventListener('click', () => offer.close()));
         closeOutside(offer);
@@ -98,6 +102,12 @@
         const menu = document.querySelector('[data-menu]');
         const door = document.querySelector('[data-door-dialog]');
         const drawer = document.querySelector('[data-drawer]');
+        document.querySelectorAll('[data-dialog]').forEach(setDialog);
+        document.querySelectorAll('[data-dialog-close]').forEach((button) => {
+            const dialog = button.closest('dialog');
+            button.addEventListener('click', () => dialog.close());
+            closeOutside(dialog);
+        });
         if (menu) setMenu(menu);
         if (door && door.showModal) setDoor(door);
         const offer = document.querySelector('[data-offer]');

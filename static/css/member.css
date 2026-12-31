@@ -280,22 +280,11 @@
 .team h2 { color: #2367E9; }
 .team svg { flex: 0 0 12rem; }
 
-/* On and off switches. The input itself is the switch. */
-.switch { appearance: none; position: relative; flex: none; width: 2.9rem; height: 1.25rem; margin: 0; border: 0 !important; border-radius: 1rem; background: #E3EAED !important; cursor: pointer; transition: background .2s; }
-.switch::before { content: ""; position: absolute; top: -.2rem; right: 0; width: 1.65rem; height: 1.65rem; border: 2px solid #BCC8CD; border-radius: 50%; background: #fff; transition: transform .2s; }
-.switch:checked { background: #0A7A5A !important; }
-.switch:checked::before { border-color: #0A7A5A; transform: translateX(-1.25rem); }
-.switch:focus { box-shadow: none; }
-.switch:focus-visible { outline: 3px solid #2367E9; outline-offset: 5px; }
-.switch:disabled { cursor: default; }
 .switches fieldset { margin-top: 2.5rem; transition: opacity .2s; }
 .switches fieldset:disabled { opacity: .5; }
 .switches legend { font-size: 1.1rem; font-weight: 700; }
 .switch-box { padding: .5rem 1.5rem; border: 1px solid #DDE4E6; border-radius: .6rem; }
-.switch-row { display: flex; align-items: center; gap: 1rem; padding-block: 1.1rem; cursor: pointer; }
 .switch-box .switch-row + .switch-row { border-top: 1px solid #BCC8CD; }
-.switch-row > span { flex: 1; color: #3C4649; font-size: .9rem; line-height: 1.8; text-align: right; }
-.switch-row strong { display: block; color: #113149; font-size: 1rem; font-weight: 500; }
 .switch-row.is-first strong { font-size: 1.1rem; font-weight: 700; }
 .switch-row i { margin-right: .6rem; padding: .1rem .7rem; border-radius: 1rem; background: #EDF3FF; color: #3C4649; font-size: .8rem; font-style: normal; }
 .switch-code { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: .5rem; background: #F2F6F4; font-weight: 500; }

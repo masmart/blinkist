@@ -339,9 +339,9 @@ def test_the_connection_check_gives_a_code_to_support(app, member, admin):
 def test_analytics_can_be_refused(app, member):
     app.config['CLARITY_ID'] = 'abc'
     assert 'clarity.ms' in member.get('/dashboard/').text
-    member.post('/user/settings', data={'action': 'cookies'})
+    assert member.post('/cookies', data={'next': '/user/settings'}).location == '/user/settings'
     assert 'clarity.ms' not in member.get('/dashboard/').text
-    member.post('/user/settings', data={'action': 'cookies', 'analytics': 'on'})
+    assert member.post('/cookies', data={'next': '//evil.example', 'analytics': 'on'}).location == '/'
     assert 'clarity.ms' in member.get('/dashboard/').text
 
 
