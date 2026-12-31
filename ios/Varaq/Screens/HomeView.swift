@@ -231,21 +231,13 @@ private struct DailyBook: View {
     }
 }
 
-/// A pile of books under one name.
+/// A pile of books under one name. Its picture has a frame of its own.
 struct CollectionCard: View {
     let item: BookSet
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Cover(address: item.cover, title: item.name)
-                .background {
-                    ForEach(1..<3, id: \.self) { index in
-                        RoundedRectangle(cornerRadius: 8).stroke(Color.accentColor.opacity(0.6), lineWidth: 1.5)
-                            .offset(x: CGFloat(index) * 5, y: CGFloat(index) * -5)
-                    }
-                }
-                .padding(.top, 10)
-                .padding(.trailing, 10)
             Text(item.name).font(.subheadline.bold()).foregroundStyle(Color.ink).lineLimit(2).padding(.top, 4)
             Text(item.tagline).font(.caption).foregroundStyle(.secondary).lineLimit(3)
             HStack {

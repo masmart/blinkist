@@ -41,11 +41,6 @@
 .shell div:has(> [data-test-id=slideRight]) { position: relative; }
 .shell [data-test-id=slideRight] { position: absolute; z-index: 2; inset: 0 0 0 auto; width: 2.75rem; padding-right: .5rem; background: linear-gradient(to left, #fff 60%, #fff0); }
 .shell .m\:mx-2 { flex: 1; min-width: 0; margin-right: 0; }
-.stacked { position: relative; display: block; flex: none; width: 11rem; height: 11rem; padding: .7rem 0 0 .7rem; }
-.stacked::before, .stacked::after { content: ""; position: absolute; border: 2px solid #BCC8CD; border-radius: .4rem; background: #fff; }
-.stacked::before { inset: 0 .7rem .7rem 0; }
-.stacked::after { inset: .35rem .35rem .35rem .35rem; }
-.stacked img { position: relative; z-index: 1; width: 100%; height: 100%; border-radius: .4rem; object-fit: cover; }
 
 /* Suggestions that take turns. */
 .hero { position: relative; margin: 0 1rem 4rem; padding: 4.25rem 1.5rem 3.5rem; border-radius: 1.75rem; background: #F2F6F4; color: #113149; }
@@ -343,8 +338,8 @@
     .resume-big { min-height: 21rem; padding: 2rem; }
     .resume-big img { width: 15rem; height: 15rem; }
     .resume-big strong { font-size: 1.6rem; }
-    .is-wide > div .w-44, .is-wide .stacked { width: 15.5rem; }
-    .is-wide > div .h-44, .is-wide .stacked { height: 15.5rem; }}
+    .is-wide > div .w-44 { width: 15.5rem; }
+    .is-wide > div .h-44 { height: 15.5rem; }}
 @media (max-width: 767px) {
     .class-hero svg { display: none; }
     .class-row { align-items: flex-start; }

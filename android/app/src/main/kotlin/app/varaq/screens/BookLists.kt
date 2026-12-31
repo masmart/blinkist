@@ -1,7 +1,6 @@
 package app.varaq.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -162,17 +161,12 @@ fun BookRow(title: String, books: List<Book>, hint: String? = null, more: BookLi
     }
 }
 
-/** A pile of books under one name. */
+/** A pile of books under one name. Its picture has a frame of its own. */
 @Composable
 fun CollectionCard(item: BookSet, modifier: Modifier = Modifier) {
     val router = LocalApp.current.router
     Column(modifier.clip(RoundedCornerShape(8.dp)).clickable { router.open(Route.Collection(item)) }.padding(bottom = 6.dp), Arrangement.spacedBy(4.dp)) {
-        Box(Modifier.padding(top = 10.dp, end = 10.dp)) {
-            for (step in 2 downTo 1) {
-                Box(Modifier.fillMaxWidth().aspectRatio(1f).offset(5.dp * step, -5.dp * step).border(1.5.dp, colors.accent.copy(alpha = 0.6f), RoundedCornerShape(8.dp)))
-            }
-            Cover(item.cover, item.name, Modifier.fillMaxWidth())
-        }
+        Cover(item.cover, item.name, Modifier.fillMaxWidth())
         Text(item.name, style = Type.small.bold, color = colors.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text(item.tagline, style = Type.tiny, color = colors.quiet, maxLines = 3, overflow = TextOverflow.Ellipsis)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
