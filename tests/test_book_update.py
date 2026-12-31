@@ -7,6 +7,7 @@ from models.Author import Authors
 from models.Book import Audios, Books, Ideas
 from models.Category import Categories
 from conftest import make_book
+from test_catalog_export import exported
 from services.importer import EXPORT_COLUMNS
 
 HEADER = [title for title, _ in EXPORT_COLUMNS]
@@ -75,7 +76,7 @@ def test_an_untouched_export_changes_nothing(app, admin):
         book.description = '<p>یک <strong>مهم</strong></p>'
         Ideas.query.filter_by(order=1).one().text = '<p>' + 'آ ' * 40_000 + '</p>'
         db.session.commit()
-    export = admin.get('/admin/import/export').data
+    export = exported(admin)[0]
     page = admin.post('/admin/import/update', data={'file': (BytesIO(export), 'a.xlsx'), 'action': 'save'})
     assert '۰ کتاب عوض شد و ۱ کتاب تغییری ندارد' in page.text
     with app.app_context():

@@ -8,7 +8,7 @@ from datetime import datetime
 from html import unescape
 from io import BytesIO
 import re
-from zipfile import BadZipFile
+from zipfile import BadZipFile, ZipFile
 
 from markupsafe import escape
 from openpyxl import Workbook, load_workbook
@@ -336,8 +336,24 @@ EXPORT_COLUMNS = (
 )
 
 
+EXPORT_BOOKS = 100  # in one Excel file
+
+
 def export_details():
-    """Export every kept book, including drafts, with one row for each idea.
+    """Zip up every kept book, including drafts, with 100 books in each Excel file."""
+    keys = [key for key, in Books.kept().with_entities(Books.id).order_by(Books.id)]
+    output = BytesIO()
+    # An Excel file is compressed already.
+    with ZipFile(output, 'w') as archive:
+        # With no books at all there is still one file, with the headings.
+        for number, start in enumerate(range(0, len(keys) or 1, EXPORT_BOOKS), start=1):
+            archive.writestr(f'varaq-books-{number:03}.xlsx', _export_file(keys[start:start + EXPORT_BOOKS]))
+    output.seek(0)
+    return output
+
+
+def _export_file(keys):
+    """Build one Excel file of the books with these ids, with one row for each idea.
 
     The book's own columns are the same in all its rows, so sorting and
     filtering keep working. A book without ideas has one row.
@@ -370,10 +386,10 @@ def export_details():
         book.title, book.original_title, '، '.join(category.name for category in book.categories[1:]), book.tagline,
         book.author_name, to_plain(book.description), book.best_quote,
         book.who_should_read_1, book.who_should_read_2, book.who_should_read_3,
-    ) for book in Books.kept().options(selectinload(Books.categories))}
+    ) for book in Books.query.filter(Books.id.in_(keys)).options(selectinload(Books.categories), selectinload(Books.authors))}
     rows = Books.query.with_entities(Books.id, Ideas.title, Ideas.text).outerjoin(
         Ideas, (Ideas.book_id == Books.id) & Ideas.deleted_at.is_(None),
-    ).filter(Books.deleted_at.is_(None)).order_by(Books.id, Ideas.order, Ideas.id).yield_per(500)
+    ).filter(Books.id.in_(keys)).order_by(Books.id, Ideas.order, Ideas.id)
     for book_id, title, text in rows:
         text = to_plain(text)
         # Text too long for one cell goes on in the next row.
@@ -382,5 +398,4 @@ def export_details():
     sheet.auto_filter.ref = f'A1:{get_column_letter(len(EXPORT_COLUMNS))}{count}'
     output = BytesIO()
     workbook.save(output)
-    output.seek(0)
-    return output
+    return output.getvalue()

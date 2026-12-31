@@ -1,10 +1,12 @@
 from datetime import datetime
 from io import BytesIO
 
+from zipfile import ZipFile
+
 from openpyxl import load_workbook
 
 from config import db
-from models.Book import Ideas
+from models.Book import Books, Ideas
 from models.Category import Categories
 from conftest import make_book
 
@@ -12,6 +14,13 @@ HEADER = (
     'عنوان', 'عنوان اصلی', 'دسته‌بندی‌های دیگر (اختیاری)', 'زیرنویس', 'نویسنده', 'توضیحات', 'بهترین جملهٔ کتاب',
     'مناسب چه کسی است؟ (۱)', 'مناسب چه کسی است؟ (۲)', 'مناسب چه کسی است؟ (۳)', 'عنوان ایده‌های کتاب', 'متن ایده کتاب',
 )
+
+
+def exported(admin):
+    """The Excel files inside the zip, in order."""
+    with ZipFile(BytesIO(admin.get('/admin/import/export').data)) as archive:
+        assert archive.namelist() == [f'varaq-books-{number:03}.xlsx' for number in range(1, len(archive.namelist()) + 1)]
+        return [archive.read(name) for name in archive.namelist()]
 
 
 def test_export_has_a_row_for_every_idea(app, admin):
@@ -34,10 +43,11 @@ def test_export_has_a_row_for_every_idea(app, admin):
         make_book('deleted', ideas=1, deleted_at=datetime.utcnow())
 
     response = admin.get('/admin/import/export')
-    assert response.mimetype == 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-    assert 'varaq-books-and-ideas.xlsx' in response.headers['Content-Disposition']
+    assert response.mimetype == 'application/zip'
+    assert 'varaq-books-and-ideas.zip' in response.headers['Content-Disposition']
     assert response.headers['Cache-Control'] == 'no-store'
-    workbook = load_workbook(BytesIO(response.data))
+    file, = exported(admin)
+    workbook = load_workbook(BytesIO(file))
     assert len(workbook.worksheets) == 1
     sheet = workbook.active
     header, long, rest, one, draft = sheet.values
@@ -61,8 +71,20 @@ def test_the_page_offers_this_export_alone(admin):
 
 
 def test_export_of_an_empty_database(admin):
-    response = admin.get('/admin/import/export')
-    assert list(load_workbook(BytesIO(response.data)).active.values) == [HEADER]
+    file, = exported(admin)
+    assert list(load_workbook(BytesIO(file)).active.values) == [HEADER]
+
+
+def test_every_hundred_books_get_a_file(app, admin):
+    with app.app_context():
+        for number in range(201):
+            make_book(f'book-{number}', ideas=2 if number % 100 == 0 else 0)
+        Books.query.filter_by(slug='book-3').one().deleted_at = datetime.utcnow()
+        db.session.commit()
+    files = [[row[1] for row in list(load_workbook(BytesIO(file)).active.values)[1:]] for file in exported(admin)]
+    assert [len(set(names)) for names in files] == [100, 100]
+    assert [name for names in files for name in dict.fromkeys(names)] == [f'book-{n}' for n in range(201) if n != 3]
+    assert files[0][:3] == ['book-0', 'book-0', 'book-1']
 
 
 def test_export_requires_admin(client, member):

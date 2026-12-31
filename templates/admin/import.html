@@ -5,13 +5,13 @@
 {% block content %}
 <section class="bg-white p-6 shadow sm:rounded-lg mb-6">
     <h2 class="font-bold text-midnight mb-2">خروجی اطلاعات کتاب‌ها</h2>
-    <p class="text-sm text-dark-grey mb-4">هر ایده یک ردیف دارد و مشخصات کتابش در همان ردیف تکرار می‌شود. کتاب بدون ایده و پیش‌نویس‌ها هم می‌آیند. ساختن فایل ممکن است چند ثانیه طول بکشد.</p>
-    <a class="inline-block rounded-md bg-midnight px-4 py-2 text-sm font-medium text-white hover:text-white" href="{{ url_for('admin_bp.export_details_view') }}">دریافت خروجی اکسل</a>
+    <p class="text-sm text-dark-grey mb-4">هر ایده یک ردیف دارد و مشخصات کتابش در همان ردیف تکرار می‌شود. کتاب بدون ایده و پیش‌نویس‌ها هم می‌آیند. هر ۱۰۰ کتاب یک فایل اکسل می‌شود و همهٔ فایل‌ها در یک zip می‌آیند. ساختن آن ممکن است تا یک دقیقه طول بکشد؛ صفحه را نبندید.</p>
+    <a class="inline-block rounded-md bg-midnight px-4 py-2 text-sm font-medium text-white hover:text-white" href="{{ url_for('admin_bp.export_details_view') }}">دریافت خروجی (zip)</a>
 </section>
 <section id="update" class="bg-white p-6 shadow sm:rounded-lg mb-6">
     <h2 class="font-bold text-midnight mb-2">آپدیت کتاب‌ها</h2>
     <ul class="list-disc pr-6 space-y-1 text-sm text-dark-grey mb-4">
-        <li>همان فایل «خروجی اطلاعات کتاب‌ها» را بعد از ویرایش اینجا بدهید. کتاب از روی «عنوان اصلی» پیدا می‌شود، پس آن ستون را عوض نکنید.</li>
+        <li>فایل‌های اکسل داخل «خروجی اطلاعات کتاب‌ها» را بعد از ویرایش یکی‌یکی اینجا بدهید، نه خود zip را. کتاب از روی «عنوان اصلی» پیدا می‌شود، پس آن ستون را عوض نکنید.</li>
         <li>ایده‌ها به ترتیب ردیف‌ها جایگزین می‌شوند. همهٔ ردیف‌های هر کتاب را با همان ترتیب نگه دارید.</li>
         <li>خانهٔ خالی چیزی را عوض نمی‌کند. نشانی، کاور، صوت و دسته‌بندی اصلی هم دست نمی‌خورند.</li>
         <li>اول «بررسی» را بزنید تا تغییرها را ببینید. اگر حتی یک ردیف ایراد داشته باشد، چیزی ذخیره نمی‌شود.</li>

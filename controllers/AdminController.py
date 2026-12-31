@@ -582,8 +582,7 @@ def import_template_view():
 
 def export_details_view():
     response = send_file(
-        importer.export_details(), as_attachment=True, download_name='varaq-books-and-ideas.xlsx',
-        mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        importer.export_details(), as_attachment=True, download_name='varaq-books-and-ideas.zip', mimetype='application/zip',
     )
     response.headers['Cache-Control'] = 'no-store'
     return response
