@@ -62,10 +62,13 @@ private struct RoundStar: Shape {
 /// The large figure behind a title.
 struct ShortFigure: View {
     let style: ShortStyle
+    let insets: EdgeInsets
 
     var body: some View {
         GeometryReader { place in
-            let side = max(460, min(place.size.width * 1.6, place.size.height * 0.74))
+            // As large as the whole page allows, though its middle is that of the free part.
+            let height = place.size.height + insets.top + insets.bottom
+            let side = max(460, min(place.size.width * 1.6, height * 0.74))
             Group {
                 switch style.figure {
                 case .flower: Flower().fill(style.light)
@@ -76,6 +79,7 @@ struct ShortFigure: View {
             .frame(width: side, height: side)
             .position(x: place.size.width / 2, y: place.size.height / 2)
         }
+        .padding(insets)
         .clipped()
         .accessibilityHidden(true)
     }
@@ -102,7 +106,10 @@ struct ShortSheet<Content: View>: View {
                 .background {
                     let corner: CGFloat = next == nil ? 0 : 34
                     UnevenRoundedRectangle(bottomLeadingRadius: corner, bottomTrailingRadius: corner).fill(tint)
-                        .overlay { if let figure { ShortFigure(style: figure) } }
+                        .overlay {
+                            // In the middle of what an iPad's sidebar leaves free, like the title.
+                            if let figure { ShortFigure(style: figure, insets: insets) }
+                        }
                 }
             if let next {
                 UnevenRoundedRectangle(topLeadingRadius: 34, topTrailingRadius: 34).fill(next)
@@ -112,5 +119,17 @@ struct ShortSheet<Content: View>: View {
             }
         }
         .background(Color.page)
+    }
+}
+
+extension View {
+    /// Without the pale edge that iOS 26 lays over what scrolls under its bars.
+    @ViewBuilder
+    func plainScrollEdges() -> some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26, *) { scrollEdgeEffectHidden(true, for: .all) } else { self }
+        #else
+        self
+        #endif
     }
 }

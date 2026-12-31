@@ -100,6 +100,7 @@ private struct ShortsFeed: View {
             .scrollTargetBehavior(.paging)
             .scrollPosition(id: $current)
             .scrollIndicators(.hidden)
+            .plainScrollEdges()
             .ignoresSafeArea()
         }
         .environment(player)
@@ -173,7 +174,11 @@ private struct ShortsGuide: View {
                 .padding(.top, 40)
                 Spacer(minLength: 16)
                 VStack(spacing: 14) {
-                    Image(systemName: "hand.point.up.left").font(.title).accessibilityHidden(true)
+                    HStack(spacing: 6) {
+                        Image(systemName: "hand.point.up.left")
+                        Image(systemName: "arrow.up")
+                    }
+                    .font(.title).accessibilityHidden(true)
                     Text("برای دیدن اولین کوتاه، صفحه را بالا بکشید").font(.headline).multilineTextAlignment(.center)
                 }
                 .padding(.bottom, 24)

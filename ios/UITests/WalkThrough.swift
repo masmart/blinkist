@@ -52,35 +52,45 @@ final class WalkThrough: XCTestCase {
         Thread.sleep(forTimeInterval: 0.8)
     }
 
-    /// Pages above and below are there too, so find the one on screen.
-    @discardableResult
-    private func visible(_ query: XCUIElementQuery, _ wait: TimeInterval = 30, line: UInt = #line) -> XCUIElement {
-        let end = Date.now.addingTimeInterval(wait)
-        repeat {
-            if let found = query.allElementsBoundByIndex.first(where: { $0.exists && $0.isHittable }) { return found }
-            Thread.sleep(forTimeInterval: 0.5)
-        } while Date.now < end
-        XCTFail("\(query) is not on screen", line: line)
-        return query.firstMatch
+    /// Pages above and below are there too, so go by the place on screen.
+    private func onScreen(_ query: XCUIElementQuery) -> XCUIElement? {
+        let screen = app.frame
+        return query.allElementsBoundByIndex.first { item in
+            guard item.exists else { return false }
+            let frame = item.frame
+            return !frame.isEmpty && screen.contains(CGPoint(x: frame.midX, y: frame.midY))
+        }
     }
 
-    private func isVisible(_ query: XCUIElementQuery) -> Bool {
-        query.allElementsBoundByIndex.contains { $0.exists && $0.isHittable }
+    /// Touches the middle of it, as a finger would.
+    private func touch(_ id: String, _ wait: TimeInterval = 30, line: UInt = #line) {
+        let end = Date.now.addingTimeInterval(wait)
+        repeat {
+            if let found = onScreen(app.buttons.matching(identifier: id)) {
+                return found.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            }
+            Thread.sleep(forTimeInterval: 0.5)
+        } while Date.now < end
+        let tree = XCTAttachment(string: app.debugDescription)
+        tree.name = "tree"
+        tree.lifetime = .keepAlways
+        add(tree)
+        XCTFail("\(id) is not on screen", line: line)
     }
 
     /// Goes through every stage of the short on screen, or first to the next one.
     private func finishShort(_ name: String) {
         let book = app.buttons.matching(identifier: "short"), option = app.buttons.matching(identifier: "short-option-0")
-        if isVisible(book) { app.swipeUp() }
+        if onScreen(book) != nil { app.swipeUp() }
         shot("\(name)-cover")
         for stage in 1...6 {
-            visible(app.buttons.matching(identifier: "short-forward")).tap()
+            touch("short-forward")
             shot("\(name)-\(stage)")
-            if isVisible(option) {
-                visible(option).tap()
+            if onScreen(option) != nil {
+                touch("short-option-0")
                 shot("\(name)-\(stage)-answer")
             }
-            if isVisible(book) { return }
+            if onScreen(book) != nil { return }
         }
         XCTFail("The short has no end")
     }
@@ -168,9 +178,9 @@ final class WalkThrough: XCTestCase {
         shot("05-shorts-guide")
         app.swipeUp()
         for number in 1...2 { finishShort("05-short-\(number)") }
-        visible(app.buttons.matching(identifier: "short-like")).tap()
+        touch("short-like")
         XCTAssertFalse(app.buttons["short-count"].exists, "The trial has no limit")
-        visible(app.buttons.matching(identifier: "short")).tap()
+        touch("short")
         find(app.buttons["read"])
         back(to: "کوتاه")
 
@@ -299,7 +309,7 @@ final class WalkThrough: XCTestCase {
         open("کوتاه")
         finishShort("22-dark-short")
         // A guest has a few shorts a day.
-        visible(app.buttons.matching(identifier: "short-count")).tap()
+        touch("short-count")
         find(app.buttons["journey-continue"])
         shot("23-dark-journey")
         app.buttons["journey-continue"].tap()
