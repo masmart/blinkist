@@ -88,8 +88,9 @@ def sitemap_view():
 
 
 def manifest_view():
+    # Browsers keep pictures for a week; raise ``v`` here and in the templates when an icon changes.
     icon = lambda name, size, **extra: {
-        'src': url_for('static', filename=f'images/{name}.png'), 'sizes': f'{size}x{size}', 'type': 'image/png', **extra
+        'src': url_for('static', filename=f'images/{name}.png', v=2), 'sizes': f'{size}x{size}', 'type': 'image/png', **extra
     }
     response = jsonify({
         'name': 'ورق', 'short_name': 'ورق', 'description': 'خلاصهٔ کتاب‌های غیرداستانی',

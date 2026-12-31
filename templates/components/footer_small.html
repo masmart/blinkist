@@ -1,6 +1,6 @@
 {# The one-line footer of the pages behind the log-in. Visitors' pages have footer.html. #}
 <footer class="site-footer small-footer">
-    <a href="{{ url_for('main') }}" class="site-logo"><img src="{{ url_for('static', filename='images/logo.png') }}" alt="">ورق</a>
+    <a href="{{ url_for('main') }}" class="site-logo"><img src="{{ url_for('static', filename='images/varaq-logo.svg') }}" alt="ورق"></a>
     <nav aria-label="پیوندهای پایین صفحه">
         {% set ready = site_pages() %}
         <a href="{{ url_for('category_bp.category_list_view') }}">دسته‌بندی‌ها</a>

@@ -1,7 +1,6 @@
 /* The header of every page, its categories menu and log-in window, and the members' side bar. */
 .site-header { position: relative; z-index: 30; background: #fff; color: #113149; box-shadow: 0 1px 2px #0000000d; }
 .site-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.5rem; max-width: 80rem; min-height: 4.5rem; margin-inline: auto; padding: .5rem 2rem; }
-.site-logo { display: flex; align-items: center; gap: .5rem; font-size: 1.5rem; font-weight: 700; }
 .site-logo img { height: 2rem; width: auto; }
 .site-account { display: flex; align-items: center; gap: 1.5rem; margin-right: auto; }
 .site-account a { padding: .5rem 0; white-space: nowrap; }
@@ -29,7 +28,6 @@ body:has(> .shell) { display: flex; flex-direction: column; }
 .side-bar { flex: none; width: 16rem; padding-block: 2rem 1rem; background: #F8FAF9; }
 .side-close { display: none; }
 .small-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; padding: 2rem clamp(1.25rem, 6vw, 6rem); background: #F2F6F4; color: #3C4649; font-size: .85rem; }
-.small-footer .site-logo { color: #113149; }
 .small-footer nav { display: flex; flex-wrap: wrap; justify-content: center; }
 .small-footer nav a { padding: .4rem .9rem; }
 .small-footer nav a + a { border-right: 1px solid #BCC8CD; }
@@ -52,7 +50,8 @@ body:has(> .shell) { display: flex; flex-direction: column; }
     .site-account span, .site-account .site-plans { display: none; }
     .site-search { order: 1; flex-basis: 100%; max-width: none; margin-bottom: .25rem; }
     .site-drawer { display: block; }
-    .site-drawer ~ .site-logo span { display: none; }
+    /* Only the sheets, at the right end of the picture. */
+    .site-drawer ~ .site-logo img { width: 1.75rem; object-fit: cover; object-position: right; }
     .side-bar { position: fixed; z-index: 60; inset: 0 0 0 auto; width: min(20rem, 80vw); overflow-y: auto; background: #fff; visibility: hidden; transform: translateX(100%); transition: transform .3s, visibility .3s; }
     .side-bar.is-open { visibility: visible; transform: none; }
     .small-footer { flex-direction: column; text-align: center; }

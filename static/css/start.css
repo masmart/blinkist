@@ -6,7 +6,7 @@
 .start-step:focus { outline: none; }
 
 .start-header { display: grid; grid-template-columns: 2.5rem 1fr 2.5rem; align-items: start; row-gap: 1.25rem; width: 100%; max-width: 40rem; min-height: 7rem; margin-inline: auto; }
-.start-logo { grid-column: 1 / -1; justify-self: start; display: flex; align-items: center; gap: .5rem; font-size: 1.4rem; font-weight: 700; }
+.start-logo { grid-column: 1 / -1; justify-self: start; }
 .start-logo img { height: 2rem; width: auto; }
 .start-back { grid-column: 1; width: 2.5rem; height: 2.5rem; margin-top: -.75rem; padding: .5rem; border-radius: 50%; }
 .start-back:hover { background: #F2F6F4; }

@@ -6,6 +6,6 @@
 <meta property="og:title" content="{{ page_title }}">
 <meta property="og:description" content="{{ description }}">
 <meta property="og:url" content="{{ site_root() }}{{ request.path|urlencode }}">
-{% set picture = image or url_for('static', filename='images/icon-512.png') %}
+{% set picture = image or url_for('static', filename='images/icon-512.png', v=2) %}
 <meta property="og:image" content="{{ picture if picture.startswith('http') else site_root() ~ picture }}">
 <meta name="twitter:card" content="summary">
