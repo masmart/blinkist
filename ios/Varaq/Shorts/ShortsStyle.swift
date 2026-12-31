@@ -27,7 +27,8 @@ private struct Flower: Shape {
         var path = Path()
         for number in 0..<petals {
             let petal = Path(ellipseIn: CGRect(x: 0, y: -radius * 0.3, width: radius, height: radius * 0.6))
-            let turn = CGAffineTransform(translationX: rect.midX, y: rect.midY).rotated(by: 2 * .pi * CGFloat(number) / CGFloat(petals) - 0.25)
+            let angle: CGFloat = 2 * CGFloat.pi * CGFloat(number) / CGFloat(petals) - 0.25
+            let turn = CGAffineTransform(translationX: rect.midX, y: rect.midY).rotated(by: angle)
             path.addPath(petal, transform: turn)
         }
         path.addEllipse(in: CGRect(x: rect.midX - radius * 0.5, y: rect.midY - radius * 0.5, width: radius, height: radius))
@@ -43,8 +44,9 @@ private struct RoundStar: Shape {
 
     func path(in rect: CGRect) -> Path {
         let radius = min(rect.width, rect.height) / 2, count = tips * 2
-        let points = (0..<count).map { number in
-            let angle = 2 * .pi * CGFloat(number) / CGFloat(count) + 0.1, reach = number.isMultiple(of: 2) ? radius : radius * depth
+        let points = (0..<count).map { (number: Int) -> CGPoint in
+            let angle: CGFloat = 2 * CGFloat.pi * CGFloat(number) / CGFloat(count) + 0.1
+            let reach: CGFloat = number.isMultiple(of: 2) ? radius : radius * depth
             return CGPoint(x: rect.midX + reach * cos(angle), y: rect.midY + reach * sin(angle))
         }
         var path = Path()

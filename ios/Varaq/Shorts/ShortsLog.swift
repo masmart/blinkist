@@ -67,11 +67,16 @@ final class ShortsLog {
         func score(_ short: Short) -> Int {
             // The free book of the day keeps its place at the top.
             if watched.contains(short.id) { return -1000 }
-            return short.kind == .today ? 1000 : short.categories.reduce(0) { $0 + (taste["\($1)"] ?? 0) }
+            if short.kind == .today { return 1000 }
+            var sum = 0
+            for category in short.categories { sum += taste["\(category)"] ?? 0 }
+            return sum
         }
-        return shorts.filter { opinions[$0.id] != false }.enumerated()
-            .map { (short: $0.element, place: $0.offset, score: score($0.element)) }
-            .sorted { $0.score == $1.score ? $0.place < $1.place : $0.score > $1.score }
-            .map(\.short)
+        let kept: [Short] = shorts.filter { opinions[$0.id] != false }
+        let scores: [Int] = kept.map(score)
+        let order: [Int] = kept.indices.sorted { (one: Int, other: Int) -> Bool in
+            scores[one] == scores[other] ? one < other : scores[one] > scores[other]
+        }
+        return order.map { kept[$0] }
     }
 }

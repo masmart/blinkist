@@ -92,7 +92,7 @@ struct ShortPage: View {
                         .overlay(alignment: .leading) {
                             if isRight || isWrong { Image(systemName: isRight ? "checkmark" : "xmark").padding(.leading, 14) }
                         }
-                        .background(isRight ? Color.pair(0xB5EFC9, 0x2C7A4B) : isWrong ? .pair(0xF9C9C4, 0x7A3430) : .page, in: .rect(cornerRadius: 8))
+                        .background(Self.color(isRight: isRight, isWrong: isWrong), in: .rect(cornerRadius: 8))
                         .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
@@ -104,6 +104,11 @@ struct ShortPage: View {
         }
         .shortColumn()
         .sensoryFeedback(.selection, trigger: isOver)
+    }
+
+    private static func color(isRight: Bool, isWrong: Bool) -> Color {
+        if isRight { return .pair(0xB5EFC9, 0x2C7A4B) }
+        return isWrong ? .pair(0xF9C9C4, 0x7A3430) : .page
     }
 
     // The foot ------------------------------------------------------------------
