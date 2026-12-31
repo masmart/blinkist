@@ -232,6 +232,28 @@ def _zip_name(entry):
         return entry.filename
 
 
+def zip_entries(files):
+    """Yield ``(entry, path)`` of the real files in an open zip, without what a Mac adds."""
+    for entry in files.infolist():
+        path = PurePosixPath(_zip_name(entry))
+        if not (entry.is_dir() or path.name.startswith('.') or '__MACOSX' in path.parts):
+            yield entry, path
+
+
+def picture_type(files, entry):
+    """Tell the format of a picture in a zip; None when it cannot be a cover."""
+    if entry.file_size > MAX_SIZE:
+        return None
+    with files.open(entry) as data:
+        return _extension(data.read(16))
+
+
+def store_picture(files, entry, bucket):
+    """Send one picture of a zip to the storage and return its name there."""
+    data = files.read(entry)
+    return _store(data, _extension(data), bucket)
+
+
 def attach_covers(archive, bucket, limit=None, replace=False, report=lambda *_: None):
     """Give each book the picture in ``archive`` that is named after its address.
 
@@ -246,10 +268,7 @@ def attach_covers(archive, bucket, limit=None, replace=False, report=lambda *_: 
     saved, had, failed = 0, 0, []
     with ZipFile(archive) as files:
         pictures = []
-        for entry in files.infolist():
-            path = PurePosixPath(_zip_name(entry))
-            if entry.is_dir() or path.name.startswith('.') or '__MACOSX' in path.parts:
-                continue
+        for entry, path in zip_entries(files):
             key, cover = books.get(name_key(path.stem), (None, ''))
             if key is None:
                 failed.append((path.name, 'no book has this address'))

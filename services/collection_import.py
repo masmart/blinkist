@@ -3,10 +3,17 @@
 Each row is one new collection. Books are named by their address, their
 original title or their title on the site. The whole file is checked first;
 one wrong row means that nothing is saved.
+
+The covers come in a zip beside it, or later on their own. A picture belongs
+to the collection it is named after; one that fits none is only reported.
 """
+from contextlib import contextmanager
 from io import BytesIO
 import re
+from zipfile import BadZipFile, ZipFile
+import zlib
 
+from flask import current_app
 from openpyxl import Workbook
 from openpyxl.cell import WriteOnlyCell
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
@@ -17,7 +24,9 @@ from models.Book import Books
 from models.Category import Categories
 from models.Collection import Collections, Curators, collection_books
 from services.importer import open_workbook, sheet_rows
+from services.images import picture_type, store_picture, zip_entries
 from services.links import save_links
+from services.storage_errors import StorageFailure
 from services.text import fa_digits, loose_key, unique_slug
 from services.unit_of_work import transaction
 
@@ -25,8 +34,9 @@ SHEET = 'مجموعه‌ها'
 COLUMNS = {
     'نام': 'name', 'نام انگلیسی': 'original_name', 'زیرنویس': 'tagline', 'توضیحات': 'description',
     'گردآورنده': 'curator', 'دسته‌بندی‌ها': 'categories', 'کتاب‌ها': 'books',
+    'نام عکس': 'picture',
 }
-WIDTHS = (32, 32, 44, 70, 20, 32, 70)
+WIDTHS = (32, 32, 44, 70, 20, 32, 70, 24)
 LABELS = {field: label for label, field in COLUMNS.items()}
 REQUIRED = ('name', 'original_name', 'tagline', 'description', 'books')
 SHORT = ('name', 'original_name', 'tagline', 'curator')
@@ -39,7 +49,8 @@ GUIDE = (
     'اگر چند کتاب یک عنوان دارند، نشانی کتاب را بنویسید.',
     'بین دسته‌بندی‌ها ؛ یا ، بگذارید. نام‌ها در برگهٔ «فهرست دسته‌بندی‌ها» هست.',
     'اگر گردآورنده خالی بماند، «ورق» نوشته می‌شود.',
-    'کاور را بعد از ساخت، از صفحهٔ هر مجموعه بگذارید.',
+    'عکس‌ها را در یک فایل zip کنار همین فایل بفرستید. اسم هر عکس نام یا نام انگلیسی مجموعه‌اش باشد، مثل Focus.jpg.',
+    'اگر اسم عکس‌ها چیز دیگری است، مثلاً 1.jpg، آن را در ستون «نام عکس» بنویسید.',
 )
 
 
@@ -172,22 +183,131 @@ def _store(session, plans):
             **{field: plan[field] for field in ('name', 'original_name', 'tagline', 'description')},
         )
         session.add(collection)
+        plan['collection'] = collection
         # Stores the row too, so the next address is compared with this one.
         save_links(collection_books, collection, 'collection_id', plan['books'])
 
 
-def run(stream, save):
+def _picture_key(name):
+    """Compare a file name with a collection's name, whatever its ending."""
+    return loose_key(re.sub(r'\.(jpe?g|png|webp)$', '', str(name or ''), flags=re.IGNORECASE))
+
+
+@contextmanager
+def _open_zip(stream, errors):
+    """Open the zip of pictures; without one, or with a broken one, there is None."""
+    files = None
+    if stream is not None:
+        try:
+            files = ZipFile(stream)
+        except (BadZipFile, OSError, ValueError):
+            errors.append('فایل عکس‌ها باز نشد. باید یک فایل zip باشد.')
+    try:
+        yield files
+    finally:
+        if files is not None:
+            files.close()
+
+
+def _match(files, targets, notes):
+    """Return ``{place in targets: (entry, file name)}``.
+
+    ``targets`` holds equally many names of each collection, the surest first.
+    """
+    matched, levels = {}, []
+    for level in range(max(map(len, targets), default=0)):
+        places = {}
+        for place, names in enumerate(targets):
+            places.setdefault(_picture_key(names[level]), []).append(place)
+        levels.append(places)
+    for entry, path in zip_entries(files):
+        key = _picture_key(path.name)
+        found = next((places[key] for places in levels if key and key in places), [])
+        if not found:
+            notes.append(f'عکس «{path.name}» با نام هیچ مجموعه‌ای یکی نیست.')
+        elif len(found) > 1:
+            notes.append(f'عکس «{path.name}» به بیش از یک مجموعه می‌خورد. نام فارسی مجموعه را روی آن بگذارید.')
+        elif found[0] in matched:
+            notes.append(f'عکس «{path.name}» کنار گذاشته شد، چون «{matched[found[0]][1]}» هم برای همان مجموعه است.')
+        else:
+            matched[found[0]] = entry, path.name
+    for place, (entry, name) in list(matched.items()):
+        try:
+            usable = picture_type(files, entry)
+        except (BadZipFile, zlib.error, RuntimeError, NotImplementedError, OSError):  # broken or locked with a password
+            usable = None
+        if not usable:
+            notes.append(f'«{name}» عکس JPG، PNG یا WebP با حجم حداکثر ۱۵ مگابایت نیست.')
+            del matched[place]
+    return matched
+
+
+def _attach(files, pictures, notes):
+    """Give each ``(collection id, cover it has now, entry, name)`` its picture. Each is saved on its own."""
+    bucket, saved = current_app.config['MINIO_BOOK_COVER_BUCKET'], 0
+    for place, (key, cover, entry, name) in enumerate(pictures):
+        try:
+            stored = store_picture(files, entry, bucket)
+        except StorageFailure:
+            notes.append(f'فضای ذخیره‌سازی جواب نداد و {fa_digits(len(pictures) - place)} عکس ذخیره نشد. همین zip را در بخش ۳ دوباره بفرستید.')
+            break
+        except (BadZipFile, zlib.error, RuntimeError, NotImplementedError, OSError):
+            notes.append(f'عکس «{name}» خراب است و خوانده نشد.')
+            continue
+        with transaction():
+            # Only if nobody chose another cover in the meantime.
+            saved += Collections.query.filter_by(id=key, cover_image=cover).update(
+                {'cover_image': stored}, synchronize_session=False,
+            )
+    return saved
+
+
+def run(stream, save, archive=None):
     """Check the file and, when ``save`` is true and it is clean, make the collections."""
-    errors = []
-    plans = _check(stream, errors)
-    report = {
-        'errors': errors, 'saved': False,
-        'collections': [{
-            'name': plan['name'], 'books': len(plan['books']), 'drafts': sum(book.is_draft for book in plan['books']),
-        } for plan in plans] if not errors else [],
-    }
-    if save and not errors:
-        with transaction() as session, session.no_autoflush:
-            _store(session, plans)
-        report['saved'] = True
+    errors, notes = [], []
+    with _open_zip(archive, errors) as files:
+        plans = _check(stream, errors)
+        matched = {}
+        if files is not None and not errors:
+            targets = [(plan.get('picture'), plan['name'], plan['original_name']) for plan in plans]
+            matched = _match(files, targets, notes)
+        report = {
+            'errors': errors, 'notes': notes, 'saved': False, 'pictures': len(matched), 'with_zip': files is not None,
+            'collections': [{
+                'name': plan['name'], 'books': len(plan['books']), 'drafts': sum(book.is_draft for book in plan['books']),
+                'picture': place in matched,
+            } for place, plan in enumerate(plans)] if not errors else [],
+        }
+        if save and not errors:
+            with transaction() as session, session.no_autoflush:
+                _store(session, plans)
+            report['saved'] = True
+            pictures = [(plans[place]['collection'].id, '', entry, name) for place, (entry, name) in sorted(matched.items())]
+            report['pictures'] = _attach(files, pictures, notes) if pictures else 0
+    return report
+
+
+def attach(archive, save, replace=False):
+    """Give collections of the site the pictures named after them."""
+    errors, notes = [], []
+    report = {'errors': errors, 'notes': notes, 'saved': False, 'names': [], 'had': 0, 'pictures': 0}
+    with _open_zip(archive, errors) as files:
+        if files is None:
+            return report
+        rows = Collections.active().with_entities(
+            Collections.id, Collections.name, Collections.original_name, Collections.slug, Collections.cover_image,
+        ).order_by(Collections.id).all()
+        matched = _match(files, [(row.name, row.original_name, row.slug) for row in rows], notes)
+        pictures = []
+        for place, (entry, name) in sorted(matched.items()):
+            row = rows[place]
+            if row.cover_image and not replace:
+                report['had'] += 1
+            else:
+                pictures.append((row.id, row.cover_image, entry, name))
+                report['names'].append(row.name)
+        report['pictures'] = len(pictures)
+        if save:
+            report['pictures'] = _attach(files, pictures, notes)
+            report['saved'] = True
     return report

@@ -425,9 +425,25 @@ def collections_bulk_view():
         if not uploaded or not uploaded.filename.lower().endswith('.xlsx'):
             flash('یک فایل اکسل با پسوند xlsx انتخاب کنید.', 'error')
         else:
-            report = collection_import.run(uploaded.stream, save=request.form.get('action') == 'save')
+            pictures = request.files.get('pictures')
+            report = collection_import.run(
+                uploaded.stream, save=request.form.get('action') == 'save', archive=pictures.stream if pictures else None,
+            )
     status = 400 if report and report['errors'] else 200
     return render_template('admin/collections_import.html', report=report, limit=importer.MAX_ERRORS), status
+
+
+def collections_pictures_view():
+    report = None
+    pictures = request.files.get('pictures')
+    if not pictures:
+        flash('فایل zip عکس‌ها را انتخاب کنید.', 'error')
+    else:
+        report = collection_import.attach(
+            pictures.stream, save=request.form.get('action') == 'save', replace='replace' in request.form,
+        )
+    status = 400 if report and report['errors'] else 200
+    return render_template('admin/collections_import.html', covers=report, limit=importer.MAX_ERRORS), status
 
 
 def collections_template_view():
