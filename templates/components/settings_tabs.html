@@ -1,9 +1,5 @@
 {% from 'components/icon.html' import heading %}
 {{ heading('gear', 'تنظیمات') }}
 <nav class="tabs" aria-label="بخش‌های تنظیمات">
-    {% for key, label, address in (
-        ('account', 'حساب', url_for('user_bp.settings_view')),
-        ('interests', 'علاقه‌مندی‌ها', url_for('dashboard_bp.interests_view')),
-        ('device', 'دستگاه و آفلاین', url_for('user_bp.settings_view', tab='device')),
-    ) %}<a href="{{ address }}" {% if tab == key %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+    {% for key, label in (('account', 'حساب'), ('content', 'محتوا'), ('letters', 'تنظیم ایمیل‌ها'), ('device', 'دستگاه و آفلاین'), ('gifts', 'هدیه‌ها')) %}<a href="{{ url_for('user_bp.settings_view', tab=key if key != 'account' else none) }}" {% if tab == key %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
 </nav>

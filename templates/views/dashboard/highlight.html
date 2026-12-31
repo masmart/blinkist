@@ -5,15 +5,17 @@
 
 {% block content %}
 <section class="member-page">
-    {{ heading('marker', 'هایلایت‌ها', 'هنگام مطالعه، بخشی از متن را انتخاب کنید و دکمهٔ «هایلایت» را بزنید.') }}
+    <div class="tile-title">
+        <span class="tile">{{ icon('marker') }}</span>
+        <div><h1>هایلایت‌ها</h1><p>برای افزودن، هنگام مطالعه بخشی از متن را انتخاب کنید و «هایلایت» را بزنید.</p>{% if groups %}<small>{{ groups|length|fa }} کتاب</small>{% endif %}</div>
+    </div>
     {% if groups %}
-    <p class="text-mid-grey text-caption mb-6">{{ groups|length|fa }} کتاب</p>
-    <div class="card-grid">
+    <div class="card-grid is-loose">
         {% for book, highlights in groups %}
         <a class="plain-card" href="{{ url_for('dashboard_bp.highlight_book_view', book_slug=book.slug) }}">
             <img src="{{ book.cover_image|cover }}" alt="" loading="lazy">
-            <strong>{{ book.title }}</strong>
-            <span>{{ book.author_name }}</span>
+            <strong class="line-clamp-2">{{ book.title }}</strong>
+            <span class="line-clamp-3">{{ book.tagline }}</span>
             <small>{{ icon('marker') }}{{ highlights|length|fa }} هایلایت</small>
         </a>
         {% endfor %}

@@ -4,18 +4,18 @@
 {% endmacro %}
 <aside id="side-bar" class="side-bar" data-drawer aria-label="منوی کتابخانه">
     <button type="button" class="side-close" data-drawer-close aria-label="بستن منو">{{ icon('close') }}</button>
+    <a href="{{ url_for('dashboard_bp.dashboard_view') }}" class="site-logo"><img src="{{ url_for('static', filename='images/varaq-logo.svg') }}" alt="ورق"></a>
     <nav>
         {{ item('home', 'dashboard_bp.dashboard_view', 'برای شما') }}
         {{ item('gift', 'dashboard_bp.free_view', 'کتاب رایگان امروز') }}
-        {{ item('search', 'dashboard_bp.explore_view', 'کاوش', ('dashboard_bp.search_view',)) }}
-        {{ item('bookmark', 'dashboard_bp.library_view', 'کتابخانه', ('dashboard_bp.bookmarked_view', 'dashboard_bp.finished_view')) }}
+        {{ item('search', 'dashboard_bp.explore_view', 'کاوش', ('dashboard_bp.search_view', 'topic_bp.index', 'topic_bp.show', 'author_bp.index', 'author_bp.show', 'category_bp.category_list_view', 'category_bp.category_view')) }}
+        {{ item('bookmark', 'dashboard_bp.library_view', 'کتابخانهٔ من', ('dashboard_bp.bookmarked_view', 'dashboard_bp.finished_view', 'dashboard_bp.started_view')) }}
         {{ item('shelf', 'shelf_bp.index_view', 'قفسه‌ها', ('shelf_bp.show_view', 'shelf_bp.pick_view')) }}
         {{ item('marker', 'dashboard_bp.highlight_view', 'هایلایت‌ها', ('dashboard_bp.highlight_book_view',)) }}
-        {{ item('topic', 'topic_bp.index', 'موضوع‌ها', ('topic_bp.show',)) }}
-        {{ item('pen', 'author_bp.index', 'نویسنده‌ها', ('author_bp.show',)) }}
+        {{ item('board', 'dashboard_bp.infographics_view', 'اینفوگرافیک‌ها', ('dashboard_bp.infographic_view',)) }}
+        {{ item('class', 'dashboard_bp.masterclasses_view', 'مسترکلاس‌ها', ('dashboard_bp.masterclass_view',)) }}
         <hr>
-        {{ item('gear', 'user_bp.settings_view', 'تنظیمات', ('dashboard_bp.interests_view',)) }}
-        {% if subscription_required %}{{ item('card', 'subscription_bp.plans_view', 'اشتراک') }}{% endif %}
+        {{ item('gear', 'user_bp.settings_view', 'تنظیمات', ('dashboard_bp.interests_view', 'subscription_bp.plans_view', 'subscription_bp.checkout_view', 'subscription_bp.result_view', 'subscription_bp.gift_view', 'subscription_bp.redeem_view')) }}
         {{ item('help', 'site_bp.contact_view', 'راهنما و پشتیبانی') }}
         {% if current_user.is_authenticated and current_user.is_admin %}{{ item('panel', 'admin_bp.dashboard_view', 'پنل مدیریت') }}{% endif %}
         <form data-sign-out method="post" action="{{ url_for('user_bp.logout_view') }}">

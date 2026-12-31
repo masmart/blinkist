@@ -1,0 +1,11 @@
+{% from 'components/icon.html' import icon %}
+{# The top of the members' pages: only a search box. On a phone the menu button and the logo join it. #}
+<header class="shell-bar">
+    <button type="button" class="site-drawer" data-drawer-open aria-label="باز کردن منو" aria-controls="side-bar" aria-expanded="false">{{ icon('bars') }}</button>
+    <a href="{{ url_for('dashboard_bp.dashboard_view') }}" class="site-logo"><img src="{{ url_for('static', filename='images/varaq-logo.svg') }}" alt="ورق"></a>
+    <form class="site-search shell-search" role="search" action="{{ url_for('dashboard_bp.search_view') }}" data-turbo="true">
+        <input type="search" name="q" data-search placeholder="کتاب، نویسنده یا مجموعه" aria-label="جست‌وجو" autocomplete="off">
+        <button aria-label="جست‌وجو">{{ icon('search') }}</button>
+        <div class="site-results hidden" data-results><div class="flex flex-col divide-y divide-lightest-grey"></div></div>
+    </form>
+</header>

@@ -1,6 +1,6 @@
 {% from 'components/icon.html' import heading %}
 {% set view = 'bookmark' if title == 'ذخیره‌شده‌ها' else 'finished' %}
-<section class="mb-12 m:mb-16">
+<section class="mb-12 m:mb-16 row-indent">
   <div class="flex items-start justify-between gap-4 mx-4">
     {{ heading('bookmark' if view == 'bookmark' else 'done', title, items.total|fa ~ ' عنوان', 'h2') }}
     {% if items.total %}

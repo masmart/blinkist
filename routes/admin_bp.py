@@ -1,6 +1,6 @@
 from flask import Blueprint
 
-from controllers import AdminController as admin, AdminSiteController as site
+from controllers import AdminController as admin, AdminExtrasController as extras, AdminSiteController as site
 from services.access import require_admin
 
 
@@ -45,6 +45,14 @@ admin_bp.route('/shelves')(site.shelves_view)
 admin_bp.route('/shelves/<int:shelf_id>/close', methods=['POST'])(site.shelf_close_view)
 admin_bp.route('/settings', methods=FORM)(site.settings_view)
 
+admin_bp.route('/masterclasses')(extras.masterclasses_view)
+admin_bp.route('/infographics')(extras.infographics_view)
+admin_bp.route('/gifts', methods=FORM)(extras.gifts_view)
+admin_bp.route('/gifts/<int:gift_id>/cancel', methods=['POST'])(extras.gift_cancel_view)
+admin_bp.route('/letters', methods=FORM)(extras.letters_view)
+admin_bp.route('/letters/<int:mailing_id>/stop', methods=['POST'])(extras.letter_stop_view)
+admin_bp.route('/checks')(extras.checks_view)
+
 # The same view adds and edits: without an ``id`` it creates a new row.
 for path, view in (
     ('/books', admin.book_edit_view),
@@ -55,6 +63,8 @@ for path, view in (
     ('/collections', admin.collection_edit_view),
     ('/topics', admin.topic_edit_view),
     ('/plans', admin.plan_edit_view),
+    ('/masterclasses', extras.masterclass_edit_view),
+    ('/infographics', extras.infographic_edit_view),
 ):
     admin_bp.route(f'{path}/edit', methods=FORM)(view)
     admin_bp.route(f'{path}/add', methods=FORM)(view)

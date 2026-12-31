@@ -1,5 +1,5 @@
 """Admin pages about people and the site itself, behind ``require_admin`` too."""
-from datetime import datetime, time, timedelta
+from datetime import datetime, timedelta
 from urllib.parse import urlsplit
 
 from flask import abort, flash, jsonify, redirect, render_template, request, url_for
@@ -22,10 +22,9 @@ from services.payments import get_gateway
 from services.shelves import shelf_service
 from services.storage import cover_url
 from services.subscriptions import subscription_service
-from services.text import jalali_date, like_pattern, normalize_query
+from services.text import day_name, like_pattern, normalize_query
 
 auth_service = AuthService()
-WEEKDAYS = ('دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه', 'شنبه', 'یکشنبه')
 # How far ahead a free book can be chosen, and how many days the list shows.
 DAYS_AHEAD, DAYS_SHOWN = 366, 30
 
@@ -52,10 +51,6 @@ def pick_view(kind):
 
 
 # The free book ------------------------------------------------------------
-def _day_name(day):
-    return f'{WEEKDAYS[day.weekday()]} {jalali_date(datetime.combine(day, time(12)))}'
-
-
 def daily_view():
     today = book_service.today()
     days = [today + timedelta(days=number) for number in range(DAYS_AHEAD)]
@@ -66,21 +61,21 @@ def daily_view():
             flash('یک روز از امروز تا یک سال آینده انتخاب کنید.', 'error')
         elif request.form.get('action') == 'auto':
             book_service.pick(day, None)
-            flash(f'{_day_name(day)} دوباره خودکار شد.', 'success')
+            flash(f'{day_name(day)} دوباره خودکار شد.', 'success')
         else:
             book_id = request.form.get('book', type=int)
             if book_service.readable().filter(Books.id == book_id).first() is None:
                 flash('یک کتاب منتشرشده که متن دارد انتخاب کنید.', 'error')
             else:
                 book_service.pick(day, book_id)
-                flash(f'کتاب رایگان {_day_name(day)} ذخیره شد.', 'success')
+                flash(f'کتاب رایگان {day_name(day)} ذخیره شد.', 'success')
         return redirect(url_for('admin_bp.daily_view'))
     by_hand = {row.day for row in DailyPicks.query.filter(DailyPicks.day >= today, DailyPicks.by_hand.is_(True))}
     shown = sorted(set(days[:DAYS_SHOWN]) | by_hand)
     return render_template(
         'admin/daily.html', today=today, chosen=by_name.get(request.args.get('day'), today),
-        days=[(day, _day_name(day)) for day in days],
-        plan=[(day, _day_name(day), book_service.daily(day), day in by_hand) for day in shown],
+        days=[(day, day_name(day)) for day in days],
+        plan=[(day, day_name(day), book_service.daily(day), day in by_hand) for day in shown],
     )
 
 

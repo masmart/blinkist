@@ -20,12 +20,14 @@ def site_url(endpoint, **values):
     return url_for(endpoint, _external=True, **values)
 
 
-def send_mail(recipient, subject, body):
+def send_mail(recipient, subject, body, headers=None):
     config = current_app.config
     message = EmailMessage()
     message['From'] = config['MAIL_FROM']
     message['To'] = recipient
     message['Subject'] = subject
+    for name, value in (headers or {}).items():
+        message[name] = value
     message.set_content(body)
     with smtplib.SMTP(config['MAIL_SERVER'], config['MAIL_PORT'], timeout=10) as server:
         if config['MAIL_USE_TLS']:
@@ -35,12 +37,12 @@ def send_mail(recipient, subject, body):
         server.send_message(message)
 
 
-def try_mail(recipient, subject, body):
+def try_mail(recipient, subject, body, **extra):
     """Send, and say whether it worked instead of raising."""
     if not mail_enabled():
         return False
     try:
-        send_mail(recipient, subject, body)
+        send_mail(recipient, subject, body, **extra)
     except (OSError, ValueError):
         # ValueError: an address that cannot be written into a header.
         current_app.logger.exception('Could not send mail')

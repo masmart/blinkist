@@ -1,0 +1,38 @@
+{% extends 'base/dashboard/base.html' %}
+{% from 'components/icon.html' import icon, heading %}
+
+{% block title %}ورق - مسترکلاس‌ها{% endblock %}
+
+{% macro row(item) %}
+<a class="class-row" href="{{ url_for('dashboard_bp.masterclass_view', masterclass_id=item.id) }}">
+    {% include 'components/items/class_card.html' %}
+    <span class="class-words">
+        <span>{{ item.starts_at|moment }}</span>
+        <strong>{{ item.full_title }}</strong>
+        <b>{{ item.speaker }}</b>
+        <span class="line-clamp-2">{{ item.description }}</span>
+        <small>مسترکلاس · {{ 'ضبط‌شده' if item.is_over else 'زنده' }} · {{ item.minutes|fa }} دقیقه</small>
+    </span>
+</a>
+{% endmacro %}
+
+{% block content %}
+<section class="member-page">
+    {{ heading('class', 'مسترکلاس‌ها: از دانستن تا به کار بستن', 'جلسه‌های زندهٔ آنلاین با مدرس، برای تمرین ایده‌ها و پرسیدن سؤال.') }}
+    <div class="class-hero">
+        <div><span class="class-badge">زنده</span><p>مسترکلاس</p><ul><li>همراه مدرس</li><li>گفت‌وگومحور</li><li>کاربردی</li></ul></div>
+        <svg viewBox="0 0 420 250" aria-hidden="true">
+            <rect x="60" y="22" width="270" height="172" rx="12" fill="#fff"/><rect x="60" y="22" width="270" height="30" rx="12" fill="#113149"/><rect x="60" y="40" width="270" height="12" fill="#113149"/>
+            <circle cx="78" cy="37" r="4" fill="#FF7E86"/><circle cx="92" cy="37" r="4" fill="#FBD985"/><circle cx="106" cy="37" r="4" fill="#2CDE80"/>
+            <circle cx="150" cy="104" r="24" fill="#113149"/><path d="M106 178c0-28 20-42 44-42s44 14 44 42z" fill="#113149"/>
+            <path d="M222 82h84M222 104h84M222 126h52" stroke="#CFC4F7" stroke-width="9" stroke-linecap="round"/>
+            <path d="M22 118h14v-14h14V90h14v42H22z" fill="#4A8CF7"/><path d="m352 34 14-8 14 8v14l-14-7-14 7z" fill="#7B5CE8"/>
+            <circle cx="336" cy="172" r="36" fill="#2CDE80"/><path d="M350 118a62 62 0 0 1 36 62 74 74 0 0 0-36-62zM374 98a72 72 0 0 1 36 60 84 84 0 0 0-36-60z" fill="#2CDE80"/>
+            <path d="M306 160a34 34 0 1 1-20 52l-14 16 4-28a34 34 0 0 1 30-40z" fill="#4A8CF7"/><path d="M296 192v-14m12 24v-34m12 26v-18" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+        </svg>
+    </div>
+    {% if coming %}<div class="class-grid">{% for item in coming %}{{ row(item) }}{% endfor %}</div>
+    {% else %}<div class="empty">فعلاً کلاسی در برنامه نیست. کلاس‌های تازه همین‌جا می‌آیند.</div>{% endif %}
+    {% if past %}<h2 class="row-title mt-16">کلاس‌های برگزارشده</h2><div class="class-grid">{% for item in past %}{{ row(item) }}{% endfor %}</div>{% endif %}
+</section>
+{% endblock %}

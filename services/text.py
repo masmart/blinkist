@@ -1,5 +1,5 @@
 """Small text helpers shared by controllers and templates."""
-from datetime import timedelta
+from datetime import datetime, timedelta
 import re
 import unicodedata
 from urllib.parse import urlsplit
@@ -57,6 +57,20 @@ def jalali_date(value):
     if days >= 186:
         month += 6
     return f'{fa_digits(day + 1)} {_JALALI_MONTHS[month]} {fa_digits(year)}'
+
+
+WEEKDAYS = ('دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه', 'شنبه', 'یکشنبه')
+
+
+def day_name(day):
+    """A date with its weekday, such as «شنبه ۱۲ دی ۱۴۰۵»."""
+    return f'{WEEKDAYS[day.weekday()]} {jalali_date(datetime(day.year, day.month, day.day, 12))}'
+
+
+def day_and_hour(value):
+    """Write a UTC moment as a day and hour in Tehran."""
+    local = value + timedelta(hours=3, minutes=30)
+    return f'{day_name(local)}، ساعت {fa_digits(local.strftime("%H:%M"))}'
 
 
 def normalize_query(value):

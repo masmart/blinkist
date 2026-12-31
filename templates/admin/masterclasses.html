@@ -1,0 +1,20 @@
+{% extends 'base/admin/base.html' %}
+
+{% block header %}
+<div class="mx-auto max-w-7xl flex flex-wrap gap-4 items-center justify-between py-4 px-4 lg:px-8">
+    <h1 class="text-lg font-medium text-dark-grey">مسترکلاس‌ها ({{ items.total|fa }})</h1>
+    <a href="{{ url_for('admin_bp.masterclass_edit_view') }}" class="rounded-md bg-midnight px-4 py-2 text-sm font-medium text-white hover:text-white">کلاس تازه</a>
+</div>
+{% endblock %}
+
+{% block content %}
+<ul class="divide-y divide-gray-200 bg-white shadow sm:rounded-md mb-6">
+    {% for item in items %}
+    <li class="flex items-center gap-4 px-4 py-4">
+        <a class="flex-1 min-w-0" href="{{ url_for('admin_bp.masterclass_edit_view', id=item.id) }}"><span class="block truncate font-medium text-midnight">{{ item.full_title }}</span><span class="block truncate text-sm text-mid-grey">{{ item.speaker }} · {{ item.starts_at|moment }} · {{ seats.get(item.id, 0)|fa }} ثبت‌نام · {{ 'پیش‌نویس' if item.is_draft else 'برگزارشده' if item.is_over else 'در برنامه' }}</span></a>
+        {% with kind='masterclass' %}{% include 'components/admin_delete.html' %}{% endwith %}
+    </li>
+    {% else %}<li class="p-6 text-dark-grey">هنوز کلاسی نساخته‌اید. اعضا در صفحهٔ مسترکلاس‌ها فقط کلاس‌های همین فهرست را می‌بینند.</li>{% endfor %}
+</ul>
+{% include 'components/navigations/pagination.html' %}
+{% endblock %}

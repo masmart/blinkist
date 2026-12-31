@@ -61,6 +61,7 @@ def register_blueprints(app):
     from routes.site_bp import site_bp
     from routes.subscription_bp import subscription_bp
     from controllers.SubscriptionController import callback_view
+    from controllers.UserController import letters_off_view
 
     blueprints = (
         (admin_bp, '/admin'),
@@ -81,6 +82,8 @@ def register_blueprints(app):
     )
     for blueprint, prefix in blueprints:
         app.register_blueprint(blueprint, url_prefix=prefix)
+    # Mail programs switch letters off with a POST of their own.
+    csrf.exempt(letters_off_view)
     # Payment gateways post back without our CSRF token.
     csrf.exempt(callback_view)
     # The app signs in with a token and its views ignore cookies.
@@ -135,7 +138,7 @@ def register_template_helpers(app):
     from services.catalogue import catalogue
     from services.settings import socials
     from services.storage import AUDIO_ACCEPT, cover_url, media_url
-    from services.text import fa_digits, format_rating, format_toman, jalali_date
+    from services.text import day_and_hour, fa_digits, format_rating, format_toman, jalali_date
     from services.auth import AuthService
     from services.mail import site_url
     from services.onboarding import grouped
@@ -147,6 +150,7 @@ def register_template_helpers(app):
     app.add_template_filter(format_rating, 'rating')
     app.add_template_filter(format_toman, 'toman')
     app.add_template_filter(jalali_date, 'jalali')
+    app.add_template_filter(day_and_hour, 'moment')
     app.add_template_filter(media_url, 'media')
     app.add_template_filter(plain, 'plain')
     app.add_template_filter(cover_url, 'cover')

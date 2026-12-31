@@ -8,7 +8,7 @@ from models.Activity import Highlight, Rating, ReadingProgress
 from models.Book import Books, Ideas
 from models.Category import Categories
 from models.User import Bookmarks
-from services.books import SORTS, book_service
+from services.books import SORTS, book_service, shown_books
 from services.unit_of_work import transaction
 
 MAX_HIGHLIGHT_LENGTH = 2000
@@ -67,6 +67,11 @@ class LibraryService:
         return self._entries(user_id).filter(ReadingProgress.finished_at.is_(None)).order_by(
             ReadingProgress.updated_at.desc()
         ).limit(limit).all()
+
+    def started(self, user_id, page=1, size=20):
+        return self._entries(user_id).filter(ReadingProgress.finished_at.is_(None)).order_by(
+            ReadingProgress.updated_at.desc()
+        ).paginate(page=page, per_page=size, error_out=False)
 
     def finished(self, user_id, page=1, size=20):
         return Books.active().join(ReadingProgress, ReadingProgress.book_id == Books.id).filter(
@@ -163,7 +168,7 @@ class LibraryService:
 
         picks = []
         if weights:
-            query = Books.active().filter(
+            query = shown_books().filter(
                 Books.categories.any(Categories.id.in_([key for key, _ in weights.most_common(5)]))
             )
             if seen:

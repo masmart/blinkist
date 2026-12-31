@@ -1,9 +1,24 @@
-{% if last_reads %}
-{% from 'components/icon.html' import heading %}
+{# The last books left open: one large, two small, and the way to the rest. #}
+{% if last_reads.total %}
+{% from 'components/icon.html' import play, icon %}
+{% set first = last_reads.items[0] %}
 <section class="mx-4 mb-12 m:mb-16">
-    {{ heading('clock', 'از جایی که رها کردی ادامه بده', level='h2') }}
-    <div class="grid l:grid-cols-2 gap-6">
-        {% for entry in last_reads %}{% include 'components/items/continue_reading_item.html' %}{% endfor %}
+    <h2 class="row-title">از جایی که رها کردید ادامه دهید</h2>
+    <div class="resume-grid {% if last_reads.total == 1 %}is-single{% endif %}">
+        <a href="{{ url_for('book_bp.reader_view', book_slug=first.book.slug, idea=first.last_order) }}" class="resume-big">
+            <img src="{{ first.book.cover_image|cover }}" alt="">
+            <span>
+                <strong>{{ first.book.title }}</strong>{{ first.book.author_name }}
+                <span role="progressbar" aria-valuenow="{{ first.percent }}" aria-valuemin="0" aria-valuemax="100" aria-label="پیشرفت مطالعه" class="resume-bar"><span style="width: {{ first.percent }}%"></span></span>
+                <span class="resume-go">{{ play() }}{{ 'ادامه' if first.percent else 'شروع' }}</span>
+            </span>
+        </a>
+        {% if last_reads.total > 1 %}
+        <div>
+            {% for entry in last_reads.items[1:] %}{% include 'components/items/continue_reading_item.html' %}{% endfor %}
+            {% if last_reads.total > 3 %}<a class="resume resume-all" href="{{ url_for('dashboard_bp.started_view') }}">بیشتر<span>{{ icon('forth') }}</span></a>{% endif %}
+        </div>
+        {% endif %}
     </div>
 </section>
 {% endif %}

@@ -1,0 +1,16 @@
+{% extends 'base/dashboard/base.html' %}
+{% from 'components/icon.html' import heading %}
+
+{% block title %}ورق - اینفوگرافیک‌ها{% endblock %}
+
+{% block content %}
+<section class="member-page">
+    {{ heading('board', 'اینفوگرافیک‌ها', 'ایده‌های اصلی کتاب‌ها در یک تصویر') }}
+    {% if items.total %}
+    <div class="board-grid">
+        {% for item in items %}<a href="{{ url_for('dashboard_bp.infographic_view', infographic_id=item.id) }}"><img src="{{ item.image|media }}" alt="" loading="lazy"><strong>{{ item.title }}</strong></a>{% endfor %}
+    </div>
+    {% include 'components/navigations/pagination.html' %}
+    {% else %}<div class="empty">هنوز اینفوگرافیکی نیست. به‌محض آماده شدن، همین‌جا می‌آید.</div>{% endif %}
+</section>
+{% endblock %}

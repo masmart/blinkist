@@ -1,0 +1,19 @@
+{% extends 'base/admin/base.html' %}
+{% from 'components/admin_picker.html' import picker %}
+
+{% block header %}{% endblock %}
+
+{% block content %}
+<form method="post" enctype="multipart/form-data" class="bg-white p-6 shadow sm:rounded-lg space-y-6">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h1 class="text-lg font-medium">اینفوگرافیک</h1>
+    {% if item.image %}<img data-preview class="h-64 object-contain" src="{{ item.image|media }}" alt="">{% endif %}
+    <label class="block text-sm">تصویر<input type="file" name="image" accept=".jpg,.jpeg,.png,.webp" {% if not item.id %}required{% endif %} class="mt-1 block max-w-full"></label>
+    <label class="block text-sm">عنوان<input name="title" required maxlength="255" value="{{ item.title or '' }}" class="mt-1 block w-full rounded-md border-gray-300 text-sm focus:border-blue focus:ring-blue"></label>
+    <label class="block text-sm">توضیح (اختیاری)<textarea name="description" rows="4" class="mt-1 block w-full rounded-md border-gray-300 text-sm focus:border-blue focus:ring-blue">{{ item.description or '' }}</textarea></label>
+    {% set chosen = [] %}{% for book in books %}{% set _ = chosen.append({'id': book.id, 'title': book.title, 'note': book.author_name}) %}{% endfor %}
+    {{ picker('book', 'books', chosen, 'کتاب مربوط (اختیاری)', single=true) }}
+    <label class="flex items-center gap-2 text-sm"><input name="published" type="checkbox" {% if not item.is_draft %}checked{% endif %}> در سایت نمایش داده شود</label>
+    <button class="rounded-md bg-midnight px-4 py-2 text-sm font-medium text-white hover:text-white">ذخیره</button>
+</form>
+{% endblock %}

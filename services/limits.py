@@ -15,6 +15,8 @@ LIMITS = {
     'mail-account': (4, 60),
     'contact-ip': (5, 60),
     'coupon-user': (10, 60),
+    'gift-user': (10, 60),
+    'check-user': (20, 60),
 }
 
 

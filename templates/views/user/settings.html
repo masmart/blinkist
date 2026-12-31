@@ -13,11 +13,14 @@
     <section>
         <h2>اشتراک شما</h2>
         <div class="plan"><strong>{{ 'اشتراک کامل' if until else 'رایگان' }}</strong>{% if until %}تا {{ until|jalali }} فعال است.{% else %}اشتراک فعالی ندارید؛ هر روز یک کتاب برای شما باز است.{% endif %}</div>
-        {% if subscription_required %}<a class="small-button is-green" href="{{ url_for('subscription_bp.plans_view') }}">{{ 'تمدید' if until else 'دیدن طرح‌ها' }}</a>{% endif %}
+    </section>
+    {% if subscription_required %}<section><a class="wide-button" href="{{ url_for('subscription_bp.plans_view') }}">{{ 'تمدید اشتراک' if until else 'ارتقای حساب' }}</a></section>{% endif %}
+    <section class="links">
+        <a href="{{ url_for('subscription_bp.redeem_view') }}">کد هدیه دارید؟</a>
         {% if orders %}
-        <details class="mt-6"><summary class="cursor-pointer text-blue">پرداخت‌ها</summary>
+        <details><summary>سابقهٔ پرداخت‌ها</summary>
             <ul class="mt-2 divide-y divide-lightest-grey text-sm">
-                {% for order in orders %}<li><a class="flex flex-wrap justify-between gap-2 py-2" href="{{ url_for('subscription_bp.result_view', token=order.token) }}"><span>{{ order.plan_name }} · {{ order.created_at|jalali }}</span><span>{{ order.amount|toman if order.amount else 'رایگان' }} · {{ {'paid': 'پرداخت‌شده', 'pending': 'در انتظار', 'failed': 'ناموفق'}[order.status] }}</span></a></li>{% endfor %}
+                {% for order in orders %}<li><a class="flex flex-wrap justify-between gap-2 py-2" href="{{ url_for('subscription_bp.result_view', token=order.token) }}"><span>{{ order.plan_name }}{% if order.is_gift %} (هدیه){% endif %} · {{ order.created_at|jalali }}</span><span>{{ order.amount|toman if order.amount else 'رایگان' }} · {{ {'paid': 'پرداخت‌شده', 'pending': 'در انتظار', 'failed': 'ناموفق'}[order.status] }}</span></a></li>{% endfor %}
             </ul>
         </details>
         {% endif %}
@@ -25,9 +28,8 @@
     {% endif %}
     <section>
         <h2>ورود به حساب</h2>
-        <div class="setting"><p><strong>ایمیل</strong><span dir="ltr">{{ current_user.email }}</span></p></div>
         <details class="setting">
-            <summary><p><strong>نام</strong>{{ current_user.full_name or 'هنوز نوشته نشده' }}</p><span class="small-button">تغییر</span></summary>
+            <summary>{{ icon('pen') }}<p><strong>نام</strong>{{ current_user.full_name or 'هنوز نوشته نشده' }}</p><span class="small-button">تغییر</span></summary>
             <form method="post">
                 {{ action('name') }}
                 <label>نام<input name="full_name" maxlength="255" autocomplete="name" value="{{ current_user.full_name or '' }}"></label>
@@ -35,7 +37,16 @@
             </form>
         </details>
         <details class="setting">
-            <summary><p><strong>رمز عبور</strong><span dir="ltr">••••••••</span></p><span class="small-button">تغییر</span></summary>
+            <summary>{{ icon('mail') }}<p><strong>ایمیل</strong><span dir="ltr">{{ current_user.email }}</span></p><span class="small-button">تغییر</span></summary>
+            <form method="post">
+                {{ action('email') }}
+                <label>ایمیل تازه<input name="email" type="email" autocomplete="email" required maxlength="255" dir="ltr"></label>
+                <label>رمز عبور<input name="current_password" type="password" autocomplete="current-password" required dir="ltr"></label>
+                <button class="small-button is-green">تغییر ایمیل</button>
+            </form>
+        </details>
+        <details class="setting">
+            <summary>{{ icon('lock') }}<p><strong>رمز عبور</strong><span dir="ltr">••••••••</span></p><span class="small-button">تغییر</span></summary>
             <form method="post">
                 {{ action('password') }}
                 <label>رمز فعلی<input name="current_password" type="password" autocomplete="current-password" required dir="ltr"></label>
@@ -45,29 +56,118 @@
         </details>
         <form method="post" class="mt-6">
             {{ action('sessions') }}
-            <p><strong>خروج از همهٔ دستگاه‌ها</strong>همهٔ گوشی‌ها و مرورگرهای دیگری که با این حساب وارد شده‌اند خارج می‌شوند. این مرورگر وارد می‌ماند.</p>
+            <p><strong>خروج از همهٔ دستگاه‌ها</strong>همهٔ گوشی‌ها و مرورگرهای دیگری که با این حساب وارد شده‌اند خارج می‌شوند. اگر دستگاهی را گم کرده‌اید یا فکر می‌کنید کس دیگری وارد حسابتان شده، این را بزنید. این مرورگر وارد می‌ماند.</p>
             <button class="small-button">خروج از دستگاه‌های دیگر</button>
         </form>
     </section>
+    <section data-check="{{ url_for('user_bp.check_view') }}" data-token="{{ csrf_token() }}">
+        <h2>رفع اشکال</h2>
+        <p>صوت یا متن باز نمی‌شود؟ اتصال، حساب و پخش صدا را همین‌جا بررسی کنید. در پایان یک کد می‌گیرید که پشتیبانی با آن نتیجه را می‌بیند.</p>
+        <button type="button" class="small-button" data-check-go>بررسی اتصال</button>
+        <div class="note mt-4" role="status" data-check-result hidden></div>
+    </section>
     <section>
-        <h2>کمک</h2>
-        <p>صوت یا متن باز نمی‌شود، یا پیشنهادی دارید؟ برایمان بنویسید.</p>
-        <a class="small-button" href="{{ url_for('site_bp.contact_view') }}">پیام به پشتیبانی</a>
+        <h2>حریم خصوصی</h2>
+        <p>انتخاب کنید ورق در این مرورگر چه کوکی‌هایی داشته باشد. هر وقت خواستید عوضش کنید.</p>
+        <button type="button" class="small-button" data-dialog="cookies">تنظیم کوکی‌ها</button>
+        <dialog class="door" id="cookies" aria-labelledby="cookies-title">
+            <button type="button" class="door-close" data-dialog-close aria-label="بستن">{{ icon('close') }}</button>
+            <h2 id="cookies-title">کوکی‌ها</h2>
+            <form method="post" class="switches">
+                {{ action('cookies') }}
+                <label class="switch-row"><span><strong>ضروری</strong>برای ورود به حساب و امنیت لازم است و خاموش نمی‌شود.</span><input type="checkbox" class="switch" checked disabled></label>
+                <label class="switch-row"><span><strong>آمار استفاده</strong>با Microsoft Clarity می‌بینیم صفحه‌ها چطور استفاده می‌شوند تا بهترشان کنیم.</span><input type="checkbox" class="switch" name="analytics" {% if analytics %}checked{% endif %}></label>
+                <button class="door-main">ذخیره</button>
+            </form>
+        </dialog>
+    </section>
+    <section>
+        <div class="team">
+            <div><h2>ورق را برای تیمتان می‌خواهید؟</h2><p>برای شرکت‌ها و گروه‌ها اشتراک گروهی می‌سازیم. بنویسید چند نفر هستید تا با شما هماهنگ کنیم.</p><a class="small-button is-green" href="{{ url_for('site_bp.contact_view', about='team') }}">پیام دربارهٔ اشتراک گروهی</a></div>
+            <svg viewBox="0 0 200 150" aria-hidden="true"><rect width="200" height="150" rx="16" fill="#CFE0FF"/><path d="M0 118h200v16a16 16 0 0 1-16 16H16a16 16 0 0 1-16-16z" fill="#113149"/><circle cx="46" cy="62" r="15" fill="#113149"/><path d="M18 118c0-24 12-36 28-36s28 12 28 36z" fill="#2CDE80"/><circle cx="154" cy="62" r="15" fill="#113149"/><path d="M126 118c0-24 12-36 28-36s28 12 28 36z" fill="#FBD985"/><circle cx="100" cy="46" r="17" fill="#113149"/><path d="M66 118c0-32 14-48 34-48s34 16 34 48z" fill="#2367E9"/><path d="M100 100c-8-5-18-6-28-6v24c10 0 20 1 28 6 8-5 18-6 28-6V94c-10 0-20 1-28 6z" fill="#fff"/><path d="M100 100v24" stroke="#BCC8CD" stroke-width="2"/></svg>
+        </div>
     </section>
     {% if not current_user.is_admin %}
     <section>
         <h2 class="text-raspberry">بخش حساس</h2>
-        <p>این کار برگشت ندارد.</p>
-        <details class="danger">
-            <summary><p><strong>حذف حساب</strong>کتابخانه، قفسه‌ها، هایلایت‌ها و پیشرفت شما پاک می‌شود. سابقهٔ پرداخت بدون نام و ایمیل می‌ماند.</p><span class="small-button is-red">حذف حساب</span></summary>
+        <p>این کار دسترسی شما را تمام می‌کند و داده‌هایتان را پاک می‌کند. برگشت ندارد.</p>
+        <div class="danger"><details>
+            <summary><p><strong>حذف حساب</strong>کتابخانه، قفسه‌ها، هایلایت‌ها و پیشرفت شما پاک می‌شود و باقی‌ماندهٔ اشتراک از بین می‌رود.</p><span class="small-button is-red">حذف حساب</span></summary>
             <form method="post" data-confirm="حساب و همهٔ داده‌های آن برای همیشه پاک شود؟">
                 {{ action('close') }}
                 <label>برای تأیید، رمز عبورتان را بنویسید<input name="current_password" type="password" autocomplete="current-password" required dir="ltr"></label>
                 <button class="small-button is-red">حساب مرا حذف کن</button>
             </form>
         </details>
+            <p class="note"><b>دربارهٔ حریم خصوصی:</b> نام و ایمیل شما هم پاک می‌شود. فقط سابقهٔ پرداخت می‌ماند، بدون نام و ایمیل.</p>
+        </div>
     </section>
     {% endif %}
+    {% elif tab == 'content' %}
+    <section>
+        <h2>زبان کتاب‌ها</h2>
+        <p>زبان‌هایی را که می‌خوانید روشن کنید. در پیشنهادها، کاوش و جست‌وجو فقط کتاب‌های همین زبان‌ها را نشان می‌دهیم، پس دست‌کم یکی باید روشن باشد.</p>
+        <form method="post" class="switches" data-switches data-least-one>
+            {{ action('languages') }}
+            <div class="switch-box">
+                {% for code, name, own in languages %}
+                <label class="switch-row"><b class="switch-code">{{ code|upper }}</b><span><strong>نمایش کتاب‌های {{ name }}</strong>{{ own }}</span><input type="checkbox" class="switch" name="language" value="{{ code }}" {% if code in picked %}checked{% endif %}></label>
+                {% endfor %}
+            </div>
+            <noscript><button class="small-button is-green">ذخیره</button></noscript>
+            <p class="switch-saved" role="status" data-saved></p>
+        </form>
+        <p class="note">کتاب‌هایی که ذخیره یا شروع کرده‌اید در کتابخانه‌تان می‌مانند، به هر زبانی که باشند.</p>
+    </section>
+    <section>
+        <h2>علاقه‌مندی‌ها</h2>
+        <p>دسته‌ها و موضوع‌هایی که دوست دارید؛ پیشنهادها بر اساس آن‌ها چیده می‌شود.</p>
+        <a class="small-button" href="{{ url_for('dashboard_bp.interests_view') }}">تغییر علاقه‌مندی‌ها</a>
+    </section>
+    {% elif tab == 'letters' %}
+    <section>
+        <h2>ایمیل‌هایی که می‌گیرید</h2>
+        <form method="post" class="switches" data-switches>
+            {{ action('letters') }}
+            <label class="switch-row is-first"><span><strong>همهٔ ایمیل‌ها</strong>همه را یک‌جا روشن یا خاموش کنید. ایمیل‌های لازم دربارهٔ حساب و اشتراکتان، مثل بازیابی رمز، همیشه فرستاده می‌شود.</span><input type="checkbox" class="switch" name="all" data-all {% if picked %}checked{% endif %}></label>
+            <p class="note" data-all-off {% if picked %}hidden{% endif %}>همهٔ ایمیل‌ها خاموش است. برای انتخاب تک‌تک آن‌ها، اول کلید بالا را روشن کنید.</p>
+            {% if not enabled %}<p class="note">فرستادن ایمیل هنوز راه نیفتاده است. انتخاب شما ذخیره می‌شود و از همان روز اول رعایت می‌شود.</p>{% endif %}
+            {% for title, about, kinds in groups %}
+            <fieldset data-group {% if not picked %}disabled{% endif %}>
+                <legend>{{ title }}</legend><p>{{ about }}</p>
+                <div class="switch-box">
+                    {% for kind, (name, often, line) in kinds.items() %}
+                    <label class="switch-row"><span><strong>{{ name }}<i>{{ often }}</i></strong>{{ line }}</span><input type="checkbox" class="switch" name="letter" value="{{ kind }}" {% if kind in picked %}checked{% endif %}></label>
+                    {% endfor %}
+                </div>
+            </fieldset>
+            {% endfor %}
+            <noscript><button class="small-button is-green">ذخیره</button></noscript>
+            <p class="switch-saved" role="status" data-saved></p>
+        </form>
+    </section>
+    {% elif tab == 'gifts' %}
+    <section>
+        <h2>هدیه‌هایی که خریده‌اید</h2>
+        <p>هدیه را باز کنید تا کد آن را ببینید، چاپ کنید یا برای کسی بفرستید.</p>
+        {% if gifts %}
+        <ul class="gift-list">
+            {% for gift in gifts %}<li><a href="{{ url_for('subscription_bp.result_view', token=gift.order.token) }}">{{ icon('gift') }}<span><strong>{{ gift.name }}</strong>{{ gift.days|fa }} روز · {{ gift.created_at|jalali }}</span><em>{{ {'ready': 'آمادهٔ استفاده', 'used': 'استفاده‌شده', 'cancelled': 'باطل‌شده'}[gift.status] }}</em></a></li>{% endfor %}
+        </ul>
+        {% if can_give %}<a class="small-button is-navy mt-6" href="{{ url_for('subscription_bp.gift_view') }}">هدیهٔ تازه</a>{% endif %}
+        {% else %}
+        <div class="gift-none">
+            <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="23" width="34" height="20" rx="2" fill="#113149"/><rect x="4" y="14" width="40" height="10" rx="2" fill="#1D4A6B"/><path d="M21 14h6v29h-6zM7 30h34v5H7z" fill="#2CDE80"/><path d="M24 14C16 16 11 12 13 8s9-2 11 6c2-8 9-10 11-6s-3 8-11 6z" fill="#2CDE80" stroke="#113149" stroke-width="1.500"/></svg>
+            <span><strong>هنوز هدیه‌ای نخریده‌اید</strong>{% if can_give %}اشتراک ورق را به کسی که کتاب دوست دارد هدیه بدهید.{% else %}فعلاً طرحی برای هدیه دادن نیست.{% endif %}</span>
+            {% if can_give %}<a class="small-button is-navy" href="{{ url_for('subscription_bp.gift_view') }}">هدیه دادن</a>{% endif %}
+        </div>
+        {% endif %}
+    </section>
+    <section>
+        <h2>کد هدیه دارید؟</h2>
+        <p>کد را وارد کنید تا روزهای آن به اشتراکتان اضافه شود.</p>
+        <a class="small-button" href="{{ url_for('subscription_bp.redeem_view') }}">فعال کردن کد</a>
+    </section>
     {% else %}
     <section>
         <h2>نصب روی گوشی</h2>

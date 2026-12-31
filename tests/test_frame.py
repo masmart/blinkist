@@ -14,7 +14,7 @@ def frame(page):
 
 
 def small_frame(page):
-    return page.count('class="site-header"'), page.count('small-footer'), page.count('فهرست ورق را ببینید')
+    return page.count('class="site-header"') + page.count('class="shell-bar"'), page.count('small-footer'), page.count('فهرست ورق را ببینید')
 
 
 @pytest.mark.parametrize('path', PUBLIC + ('/book/shown', '/category/psychology'))

@@ -1,0 +1,19 @@
+{% extends 'base/dashboard/base.html' %}
+
+{% block title %}ورق - هدیه دادن{% endblock %}
+
+{% block content %}
+<section class="w-full max-w-[60rem] mx-auto pt-6 m:pt-16 px-4 m:px-12 pb-16">
+    {% with heading='اشتراک ورق را هدیه بدهید', subheading='یک طرح انتخاب کنید. بعد از پرداخت یک کد می‌گیرید و برای هر کسی که خواستید می‌فرستید.' %}{% include 'components/navigations/page_header.html' %}{% endwith %}
+    <div class="grid m:grid-cols-3 gap-6">
+        {% for plan in plans %}
+        <div class="flex flex-col rounded border-2 border-light-grey p-6 text-midnight">
+            <h2 class="font-bold text-h35">{{ plan.name }}</h2>
+            <p class="text-dark-grey mb-4">{{ plan.days|fa }} روز</p>
+            <p class="font-bold text-h3 mb-6">{{ plan.price|toman }}</p>
+            <a class="mt-auto text-center rounded bg-green font-bold py-3 hover:bg-green-1" href="{{ url_for('subscription_bp.checkout_view', plan_id=plan.id, gift=1) }}">هدیه دادن این طرح</a>
+        </div>
+        {% else %}<p class="text-dark-grey">فعلاً طرحی برای هدیه دادن نیست.</p>{% endfor %}
+    </div>
+</section>
+{% endblock %}

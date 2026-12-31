@@ -1,0 +1,8 @@
+{# The coloured square of a class: its title over waves of sound around the speaker. #}
+<span class="class-card is-{{ item.color }}">
+    {% if not item.is_over %}<span class="class-live">{{ icon('camera') }}زنده</span>{% endif %}
+    <strong>{{ item.title }}</strong>
+    {% if item.subtitle %}<em>{{ item.subtitle }}</em>{% endif %}
+    <svg viewBox="0 0 192 60" aria-hidden="true"><path d="M15 14a6 16 0 0 0 0 32zM29 11a9 19 0 0 0 0 38zM46 8a13 22 0 0 0 0 44zM177 14a6 16 0 0 1 0 32zM163 11a9 19 0 0 1 0 38zM146 8a13 22 0 0 1 0 44z"/><circle cx="74" cy="30" r="24"/><circle cx="118" cy="30" r="24"/></svg>
+    {% if item.speaker_image %}<img src="{{ item.speaker_image|media }}" alt="">{% else %}<span class="class-face" aria-hidden="true">{{ item.speaker[:1] }}</span>{% endif %}
+</span>

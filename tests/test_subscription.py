@@ -220,8 +220,8 @@ def test_the_offer_waits_for_the_confirmed_address(app, shop, monkeypatch):
 
 
 def test_the_plans_are_linked_from_every_page(app, client, member, shop):
-    for browser, path in ((client, '/'), (member, '/dashboard/')):
-        assert browser.get(path).text.count('طرح‌ها و قیمت‌ها') == 2
+    assert client.get('/').text.count('طرح‌ها و قیمت‌ها') == 2
+    assert 'طرح‌ها و قیمت‌ها' in member.get('/dashboard/').text
     app.config['SUBSCRIPTION_REQUIRED'] = False
     assert 'طرح‌ها و قیمت‌ها' not in client.get('/').text
 

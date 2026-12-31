@@ -3,6 +3,7 @@ from flask_login import current_user, login_required
 
 from models.Book import Books
 from models.Topic import Topics
+from services.books import shown_books
 from services.unit_of_work import transaction
 
 
@@ -15,7 +16,7 @@ def index():
 def show(topic_id):
     topic = Topics.active().filter_by(id=topic_id).first_or_404()
     page = request.args.get('page', 1, type=int)
-    books = Books.active().filter(Books.topics.any(Topics.id == topic_id)).order_by(
+    books = shown_books().filter(Books.topics.any(Topics.id == topic_id)).order_by(
         Books.id.desc()
     ).paginate(page=page, per_page=20, error_out=False)
     followed = current_user.is_authenticated and topic in current_user.followed_topics

@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta, timezone
 
+from flask_login import current_user
 from sqlalchemy import func, literal, or_, select, union_all
 from sqlalchemy.exc import IntegrityError
 
@@ -22,6 +23,24 @@ SORTS = {
     'alphabet': (Books.title.asc(), Books.id.asc()),
     'newest': (Books.id.desc(),),
 }
+
+# Languages a book's text can be in: code, name in Persian, own name.
+LANGUAGES = {
+    'fa': ('فارسی', 'فارسی'), 'en': ('انگلیسی', 'English'), 'ar': ('عربی', 'العربية'), 'tr': ('ترکی', 'Türkçe'),
+    'de': ('آلمانی', 'Deutsch'), 'fr': ('فرانسوی', 'Français'), 'es': ('اسپانیایی', 'Español'),
+}
+
+
+def reading_languages(user):
+    """The codes a member picked, or an empty list for all."""
+    return [code for code in (user.languages or '').split(',') if code in LANGUAGES]
+
+
+def shown_books():
+    """Published books, only in the languages the signed-in member reads."""
+    query = Books.active()
+    picked = reading_languages(current_user) if current_user and current_user.is_authenticated else []
+    return query.filter(Books.language.in_(picked)) if picked else query
 
 
 class BookService:
@@ -106,16 +125,16 @@ class BookService:
             self.sync_counts(Books.query.filter_by(id=idea.book_id).one())
 
     def newest(self, limit):
-        return Books.active().order_by(Books.id.desc()).limit(limit).all()
+        return shown_books().order_by(Books.id.desc()).limit(limit).all()
 
     def popular(self, limit, exclude=()):
-        query = Books.active()
+        query = shown_books()
         if exclude:
             query = query.filter(Books.id.notin_(exclude))
         return query.order_by(*SORTS['relevant']).limit(limit).all()
 
     def in_category(self, category_id):
-        return Books.active().filter(Books.categories.any(Categories.id == category_id))
+        return shown_books().filter(Books.categories.any(Categories.id == category_id))
 
     def similar(self, book, limit=10):
         """Books that share the most authors, topics and categories with this one."""
@@ -129,7 +148,7 @@ class BookService:
         )).subquery()
         score = func.sum(shared.c.weight)
         found = select(shared.c.book_id, score.label('score')).group_by(shared.c.book_id).subquery()
-        return Books.active().join(found, found.c.book_id == Books.id).filter(Books.id != book.id).order_by(
+        return shown_books().join(found, found.c.book_id == Books.id).filter(Books.id != book.id).order_by(
             # Among equals, the nearest ones: otherwise a whole category would share one list.
             found.c.score.desc(), Books.rating.desc().nullslast(), func.abs(Books.id - book.id), Books.id,
         ).limit(limit).all()
@@ -144,7 +163,7 @@ class BookService:
         members = select(
             uses.c.book_id, func.count(uses.c.user_id.distinct()).label('count')
         ).group_by(uses.c.book_id).subquery()
-        query = self.in_category(category_id) if category_id else Books.active()
+        query = self.in_category(category_id) if category_id else shown_books()
         return query.outerjoin(members, members.c.book_id == Books.id).filter(Books.id.notin_(exclude)).order_by(
             # Oldest first among equals, so that this is not one more list of the newest.
             func.coalesce(members.c.count, 0).desc(), Books.total_rating.desc().nullslast(), Books.id,
@@ -193,6 +212,18 @@ class BookService:
         except IntegrityError:
             pass  # Another visitor came first.
 
+    def settle_day(self, day):
+        """The book of a coming day, held from now on because a letter names it."""
+        book = self.daily(day)
+        if book is not None and DailyPicks.query.filter_by(day=day).first() is None:
+            self._keep(day, book.id)
+        return book
+
+    def languages(self):
+        """Languages that have a published book, Persian first."""
+        used = {code for code, in Books.active().with_entities(Books.language).distinct()}
+        return [code for code in LANGUAGES if code in used or code == 'fa']
+
     def pick(self, day, book_id):
         """Choose the free book of a day, or leave it to its turn with ``None``."""
         with transaction() as session:
@@ -208,7 +239,7 @@ class BookService:
 
     def search(self, text, sort='relevant', drafts=False):
         pattern = like_pattern(text)
-        return (Books.kept() if drafts else Books.active()).filter(or_(
+        return (Books.kept() if drafts else shown_books()).filter(or_(
             Books.title.ilike(pattern, escape='\\'),
             Books.original_title.ilike(pattern, escape='\\'),
             Books.authors.any(or_(

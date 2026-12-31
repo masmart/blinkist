@@ -17,12 +17,12 @@ def _collections():
 
 @login_required
 def dashboard_view():
-    recommended = library_service.recommend(current_user, 21)
+    recommended = library_service.recommend(current_user, 25)
     return render_template(
         'views/dashboard/dashboard.html',
-        last_reads=library_service.continue_reading(current_user.id, 4),
-        picked=recommended[0] if recommended else None,
-        recommended=recommended[1:],
+        last_reads=library_service.started(current_user.id, size=3),
+        picked=recommended[:5],
+        recommended=recommended[5:],
         collections=_collections(),
     )
 
@@ -55,7 +55,7 @@ def explore_view():
 def library_view():
     return render_template(
         'views/dashboard/library.html',
-        last_reads=library_service.continue_reading(current_user.id, 6),
+        last_reads=library_service.started(current_user.id, size=3),
         bookmarked=library_service.bookmarked(current_user.id, size=12),
         finished=library_service.finished(current_user.id, size=12),
     )
@@ -90,6 +90,14 @@ def finished_view(page=1):
     return render_template(
         'views/dashboard/serp.html', view='finished',
         items=library_service.finished(current_user.id, page), root_dir=url_for('dashboard_bp.library_view'),
+    )
+
+
+@login_required
+def started_view(page=1):
+    return render_template(
+        'views/dashboard/started.html', items=library_service.started(current_user.id, page),
+        root_dir=url_for('dashboard_bp.library_view'),
     )
 
 

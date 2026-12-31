@@ -1,0 +1,31 @@
+{% extends 'base/admin/base.html' %}
+
+{% block header %}<h1 class="mx-auto max-w-7xl py-4 px-4 lg:px-8 text-lg font-medium text-dark-grey">ایمیل به اعضا</h1>{% endblock %}
+
+{% block content %}
+{% if not enabled %}<p class="mb-6 rounded bg-background-yellow p-4 text-sm">سرور ایمیل وصل نیست (MAIL_SERVER در فایل ‎.env). تا وصل نشود هیچ نامه‌ای فرستاده نمی‌شود؛ انتخاب اعضا ذخیره می‌شود.</p>{% endif %}
+<div class="grid grid-cols-2 m:grid-cols-3 l:grid-cols-6 gap-4 mb-6 px-4 sm:px-0">
+    {% for kind, (name, often, _) in kinds.items() %}<div class="rounded bg-pale-mint-grey p-4 text-sm text-midnight"><span class="block text-h3 font-bold">{{ readers[kind]|fa }}</span>{{ name }}<span class="block text-xs text-mid-grey">{{ 'خودکار، ' ~ often if kind not in occasional else 'شما می‌نویسید' }}</span></div>{% endfor %}
+</div>
+<form method="post" class="bg-white p-6 shadow sm:rounded-lg space-y-4 mb-6">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h2 class="font-bold">نامهٔ تازه</h2>
+    <p class="text-sm text-dark-grey">فقط به اعضایی می‌رسد که همین نوع ایمیل را در تنظیماتشان روشن کرده‌اند. پیوند خاموش کردن خودکار زیر هر نامه می‌آید.</p>
+    <label class="block text-sm max-w-xs">نوع<select name="kind" class="mt-1 block w-full rounded-md border-gray-300 text-sm focus:border-blue focus:ring-blue">{% for kind, (name, _, _) in occasional.items() %}<option value="{{ kind }}" {% if kind == form.kind %}selected{% endif %}>{{ name }} ({{ readers[kind]|fa }} نفر)</option>{% endfor %}</select></label>
+    <label class="block text-sm">موضوع<input name="subject" required maxlength="255" value="{{ form.subject }}" class="mt-1 block w-full rounded-md border-gray-300 text-sm focus:border-blue focus:ring-blue"></label>
+    <label class="block text-sm">متن<textarea name="body" required rows="8" maxlength="20000" class="mt-1 block w-full rounded-md border-gray-300 text-sm focus:border-blue focus:ring-blue">{{ form.body }}</textarea></label>
+    <div class="flex flex-wrap gap-3">
+        <button name="action" value="test" class="rounded-md border border-midnight px-4 py-2 text-sm font-medium">فرستادن نمونه به خودم</button>
+        <button name="action" value="send" class="rounded-md bg-midnight px-4 py-2 text-sm font-medium text-white hover:text-white" onclick="return confirm('این نامه برای همهٔ کسانی که این نوع را روشن کرده‌اند فرستاده شود؟')">فرستادن به همه</button>
+    </div>
+</form>
+<ul class="divide-y divide-gray-200 bg-white shadow sm:rounded-md mb-6">
+    {% for item in items %}
+    <li class="flex flex-wrap items-center justify-between gap-4 px-4 py-4">
+        <details class="min-w-0 flex-1"><summary class="cursor-pointer"><span class="font-medium text-midnight">{{ item.subject }}</span><span class="block text-sm text-mid-grey">{{ kinds[item.kind][0] }} · {{ item.created_at|jalali }} · به {{ sent.get(item.id, 0)|fa }} نفر فرستاده شد</span></summary><p class="mt-3 whitespace-pre-line text-sm leading-7">{{ item.body }}</p></details>
+        {% if item.finished_at %}<span class="text-sm text-mid-grey">تمام‌شده</span>{% else %}<form method="post" action="{{ url_for('admin_bp.letter_stop_view', mailing_id=item.id) }}" data-confirm="فرستادن این نامه متوقف شود؟"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="rounded bg-raspberry px-3 py-1.5 text-xs font-medium text-white">توقف</button></form>{% endif %}
+    </li>
+    {% else %}<li class="p-6 text-dark-grey">هنوز نامه‌ای فرستاده نشده است.</li>{% endfor %}
+</ul>
+{% include 'components/navigations/pagination.html' %}
+{% endblock %}

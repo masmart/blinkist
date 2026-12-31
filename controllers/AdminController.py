@@ -14,13 +14,14 @@ from models.Author import Authors
 from models.Book import Audios, Books, Ideas, book_authors, book_categories
 from models.Category import Categories
 from models.Collection import Collections, Curators, collection_books
+from models.Extras import Infographics, Masterclasses
 from models.Site import ContactMessages, SitePages
 from models.Subscription import Coupons, Orders, Plans, Subscriptions
 from models.Topic import Topics
 from models.User import Bookmarks, Users
 from services import book_update, importer, pages, recordings, settings
 from services.auth import AuthService
-from services.books import book_service
+from services.books import LANGUAGES, book_service
 from services.links import save_links
 from services.payments import get_gateway
 from services.storage import AUDIO_EXTENSIONS, IMAGE_EXTENSIONS, storage_service
@@ -169,6 +170,7 @@ def book_edit_view():
     book = _optional(Books)
     context = {
         'categories': Categories.active().order_by(Categories.name).all(),
+        'languages': LANGUAGES,
         'ideas': book_service.ideas(book.id) if book else [],
         'audios': Audios.active().filter_by(book_id=book.id).order_by(Audios.order, Audios.id).all() if book else [],
         'whole': _whole_audio(book) if book else None,
@@ -190,6 +192,7 @@ def book_edit_view():
         'who_should_read_3': _text('who-should-read-3', 255),
         'best_quote': _text('best-quote', 255),
         'purchase_url': _text('purchase-url', 255),
+        'language': _text('language') if _text('language') in LANGUAGES else book.language if book else 'fa',
         'read_time': max(0, request.form.get('read-time', type=int) or 0),
     }
     errors = _missing({'عنوان': values['title']})
@@ -703,6 +706,8 @@ DELETABLE = {
     'topic': (Topics, 'موضوع‌ها', 'admin_bp.topics_view'),
     'plan': (Plans, 'طرح‌ها', 'admin_bp.subscriptions_view'),
     'coupon': (Coupons, 'کدهای تخفیف', 'admin_bp.subscriptions_view'),
+    'masterclass': (Masterclasses, 'کلاس‌ها', 'admin_bp.masterclasses_view'),
+    'infographic': (Infographics, 'اینفوگرافیک‌ها', 'admin_bp.infographics_view'),
 }
 
 

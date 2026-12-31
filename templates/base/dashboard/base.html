@@ -24,12 +24,11 @@
 </head>
 
 <body>
-    {% with shell = true %}{% include 'components/header.html' %}{% endwith %}
-
     <div class="shell">
         {% include 'components/sidebar/sidebar.html' %}
         <div class="shell-shade" data-drawer-close hidden></div>
         <div class="shell-page">
+            {% include 'components/shell_bar.html' %}
             {% include 'components/flash.html' %}
             {% include 'components/notices.html' %}
             {% block content %}

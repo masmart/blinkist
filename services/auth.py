@@ -122,6 +122,49 @@ class AuthService:
             return False
         return True
 
+    def _mover(self):
+        return URLSafeTimedSerializer(current_app.config['SECRET_KEY'], salt='move-email')
+
+    def _is_taken(self, email, user):
+        return Users.query.filter(func.lower(Users.email) == email, Users.id != user.id).first() is not None
+
+    def move_email(self, user, email):
+        """Change the address: at once without a mail server, else after the
+        new address is confirmed. Returns 'done', 'sent', 'taken' or 'failed'."""
+        email = email.strip().lower()
+        if self._is_taken(email, user):
+            return 'taken'
+        if not mail_enabled():
+            return 'done' if self._set_email(user, email, confirmed=False) else 'taken'
+        link = site_url('user_bp.move_email_view', token=self._mover().dumps([user.id, user.email, email]))
+        sent = try_mail(
+            email, 'تغییر ایمیل حساب ورق',
+            f'برای این که این ایمیل، ایمیل حساب شما در ورق شود، پیوند زیر را تا یک ساعت دیگر باز کنید:\n\n{link}\n\n'
+            'اگر شما این را نخواسته‌اید، این نامه را نادیده بگیرید.',
+        )
+        return 'sent' if sent else 'failed'
+
+    def finish_move(self, token):
+        """Follow a link from ``move_email``; None when it is old or used."""
+        try:
+            user_id, old, new = self._mover().loads(token, max_age=RESET_MAX_AGE)
+        except (BadSignature, ValueError, TypeError):
+            return None
+        user = Users.allowed().filter_by(id=user_id, email=old).first()
+        if user is None or self._is_taken(new, user) or not self._set_email(user, new, confirmed=True):
+            return None
+        return user
+
+    @staticmethod
+    def _set_email(user, email, confirmed):
+        try:
+            with transaction():
+                user.email = email
+                user.email_verified_at = datetime.utcnow() if confirmed else None
+        except IntegrityError:
+            return False
+        return True
+
     def change_password(self, user, password):
         """Set a new password and sign out every existing session."""
         with transaction():

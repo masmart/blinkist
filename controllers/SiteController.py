@@ -29,6 +29,8 @@ def page_view(slug):
 
 def contact_view():
     form = {'name': '', 'email': current_user.email if current_user.is_authenticated else '', 'message': ''}
+    if request.args.get('about') == 'team':
+        form['message'] = 'برای اشتراک گروهی پیام می‌دهم.\nنام سازمان یا تیم: \nتعداد اعضا: '
     status = 200
     if request.method == 'POST':
         form = {name: request.form.get(name, '').strip() for name in form}

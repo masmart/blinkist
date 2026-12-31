@@ -1,7 +1,7 @@
 from flask import Blueprint
 
 from controllers.UserController import (
-    forgot_view, login_view, logout_view, register_view, reset_view, settings_view,
+    check_view, forgot_view, letters_off_view, login_view, logout_view, move_email_view, register_view, reset_view, settings_view,
     verify_notice_view, verify_view,
 )
 
@@ -15,3 +15,6 @@ user_bp.route('/reset/<token>', methods=['GET', 'POST'])(reset_view)
 user_bp.route('/verify', methods=['GET', 'POST'])(verify_notice_view)
 user_bp.route('/verify/<token>', methods=['GET'])(verify_view)
 user_bp.route('/settings', methods=['GET', 'POST'])(settings_view)
+user_bp.route('/check', methods=['GET', 'POST'])(check_view)
+user_bp.route('/email/<token>', methods=['GET'])(move_email_view)
+user_bp.route('/letters/<token>', methods=['GET', 'POST'])(letters_off_view)

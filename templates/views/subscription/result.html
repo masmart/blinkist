@@ -4,7 +4,19 @@
 
 {% block content %}
 <section class="w-full max-w-[40rem] mx-auto pt-6 m:pt-16 px-4 m:px-12 pb-16 text-midnight">
-    {% if order.status == 'paid' %}
+    {% if gift %}
+    <h1 class="font-bold text-h2 mb-4 no-print">هدیه آماده است</h1>
+    <p class="mb-6 no-print">{% if gift.status == 'ready' %}این کد را برای کسی که می‌خواهید بفرستید یا کارت را چاپ کنید. کد یک بار استفاده می‌شود.{% elif gift.status == 'used' %}این کد در {{ gift.redeemed_at|jalali }} استفاده شد.{% else %}این کد باطل شده است.{% endif %}</p>
+    <div class="gift-card">
+        <img src="{{ url_for('static', filename='images/varaq-logo.svg') }}" alt="ورق">
+        <p>{{ gift.days|fa }} روز اشتراک ورق، هدیه برای شما</p>
+        <strong dir="ltr">{{ gift.code }}</strong>
+        <p>برای فعال کردن، این نشانی را باز کنید:<br><bdi>{{ site_root() }}{{ url_for('subscription_bp.redeem_view') }}</bdi></p>
+    </div>
+    <div class="flex flex-wrap gap-3 mb-6 no-print">
+        {% if gift.status == 'ready' %}<input type="hidden" data-link value="{{ gift.days|fa }} روز اشتراک ورق هدیهٔ شماست. کد: {{ gift.code }} - {{ site_root() }}{{ url_for('subscription_bp.redeem_view', code=gift.code) }}"><button type="button" data-copy-link class="rounded bg-midnight text-white px-6 py-3">کپی کد و پیوند</button><button type="button" data-print class="rounded border-2 border-midnight px-6 py-2.5">چاپ کارت</button>{% endif %}
+    </div>
+    {% elif order.status == 'paid' %}
     <h1 class="font-bold text-h2 mb-4">{{ 'پرداخت انجام شد' if order.amount else 'اشتراک فعال شد' }}</h1>
     <p class="mb-6">{% if until %}اشتراک شما تا {{ until|jalali }} فعال است.{% else %}مدت این اشتراک تمام شده است.{% endif %}</p>
     {% elif order.status == 'failed' %}
@@ -14,14 +26,16 @@
     <h1 class="font-bold text-h2 mb-4">پرداخت هنوز تأیید نشده</h1>
     <p class="mb-6">جواب قطعی از درگاه نگرفته‌ایم. پیش از پرداخت دوباره، وضعیت را بررسی کنید.</p>
     {% endif %}
-    <dl class="grid grid-cols-2 gap-3 rounded bg-pale-mint-grey p-4 mb-6">
+    <dl class="grid grid-cols-2 gap-3 rounded bg-pale-mint-grey p-4 mb-6 no-print">
         <dt>طرح</dt><dd>{{ order.plan_name }}</dd>
         <dt>مبلغ</dt><dd>{{ order.amount|toman if order.amount else 'رایگان' }}</dd>
         {% if order.discount %}<dt>تخفیف</dt><dd>{{ order.discount|toman }}</dd>{% endif %}
         <dt>شمارهٔ سفارش</dt><dd>{{ order.id|fa }}</dd>
         {% if order.receipt %}<dt>کد پیگیری</dt><dd dir="ltr" class="text-right">{{ order.receipt }}</dd>{% endif %}
     </dl>
-    {% if order.status == 'paid' %}
+    {% if gift %}
+    <a class="text-blue no-print" href="{{ url_for('user_bp.settings_view', tab='gifts') }}">همهٔ هدیه‌های شما</a>
+    {% elif order.status == 'paid' %}
     <a class="inline-block rounded bg-green font-bold px-8 py-3" href="{{ url_for('dashboard_bp.dashboard_view') }}">شروع مطالعه</a>
     {% else %}
     <div class="flex flex-wrap gap-3">

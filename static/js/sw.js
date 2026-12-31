@@ -1,13 +1,13 @@
 // Keeps the site's own files and the books saved for offline reading.
 // Everything asks the network first, so a new release is never held back.
-const SHELL = 'varaq-shell-v1';
+const SHELL = 'varaq-shell-v2';
 const BOOKS = 'varaq-books';
 const FILES = [
     '/offline',
     '/static/css/dist/output.css', '/static/css/style.css', '/static/css/fonts.css',
     '/static/css/header.css', '/static/css/reader.css', '/static/css/player.css',
     '/static/css/fonts/woff2/IRANSansX-Bold.woff2', '/static/css/fonts/woff2/IRANSansX-Regular.woff2',
-    '/static/js/turbo.js', '/static/js/offline.js', '/static/js/player.js', '/static/js/reader.js', '/static/js/app.js', '/static/js/header.js',
+    '/static/js/turbo.js', '/static/js/offline.js', '/static/js/player.js', '/static/js/reader.js', '/static/js/app.js', '/static/js/header.js', '/static/js/member.js',
     '/static/images/cover-placeholder.svg', '/static/images/icon-192.png',
 ];
 const LOOSE = { ignoreSearch: true, ignoreVary: true };

@@ -1,0 +1,15 @@
+{% extends 'base/dashboard/base.html' %}
+{% from 'components/icon.html' import heading %}
+
+{% block title %}ورق - در حال مطالعه{% endblock %}
+
+{% block content %}
+<section class="member-page">
+    {% with referer='کتابخانهٔ من', page_title='در حال مطالعه' %}{% include 'components/navigations/breadcrumb.html' %}{% endwith %}
+    {{ heading('started', 'در حال مطالعه', items.total|fa ~ ' عنوان') }}
+    {% if items.total %}
+    <div class="grid l:grid-cols-2 gap-6 mb-12">{% for entry in items %}{% include 'components/items/continue_reading_item.html' %}{% endfor %}</div>
+    {% include 'components/navigations/pagination.html' %}
+    {% else %}<div class="empty">کتاب نیمه‌کاره‌ای ندارید.</div>{% endif %}
+</section>
+{% endblock %}

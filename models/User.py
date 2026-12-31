@@ -15,6 +15,9 @@ class Users(UserMixin, TimestampMixin, SoftDeleteMixin, AuditMixin, db.Model):
     is_admin = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
     email_verified_at = db.Column(db.DateTime, nullable=True)
     blocked_at = db.Column(db.DateTime, nullable=True)
+    # Codes with commas between them. No languages chosen means all of them.
+    languages = db.Column(db.String(100), nullable=True)
+    letters = db.Column(db.String(100), nullable=False, default='', server_default='')
     bookmarks = db.relationship("Bookmarks", backref="user", lazy=True)
 
     followed_topics = db.relationship("Topics", secondary="user_topics")

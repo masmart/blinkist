@@ -1,15 +1,9 @@
 {# The one header of the site.
-   ``landing``: the page has its own search. ``shell``: the page has a side bar to open on a phone.
+   Members' pages have shell_bar.html instead. ``landing``: the page has its own search.
    ``bare``: no database, for the offline page and for a failure. #}
 <header class="site-header">
     <div class="site-bar">
-        {% if shell %}
-        <button type="button" class="site-drawer" data-drawer-open aria-label="باز کردن منو" aria-controls="side-bar" aria-expanded="false">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20M2 12h20M2 19h20" /></svg>
-        </button>
-        {% endif %}
-        {# Members stay in their own pages, where the player keeps playing. #}
-        <a href="{{ url_for('dashboard_bp.dashboard_view') if shell else url_for('main') }}" class="site-logo">
+        <a href="{{ url_for('main') }}" class="site-logo">
             <img src="{{ url_for('static', filename='images/varaq-logo.svg') }}" alt="ورق">
         </a>
         {% if not bare %}

@@ -47,6 +47,8 @@ class Books(TimestampMixin, SoftDeleteMixin, db.Model):
     who_should_read_3 = db.Column(db.String(255), nullable=True)
     best_quote = db.Column(db.String(255), nullable=True)
     cover_image = db.Column(db.String(2083), nullable=True)
+    # The language of the text on the site, not of the original.
+    language = db.Column(db.String(5), nullable=False, default='fa', server_default='fa', index=True)
     purchase_url = db.Column(db.String(255), nullable=True)
     slug = db.Column(db.String(255), nullable=False, unique=True, index=True)
     original_title = db.Column(db.String(255), nullable=False)

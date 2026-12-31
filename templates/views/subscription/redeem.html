@@ -1,0 +1,14 @@
+{% extends 'base/dashboard/base.html' %}
+
+{% block title %}ورق - فعال کردن کد هدیه{% endblock %}
+
+{% block content %}
+<section class="w-full max-w-[40rem] mx-auto pt-6 m:pt-16 px-4 m:px-12 pb-16 text-midnight">
+    {% with heading='کد هدیه', subheading='کدی را که گرفته‌اید وارد کنید. روزهای آن به آخر اشتراک شما اضافه می‌شود.' %}{% include 'components/navigations/page_header.html' %}{% endwith %}
+    <form method="post" class="flex flex-wrap gap-3">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input name="code" value="{{ code }}" required maxlength="40" dir="ltr" autocomplete="off" aria-label="کد هدیه" placeholder="XXXX-XXXX-XXXX" class="grow h-12 rounded border-2 border-light-grey px-3 uppercase focus:border-green focus:ring-0">
+        <button class="rounded bg-green font-bold px-8 h-12 hover:bg-green-1">فعال کردن</button>
+    </form>
+</section>
+{% endblock %}

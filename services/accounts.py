@@ -2,7 +2,9 @@
 from datetime import datetime
 from secrets import token_urlsafe
 
+from models.Extras import MasterclassSeats
 from models.Activity import Highlight, ReadingProgress
+from models.Mailing import ConnectionChecks
 from models.Shelf import ShelfBooks, Shelves
 from models.User import Bookmarks
 from services.auth import hash_password
@@ -18,8 +20,9 @@ def close_account(user):
     with transaction() as session:
         own = session.query(Shelves.id).filter_by(user_id=user.id)
         session.query(ShelfBooks).filter(ShelfBooks.shelf_id.in_(own)).delete(synchronize_session=False)
-        for model in (Highlight, ReadingProgress, Bookmarks, Shelves):
+        for model in (Highlight, ReadingProgress, Bookmarks, Shelves, MasterclassSeats, ConnectionChecks):
             session.query(model).filter_by(user_id=user.id).delete()
+        user.languages, user.letters = None, ''
         user.interests, user.followed_topics = [], []
         user.full_name = user.first_name = user.last_name = None
         user.email = f'closed-{user.id}@invalid'

@@ -4,7 +4,7 @@ from zipfile import BadZipFile
 import click
 
 from models.User import Users  # noqa: F401  (registers the model)
-from services import images, limits
+from services import images, limits, mailings
 from services.auth import MIN_PASSWORD_LENGTH, AuthService
 from services.storage import storage_service
 from services.subscriptions import subscription_service
@@ -47,6 +47,17 @@ def register_commands(app):
         if app.config['MAIL_SERVER'] and not app.config['SITE_URL']:
             raise click.ClickException('Set SITE_URL so that reminders can link to the site.')
         click.echo(f'{subscription_service.send_reminders()} reminders sent.')
+
+    @app.cli.command('send-mail')
+    def send_mail():
+        """Write the letters that are due and send what is waiting. Run every few minutes."""
+        if not app.config['MAIL_SERVER']:
+            click.echo('MAIL_SERVER is not set, so nothing is sent.')
+            return
+        if not app.config['SITE_URL']:
+            raise click.ClickException('Set SITE_URL so that letters can link to the site.')
+        mailings.write_due()
+        click.echo(f'{mailings.send_waiting()} letters sent.')
 
     def copy_covers(work, limit):
         saved, failed = work(

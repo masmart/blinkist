@@ -1,0 +1,16 @@
+{% extends 'base/plain.html' %}
+
+{% block title %}ایمیل‌های ورق{% endblock %}
+
+{% block content %}
+<main class="flex flex-col items-center px-4 py-16 m:py-24 text-center">
+    {% if done %}
+    <h1 class="text-h2 font-bold text-midnight mb-4">ایمیل‌ها خاموش شد</h1>
+    <p class="text-dark-grey leading-8">دیگر کتاب امروز، خبرها و پیشنهادها را نمی‌فرستیم. هر وقت خواستید از <a class="text-blue" href="{{ url_for('user_bp.settings_view', tab='letters') }}">تنظیمات</a> روشنشان کنید.</p>
+    {% else %}
+    <h1 class="text-h2 font-bold text-midnight mb-4">ایمیل‌های ورق را خاموش می‌کنید؟</h1>
+    <p class="text-dark-grey leading-8 mb-6">اگر فقط بعضی را نمی‌خواهید، از <a class="text-blue" href="{{ url_for('user_bp.settings_view', tab='letters') }}">تنظیمات</a> یکی‌یکی انتخاب کنید.</p>
+    <form method="post"><button class="rounded bg-midnight text-white font-bold px-8 py-3">همه را خاموش کن</button></form>
+    {% endif %}
+</main>
+{% endblock %}

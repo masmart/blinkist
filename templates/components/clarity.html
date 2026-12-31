@@ -1,5 +1,5 @@
 {# Microsoft Clarity records visits. Not in the panel, which shows members' details, nor on pages whose address is a secret link. #}
-{% if config.CLARITY_ID and request.blueprint != 'admin_bp' and 'token' not in (request.view_args or {}) %}
+{% if config.CLARITY_ID and request.cookies.get('analytics') != 'off' and request.blueprint != 'admin_bp' and 'token' not in (request.view_args or {}) %}
 <script type="text/javascript">
     (function(c,l,a,r,i,t,y){
         c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};

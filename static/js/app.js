@@ -91,6 +91,7 @@
             input.addEventListener('blur', () => setTimeout(close, 200));
             input.addEventListener('keydown', (event) => {
                 if (event.key === 'Enter' && input.value.trim()) {
+                    event.preventDefault();
                     visit('/dashboard/search?q=' + encodeURIComponent(input.value.trim()));
                 }
                 if (event.key === 'Escape') close();
@@ -104,6 +105,14 @@
                 const way = button.dataset.testId === 'slideRight' ? 1 : -1;
                 shelf.scrollBy({ left: way * shelf.clientWidth * 0.8, behavior: 'smooth' });
             });
+            // An arrow with nowhere to go is off. A page from right to left scrolls to negative places.
+            const shelf = button.parentElement.querySelector('.overflow-x-auto');
+            const check = () => {
+                const gone = Math.abs(shelf.scrollLeft);
+                button.disabled = button.dataset.testId === 'slideRight' ? gone < 4 : gone > shelf.scrollWidth - shelf.clientWidth - 4;
+            };
+            shelf.addEventListener('scroll', check, { passive: true });
+            new ResizeObserver(check).observe(shelf);
         });
 
         document.querySelectorAll('[data-copy]').forEach((button) => button.addEventListener('click', () => {

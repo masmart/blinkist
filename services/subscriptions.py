@@ -1,12 +1,12 @@
 """Who may read what, and how access is bought, given and taken away."""
 from datetime import datetime, timedelta
-from secrets import token_urlsafe
+from secrets import choice, token_urlsafe
 
 from flask import current_app
 from sqlalchemy import func, or_
 
 from config import db
-from models.Subscription import Coupons, Orders, Plans, Subscriptions
+from models.Subscription import Coupons, Gifts, Orders, Plans, Subscriptions
 from models.User import Users
 from services import settings
 from services.auth import AuthService
@@ -21,6 +21,8 @@ from services.unit_of_work import transaction
 RESERVED_FOR = timedelta(hours=1)
 # Gateways refuse smaller payments.
 SMALLEST_PAYMENT = 1000
+# No letters or digits that look alike.
+CODE_LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 
 
 class SubscriptionService:
@@ -167,13 +169,13 @@ class SubscriptionService:
         amount = max(SMALLEST_PAYMENT, plan.price - plan.price * coupon.percent // 100)
         return amount, plan.price - amount
 
-    def open_order(self, user_id, plan, code=''):
+    def open_order(self, user_id, plan, code='', gift=False):
         """Return a new order, or None when the coupon cannot be used or the
         member has had this free plan before."""
         gateway, is_free = get_gateway(), plan.price == 0
         order = Orders(
             token=token_urlsafe(32), user_id=user_id, plan_id=plan.id, plan_name=plan.name,
-            days=plan.days, gateway=gateway.name if gateway else 'free', status=Orders.PENDING,
+            days=plan.days, gateway=gateway.name if gateway else 'free', status=Orders.PENDING, is_gift=gift,
         )
         with transaction() as session:
             if is_free:
@@ -193,7 +195,7 @@ class SubscriptionService:
             session.add(order)
             session.flush()
             if order.status == Orders.PAID:
-                self._add_period(session, user_id, order.days, order_id=order.id)
+                self._hand_over(session, order)
         return order
 
     def start_payment(self, order, callback_url):
@@ -226,11 +228,61 @@ class SubscriptionService:
                 current_app.logger.warning('Order %s could not be verified yet', order.id)
             else:
                 order.status, order.receipt, order.paid_at = Orders.PAID, receipt, datetime.utcnow()
-                self._add_period(session, order.user_id, order.days, order_id=order.id)
+                self._hand_over(session, order)
         return order
 
     def orders_of(self, user_id):
         return Orders.query.filter_by(user_id=user_id).order_by(Orders.id.desc()).limit(20).all()
+
+    def _hand_over(self, session, order):
+        """Give what was paid for: days, or the code of a gift."""
+        if order.is_gift:
+            self._add_gift(session, order.plan_name, order.days, order.user_id, order_id=order.id)
+        else:
+            self._add_period(session, order.user_id, order.days, order_id=order.id)
+
+    # Gifts --------------------------------------------------------------
+    @staticmethod
+    def _add_gift(session, name, days, buyer_id, **source):
+        code = '-'.join(''.join(choice(CODE_LETTERS) for _ in range(4)) for _ in range(3))
+        session.add(Gifts(code=code, name=name, days=days, buyer_id=buyer_id, **source))
+
+    def gift_plans(self):
+        """Plans that can be given. A free one is no gift: everyone can take it."""
+        return [plan for plan in self.plans() if plan.price and self.can_sell(plan)]
+
+    @staticmethod
+    def gifts_of(user_id):
+        """Codes this member bought; those an admin made are in the panel."""
+        return Gifts.query.filter(Gifts.buyer_id == user_id, Gifts.order_id.isnot(None)).order_by(Gifts.id.desc()).all()
+
+    def make_gifts(self, name, days, count, admin_id):
+        with transaction() as session:
+            for _ in range(count):
+                self._add_gift(session, name, days, admin_id)
+
+    def redeem(self, user_id, code):
+        """Turn a code into days for this member; return the gift, or None."""
+        letters = ''.join(sign for sign in (code or '').upper() if sign in CODE_LETTERS)
+        with transaction() as session:
+            gift = Gifts.query.filter_by(
+                code='-'.join(letters[start:start + 4] for start in range(0, len(letters), 4)),
+                redeemed_at=None, cancelled_at=None,
+            ).with_for_update().first()
+            if gift is None:
+                return None
+            gift.redeemed_by, gift.redeemed_at = user_id, datetime.utcnow()
+            self._add_period(session, user_id, gift.days, gift_id=gift.id)
+        return gift
+
+    @staticmethod
+    def cancel_gift(gift_id):
+        with transaction():
+            gift = Gifts.query.filter_by(id=gift_id).with_for_update().first()
+            if gift is None or gift.status != 'ready':
+                return False
+            gift.cancelled_at = datetime.utcnow()
+        return True
 
     # Reminders ----------------------------------------------------------
     def ending_soon(self, user_id):

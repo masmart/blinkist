@@ -1,0 +1,18 @@
+{% extends 'base/admin/base.html' %}
+
+{% block header %}<h1 class="mx-auto max-w-7xl py-4 px-4 lg:px-8 text-lg font-medium text-dark-grey">بررسی‌های اتصال ({{ items.total|fa }})</h1>{% endblock %}
+
+{% block content %}
+<p class="mb-4 px-4 sm:px-0 text-sm text-dark-grey">وقتی عضوی در تنظیمات «بررسی اتصال» را می‌زند، یک کد می‌گیرد. کد را اینجا جست‌وجو کنید.</p>
+<form class="mb-4 px-4 sm:px-0"><input type="search" name="q" value="{{ query }}" dir="ltr" placeholder="کد پیگیری" aria-label="کد پیگیری" class="mt-1 block w-full rounded-md border-gray-300 text-sm focus:border-blue focus:ring-blue"></form>
+<ul class="divide-y divide-gray-200 bg-white shadow sm:rounded-md mb-6">
+    {% for item in items %}
+    <li class="px-4 py-4 text-sm">
+        <div class="flex flex-wrap justify-between gap-2"><span><bdi class="font-medium text-midnight">{{ item.code }}</bdi> · <a class="text-blue" href="{{ url_for('admin_bp.user_view', user_id=item.user_id) }}"><bdi>{{ item.user.email }}</bdi></a></span><span class="text-mid-grey">{{ item.created_at|moment }}</span></div>
+        <p class="mt-1">پاسخ سرور: {{ item.server_ms|fa ~ ' هزارم ثانیه' if item.server_ms is not none else 'نامعلوم' }} · صدا: {{ {'ok': 'پخش شد', 'failed': 'باز نشد', 'none': 'امتحان نشد'}[item.sound] }} · دسترسی: {{ 'همهٔ کتاب‌ها' if item.can_read else 'فقط کتاب رایگان روز' }}</p>
+        <p class="mt-1 text-xs text-mid-grey"><bdi>{{ item.browser }}</bdi></p>
+    </li>
+    {% else %}<li class="p-6 text-dark-grey">چیزی پیدا نشد.</li>{% endfor %}
+</ul>
+{% include 'components/navigations/pagination.html' %}
+{% endblock %}

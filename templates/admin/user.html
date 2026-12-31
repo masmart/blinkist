@@ -51,7 +51,7 @@
         <h2 class="font-bold mb-2">دوره‌های اشتراک</h2>
         <ul class="divide-y divide-gray-200 text-sm">
             {% for item in periods %}
-            <li class="flex items-center justify-between gap-4 py-3"><span>{{ item.starts_at|jalali }} تا {{ item.ends_at|jalali }} · {{ 'خرید' if item.order_id else ('آزمایشی' if item.is_trial else 'دستی') }}</span>
+            <li class="flex items-center justify-between gap-4 py-3"><span>{{ item.starts_at|jalali }} تا {{ item.ends_at|jalali }} · {{ 'خرید' if item.order_id else 'هدیه' if item.gift_id else ('آزمایشی' if item.is_trial else 'دستی') }}</span>
             {% if item.revoked_at %}<span class="text-mid-grey">لغوشده</span>{% elif item.ends_at <= now %}<span class="text-mid-grey">تمام‌شده</span>
             {% else %}<form method="post" action="{{ url_for('admin_bp.subscription_revoke_view', subscription_id=item.id) }}" data-confirm="این دوره لغو شود؟"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="rounded bg-raspberry px-3 py-1.5 text-xs font-medium text-white">لغو</button></form>{% endif %}</li>
             {% else %}<li class="py-3 text-mid-grey">دوره‌ای ندارد.</li>{% endfor %}
@@ -60,7 +60,7 @@
     <section class="bg-white p-6 shadow sm:rounded-lg">
         <h2 class="font-bold mb-2">سفارش‌ها</h2>
         <ul class="divide-y divide-gray-200 text-sm">
-            {% for order in orders %}<li class="flex justify-between gap-4 py-3"><span>{{ order.plan_name }} · {{ order.amount|toman if order.amount else 'رایگان' }} · {{ order.created_at|jalali }}</span><span>{{ {'paid': 'پرداخت‌شده', 'pending': 'در انتظار', 'failed': 'ناموفق'}[order.status] }}</span></li>
+            {% for order in orders %}<li class="flex justify-between gap-4 py-3"><span>{{ order.plan_name }}{% if order.is_gift %} (هدیه){% endif %} · {{ order.amount|toman if order.amount else 'رایگان' }} · {{ order.created_at|jalali }}</span><span>{{ {'paid': 'پرداخت‌شده', 'pending': 'در انتظار', 'failed': 'ناموفق'}[order.status] }}</span></li>
             {% else %}<li class="py-3 text-mid-grey">سفارشی ندارد.</li>{% endfor %}
         </ul>
     </section>

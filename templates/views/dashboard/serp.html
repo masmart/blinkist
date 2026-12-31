@@ -1,9 +1,9 @@
 {% extends 'base/dashboard/base.html' %}
-{% set referer = 'کتابخانه' %}
+{% set referer = 'کتابخانهٔ من' %}
 {% if view == 'bookmark' %}
     {% set page_title = 'ذخیره‌شده‌ها' %}
 {% elif view == 'finished' %}
-    {% set page_title = 'تمام شده‌ها' %}
+    {% set page_title = 'تمام‌شده‌ها' %}
 {% endif %}
 
 {% block title %}ورق - {{ page_title }}{% endblock %}
