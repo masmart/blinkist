@@ -135,6 +135,7 @@ def register_routes(app):
 
 def register_template_helpers(app):
     from models.Category import Categories
+    from services import menu
     from services.catalogue import catalogue
     from services.settings import socials
     from services.storage import AUDIO_ACCEPT, cover_url, media_url
@@ -173,6 +174,7 @@ def register_template_helpers(app):
             'subscription_required': subscription_service.required(),
             'site_root': lambda: site_url('main').rstrip('/'),
             'site_pages': published_slugs,
+            'menu_place': menu.current,
             'needs_verification': lambda: current_user.is_authenticated and AuthService.needs_verification(current_user),
             'ending_soon': lambda: current_user.is_authenticated and subscription_service.required()
             and subscription_service.ending_soon(current_user.id),
@@ -185,6 +187,9 @@ def register_template_helpers(app):
 
 
 def register_headers(app):
+    from services import menu
+    app.before_request(menu.remember)
+
     @app.after_request
     def protect(response):
         response.headers.setdefault('X-Content-Type-Options', 'nosniff')

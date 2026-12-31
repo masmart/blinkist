@@ -376,3 +376,32 @@ def test_the_page_of_a_book(app, member, book):
     assert page.index('دربارهٔ نویسنده') < page.index('id="rating"')
     done = member.get('/book/atomic?finished=1').text
     assert done.count('id="rating"') == 1 and done.index('id="rating"') < done.index('این کتاب دربارهٔ چیست؟')
+
+
+def lit(page):
+    menu = page.text[page.text.index('id="side-bar"'):page.text.index('</aside>')]
+    return re.findall(r'href="([^"]*)" aria-current="page"', menu)
+
+
+@pytest.mark.parametrize('start, place', [
+    ('/dashboard/', '/dashboard/'), ('/dashboard/free', '/dashboard/free'), ('/dashboard/library', '/dashboard/library'),
+    ('/dashboard/library/finished', '/dashboard/library'), ('/shelves/', '/shelves/'), ('/dashboard/highlight/atomic', '/dashboard/highlight'),
+    ('/author/1', '/dashboard/explore'),
+])
+def test_a_book_keeps_the_menu_line_it_was_opened_from(app, member, book, start, place):
+    with app.app_context():
+        make_book('other')
+    home = 'http://localhost'
+    assert lit(member.get('/book/atomic', headers={'Referer': home + start})) == [place]
+    # Saving it, another book, the reader and the shelves all keep the line.
+    member.post('/book/atomic/bookmark', headers={'Referer': f'{home}/book/atomic'})
+    for path in ('/book/atomic', '/book/other', '/shelves/pick/atomic'):
+        assert lit(member.get(path, headers={'Referer': f'{home}/book/atomic'})) == [place], path
+    member.get('/book/atomic/reader/0', headers={'Referer': f'{home}/dashboard/library'})
+    assert lit(member.get('/book/atomic', headers={'Referer': f'{home}/book/atomic/reader/0'})) == ['/dashboard/library']
+
+
+def test_a_book_opened_from_outside_is_under_explore(member, book):
+    for source in ('https://other.test/dashboard/library', 'http://localhost/nothing/here', 'http://localhost/dashboard'):
+        page = member.get('/book/atomic', headers={'Referer': source})
+        assert page.status_code == 200 and lit(page) == ['/dashboard/explore']
