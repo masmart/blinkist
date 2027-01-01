@@ -73,6 +73,13 @@ def cookies_view():
         )
         for name in ('_clck', '_clsk'):
             response.delete_cookie(name)
+        # Google keeps its cookies on the site's top domain, not on this host.
+        host = request.host.split(':')[0]
+        domains = {None, host, '.'.join(host.split('.')[-2:])} if '.' in host else {None}
+        for name in request.cookies:
+            if name == '_ga' or name.startswith('_ga_'):
+                for domain in domains:
+                    response.delete_cookie(name, domain=domain)
     return response
 
 

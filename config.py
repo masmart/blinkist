@@ -42,6 +42,8 @@ class BaseConfig:
 
     # Microsoft Clarity project that records visits; empty turns it off.
     CLARITY_ID = ''
+    # Google Tag Manager container; its tags are chosen at tagmanager.google.com.
+    GTM_ID = ''
 
     MAIL_SERVER = environ.get('MAIL_SERVER', '')
     MAIL_PORT = int(environ.get('MAIL_PORT', '587'))
@@ -86,6 +88,7 @@ class TestingConfig(BaseConfig):
 
 class ProductionConfig(BaseConfig):
     CLARITY_ID = environ.get('CLARITY_ID', '101ay12ma0k')
+    GTM_ID = environ.get('GTM_ID', 'GTM-NHHCZZP7')
     DEBUG = False
     TESTING = False
 

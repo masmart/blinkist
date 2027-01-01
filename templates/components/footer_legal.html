@@ -21,7 +21,7 @@
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') if request.method == 'GET' else url_for('main') }}">
         <label class="switch-row"><span><strong>ضروری</strong>برای ورود به حساب و امنیت لازم است و خاموش نمی‌شود.</span><input type="checkbox" class="switch" checked disabled></label>
-        <label class="switch-row"><span><strong>آمار استفاده</strong>با Microsoft Clarity می‌بینیم صفحه‌ها چطور استفاده می‌شوند تا بهترشان کنیم.</span><input type="checkbox" class="switch" name="analytics" {% if analytics_on() %}checked{% endif %}></label>
+        <label class="switch-row"><span><strong>آمار استفاده</strong>با Microsoft Clarity و ابزارهای گوگل می‌بینیم صفحه‌ها چطور استفاده می‌شوند تا بهترشان کنیم.</span><input type="checkbox" class="switch" name="analytics" {% if analytics_on() %}checked{% endif %}></label>
         <button class="door-main">ذخیره</button>
     </form>
 </dialog>
