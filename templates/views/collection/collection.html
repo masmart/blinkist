@@ -10,15 +10,8 @@
         <div data-test-id="hero-section" locale="en" class="text-dark-grey">
             
             <!-- Desktop -->
-            <div class="relative mb-4 l:mb-8">
-
-                <div class="absolute top-0 h-full w-full">
-                    <div class="bg-background-yellow w-full h-tilted-background-vertical l:h-tilted-background-horizontal"></div>
-                    <div class="bg-background-yellow h-12 l:h-16 w-full triangle-left">
-                    </div>
-                </div>
-
-                <div class="relative pt-4 l:pt-16">
+            <div class="mb-4 l:mb-8">
+                <div class="pt-4 l:pt-8">
                     <section class="flex-col items-center  flex w-full max-w-[80rem] mx-auto m:px-12 px-4">
 
                         <div class="text-blue text-caption mb-6 self-start">
@@ -43,7 +36,7 @@
                                     </svg>
                                     {{ collection.tagline }}
                                 </div>
-                                <div class="flex items-center mb-8 justify-center l:justify-start text-dark-grey">
+                                <div class="flex items-center gap-1 mb-8 justify-center l:justify-start text-dark-grey">
                                     توسط
                                     {{ collection.curators.avatar|safe }}
                                     <span class="text-midnight font-bold text-h5">
@@ -74,7 +67,7 @@
                         <path fill-rule="evenodd" clip-rule="evenodd" d="M6.367 0H24v17.633h-2.939v2.939h-2.939V24H0V5.878h3.429v-2.94h2.938V0zm1.47 2.939H21.06v13.224h1.47V1.47H7.837v1.47zM4.898 5.878h13.224v13.224h1.47V4.408H4.898v1.47zM1.469 7.347V22.53h15.184V7.347H1.469z"></path>
                     </svg>{{ collection.tagline }}
                 </div>
-                <div class="flex items-center mb-8 justify-center l:justify-start text-dark-grey">
+                <div class="flex items-center gap-1 mb-8 justify-center l:justify-start text-dark-grey">
                     توسط
                     {{ collection.curators.avatar|safe }}
                     <span class="text-midnight font-bold text-h5">

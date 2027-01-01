@@ -44,10 +44,6 @@ body:has(> .shell) { display: flex; flex-direction: column; }
 .shell-search button:hover { background: #EAFDF1; }
 .shell-bar :focus-visible { outline: 3px solid #2367E9; outline-offset: 1px; }
 .small-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; padding: 2rem clamp(1.25rem, 6vw, 6rem); background: #F2F6F4; color: #3C4649; font-size: .85rem; }
-.small-footer nav { display: flex; flex-wrap: wrap; justify-content: center; }
-.small-footer nav a { padding: .4rem .9rem; }
-.small-footer nav a + a { border-right: 1px solid #BCC8CD; }
-.small-footer nav a:hover { color: #2367E9; }
 .socials { display: flex; flex-wrap: wrap; gap: .25rem; margin-inline-start: -.6rem; }
 .site-footer:not(.small-footer) .socials { margin-top: 1rem; }
 .socials a { display: block; padding: .6rem; color: #3C4649; }

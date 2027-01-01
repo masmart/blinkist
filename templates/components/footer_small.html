@@ -1,11 +1,6 @@
 {# The short footer of the pages behind the log-in. Visitors' pages have footer.html. #}
 <footer class="site-footer small-footer">
     <a href="{{ url_for('main') }}" class="site-logo"><img src="{{ url_for('static', filename='images/varaq-logo.svg') }}" alt="ورق"></a>
-    <nav aria-label="پیوندهای پایین صفحه">
-        <a href="{{ url_for('category_bp.category_list_view') }}">دسته‌بندی‌ها</a>
-        {% if subscription_required %}<a href="{{ url_for('subscription_bp.plans_view') }}">طرح‌ها و قیمت‌ها</a>{% endif %}
-        <a href="{{ url_for('site_bp.contact_view') }}">تماس با ما</a>
-    </nav>
     {% include 'components/socials.html' %}
     {% include 'components/footer_legal.html' %}
 </footer>
