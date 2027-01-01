@@ -139,6 +139,7 @@ def register_template_helpers(app):
     from services import menu
     from services.catalogue import catalogue
     from services.settings import socials
+    from services import android
     from services.storage import AUDIO_ACCEPT, cover_url, media_url
     from services.text import day_and_hour, fa_digits, format_rating, format_toman, jalali_date, tehran_clock, tehran_day
     from services.auth import AuthService
@@ -188,6 +189,7 @@ def register_template_helpers(app):
             'can_play': lambda: not subscription_service.required() or subscription_service.is_subscriber(current_user.id),
             'site_catalogue': catalogue,
             'site_socials': socials,
+            'android_app': android.current,
             'audio_accept': AUDIO_ACCEPT,
         }
 

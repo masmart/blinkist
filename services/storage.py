@@ -142,7 +142,8 @@ class StorageService:
                 restored += 1
         return restored
 
-    def signed_url(self, stored):
+    def signed_url(self, stored, save_as=None):
+        """Link to the file itself; ``save_as`` makes the browser save it under that name."""
         client = self.client
         if current_app.config['MINIO_PUBLIC_ENDPOINT'] and isinstance(client, Minio):
             # The signature covers the host name, so sign for the public one.
@@ -155,7 +156,13 @@ class StorageService:
                 region=current_app.config['MINIO_REGION'],
             )
         with storage_operation('download_link'):
-            return client.presigned_get_object(stored.bucket, stored.object_name, expires=URL_LIFETIME)
+            return client.presigned_get_object(
+                stored.bucket, stored.object_name, expires=URL_LIFETIME,
+                response_headers={
+                    'response-content-disposition': f'attachment; filename="{save_as}"',
+                    'response-content-type': stored.type,
+                } if save_as else None,
+            )
 
     @staticmethod
     def audio_book_id(object_name):

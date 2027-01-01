@@ -1,5 +1,6 @@
 """Admin pages about people and the site itself, behind ``require_admin`` too."""
 from datetime import datetime, timedelta
+import re
 from urllib.parse import urlsplit
 
 from flask import abort, flash, jsonify, redirect, render_template, request, url_for
@@ -14,7 +15,7 @@ from models.Shelf import ShelfBooks, Shelves
 from models.Site import DailyPicks
 from models.Subscription import Orders, Plans, Subscriptions
 from models.User import Users
-from services import settings
+from services import android, settings
 from services.accounts import close_account
 from services.auth import AuthService
 from services.books import book_service
@@ -178,6 +179,26 @@ def shelf_close_view(shelf_id):
 
 
 # Settings -------------------------------------------------------------------
+def android_view():
+    """Put the Android app's file on the site, or take it off."""
+    if 'withdraw' in request.form:
+        android.withdraw()
+        flash('فایل اپ اندروید از سایت برداشته شد.', 'success')
+        return redirect(url_for('admin_bp.settings_view'))
+    uploaded, version = request.files.get('apk'), _text('version')
+    try:
+        if not uploaded:
+            raise ValueError('فایل APK را انتخاب کنید.')
+        if not re.fullmatch(r'[0-9]+(\.[0-9]+){0,3}', version):
+            raise ValueError('شمارهٔ نسخه را مثل 1.0 بنویسید.')
+        android.publish(uploaded, version, request.remote_addr)
+    except ValueError as error:
+        flash(str(error), 'error')
+    else:
+        flash('اپ اندروید روی سایت قرار گرفت.', 'success')
+    return redirect(url_for('admin_bp.settings_view'))
+
+
 def settings_view():
     addresses = {key: address for key, _, address in settings.socials()}
     values = {'required': settings.subscription_required(), 'trial_days': settings.trial_days()}
@@ -202,7 +223,7 @@ def settings_view():
             flash(error, 'error')
         status = 400
     return render_template(
-        'admin/settings.html', values=values, addresses=addresses, socials=settings.SOCIALS,
+        'admin/settings.html', android=android.current(), values=values, addresses=addresses, socials=settings.SOCIALS,
         gateway=get_gateway(), plans=Plans.active().filter_by(on_sale=True).count(),
         free_plans=Plans.active().filter_by(on_sale=True, price=0).count(),
     ), status

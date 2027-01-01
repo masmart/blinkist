@@ -21,4 +21,19 @@
     </section>
     <div class="flex justify-end px-4 sm:px-0"><button class="rounded-md bg-midnight px-4 py-2 text-sm font-medium text-white hover:text-white">ذخیره</button></div>
 </form>
+<form method="post" action="{{ url_for('admin_bp.android_view') }}" enctype="multipart/form-data" class="mt-6 bg-white p-6 shadow sm:rounded-lg space-y-4">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h2 class="font-bold">اپ اندروید</h2>
+    {% if android %}<p class="text-sm text-dark-grey">نسخهٔ <bdi>{{ android.version|fa }}</bdi> از {{ android.day|jalali }} روی سایت است. <a class="font-bold text-blue" href="{{ url_for('site_bp.android_view') }}">صفحهٔ دانلود</a></p>
+    {% else %}<p class="text-sm text-dark-grey">فایل نصب (APK) را بگذارید تا صفحهٔ دانلود و پیوندش در سایت دیده شود.</p>{% endif %}
+    <div class="grid m:grid-cols-2 gap-6">
+        <label class="block text-sm font-medium text-gray-700">فایل APK<input type="file" name="apk" accept=".apk" required class="mt-1 block w-full text-sm"></label>
+        <label class="block text-sm font-medium text-gray-700">شمارهٔ نسخه<input name="version" required dir="ltr" maxlength="20" placeholder="1.0" class="mt-1 block w-full rounded-md border-gray-300 text-sm focus:border-blue focus:ring-blue"></label>
+    </div>
+    <p class="text-xs text-mid-grey">همهٔ نسخه‌ها را با یک کلید امضا کنید، وگرنه نسخهٔ تازه روی قبلی نصب نمی‌شود.</p>
+    <div class="flex justify-end gap-3">
+        {% if android %}<button name="withdraw" value="1" formnovalidate class="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium">برداشتن از سایت</button>{% endif %}
+        <button class="rounded-md bg-midnight px-4 py-2 text-sm font-medium text-white hover:text-white">گذاشتن روی سایت</button>
+    </div>
+</form>
 {% endblock %}

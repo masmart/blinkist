@@ -159,6 +159,11 @@
         <a class="small-button" href="{{ url_for('subscription_bp.redeem_view') }}">فعال کردن کد</a>
     </section>
     {% else %}
+    {% if android_app() %}<section>
+        <h2>اپ اندروید</h2>
+        <p>فایل نصب اپ ورق را روی گوشی یا تبلت اندرویدی دانلود کنید.</p>
+        <a class="small-button is-green" href="{{ url_for('site_bp.android_view') }}">دانلود اپ اندروید</a>
+    </section>{% endif %}
     <section>
         <h2>نصب روی گوشی</h2>
         <p>در اندروید دکمهٔ نصب یا گزینهٔ «Install app» در منوی مرورگر را بزنید. در آیفون، سایت را در Safari باز کنید و از منوی اشتراک‌گذاری «Add to Home Screen» را انتخاب کنید.</p>

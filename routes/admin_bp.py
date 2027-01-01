@@ -47,6 +47,7 @@ admin_bp.route('/users/<int:user_id>', methods=FORM)(site.user_view)
 admin_bp.route('/shelves')(site.shelves_view)
 admin_bp.route('/shelves/<int:shelf_id>/close', methods=['POST'])(site.shelf_close_view)
 admin_bp.route('/settings', methods=FORM)(site.settings_view)
+admin_bp.route('/settings/android', methods=['POST'])(site.android_view)
 
 admin_bp.route('/masterclasses')(extras.masterclasses_view)
 admin_bp.route('/infographics')(extras.infographics_view)

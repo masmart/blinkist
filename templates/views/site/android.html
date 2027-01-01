@@ -1,0 +1,21 @@
+{% extends 'base/dashboard/base.html' if current_user.is_authenticated else 'base/base.html' %}
+
+{% block title %}اپ اندروید ورق{% endblock %}
+{% block description %}اپ ورق را برای گوشی و تبلت اندرویدی دانلود و نصب کنید.{% endblock %}
+
+{% block content %}
+<section class="w-full max-w-[48rem] mx-auto pt-6 m:pt-16 px-4 pb-16">
+    <img src="{{ url_for('static', filename='images/icon-192.png', v=2) }}" alt="" width="88" height="88" class="rounded-lg mb-6">
+    <h1 class="text-midnight font-bold text-h2 mb-4">اپ ورق برای اندروید</h1>
+    <p class="text-dark-grey leading-8 mb-8">خلاصه‌ها را روی گوشی یا تبلت بخوانید و گوش کنید. با همان حساب سایت وارد می‌شوید.</p>
+    <a href="{{ url_for('site_bp.android_file_view') }}" data-turbo="false" rel="nofollow" class="inline-block rounded bg-green text-midnight font-bold px-8 py-3 hover:bg-green-1">دانلود فایل نصب</a>
+    <p class="text-mid-grey text-sm mt-4">نسخهٔ <bdi>{{ app.version|fa }}</bdi> · {{ app.megabytes|replace('.', '٫')|fa }} مگابایت · {{ app.day|jalali }} · اندروید ۸ به بالا</p>
+    <h2 class="text-midnight font-bold text-h6 mt-12 mb-4">چطور نصب کنم؟</h2>
+    <ol class="list-decimal pr-6 space-y-3 text-dark-grey leading-8">
+        <li>این صفحه را روی گوشی اندرویدی باز کنید و دکمهٔ دانلود را بزنید.</li>
+        <li>فایل دانلودشده را باز کنید. اگر گوشی پرسید، به مرورگر اجازه بدهید برنامه نصب کند.</li>
+        <li>«نصب» را بزنید. برای نسخه‌های بعدی هم فایل تازه را روی همین اپ نصب کنید؛ حسابتان می‌ماند.</li>
+    </ol>
+    <p class="text-mid-grey text-sm mt-6">این فایل فقط برای اندروید است و روی آیفون نصب نمی‌شود.</p>
+</section>
+{% endblock %}

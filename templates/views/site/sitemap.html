@@ -25,6 +25,7 @@
         {{ row(url_for('category_bp.category_list_view'), 'دسته‌بندی‌ها') }}
         {{ row(url_for('topic_bp.index'), 'موضوع‌ها') }}
         {{ row(url_for('author_bp.index'), 'نویسنده‌ها') }}
+        {% if android_app() %}{{ row(url_for('site_bp.android_view'), 'دانلود اپ اندروید') }}{% endif %}
         {{ row(url_for('site_bp.contact_view'), 'تماس با ما') }}
         {% for slug, label in footer_links() %}{{ row(url_for('site_bp.' ~ slug), label) }}{% endfor %}
     </ul>

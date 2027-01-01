@@ -35,6 +35,7 @@
                     <li><a href="{{ url_for('user_bp.login_view') }}" data-door class="text-sm text-mid-grey hover:text-blue-1">ورود</a></li>
                     {% endif %}
                     {% if not bare and subscription_required %}<li><a href="{{ url_for('subscription_bp.plans_view') }}" class="text-sm text-mid-grey hover:text-blue-1">طرح‌ها و قیمت‌ها</a></li>{% endif %}
+                    {% if not bare and android_app() %}<li><a href="{{ url_for('site_bp.android_view') }}" class="text-sm text-mid-grey hover:text-blue-1">دانلود اپ اندروید</a></li>{% endif %}
                     <li><a href="{{ url_for('site_bp.contact_view') }}" class="text-sm text-mid-grey hover:text-blue-1">تماس با ما</a></li>
                 </ul>
             </div>

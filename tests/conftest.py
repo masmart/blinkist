@@ -1,5 +1,6 @@
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import quote
 
 import pytest
 
@@ -40,8 +41,9 @@ class FakeStorage:
     def remove_object(self, bucket, name):
         self.objects.pop((bucket, name))
 
-    def presigned_get_object(self, bucket, name, expires=None):
-        return f'http://storage.test/{bucket}/{name}?X-Amz-Signature=fresh'
+    def presigned_get_object(self, bucket, name, expires=None, response_headers=None):
+        extra = ''.join(f'&{key}={quote(value)}' for key, value in (response_headers or {}).items())
+        return f'http://storage.test/{bucket}/{name}?X-Amz-Signature=fresh{extra}'
 
 
 @pytest.fixture()

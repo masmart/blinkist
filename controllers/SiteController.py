@@ -12,7 +12,7 @@ from models.Category import Categories
 from models.Collection import Collections
 from models.Site import ContactMessages
 from models.Topic import Topics
-from services import pages
+from services import android, pages
 from services.limits import allow
 from services.mail import site_url, try_mail
 from services.sitemap import site_map
@@ -61,6 +61,23 @@ def site_map_view():
     return render_template('views/site/sitemap.html', **site_map())
 
 
+def android_view():
+    app = android.current()
+    if app is None:
+        abort(404)
+    return render_template('views/site/android.html', app=app)
+
+
+def android_file_view():
+    app = android.current()
+    link = app and android.download_link(app)
+    if not link:
+        abort(404)
+    response = redirect(link)
+    response.headers['Cache-Control'] = 'no-store'  # The link expires, and the next version has another.
+    return response
+
+
 def cookies_view():
     """Keep in this browser whether its visits may be recorded."""
     flash('انتخاب کوکی‌ها ذخیره شد.', 'success')
@@ -102,6 +119,8 @@ def sitemap_view():
     links = [(home, None)]
     for endpoint in ('category_bp.category_list_view', 'author_bp.index', 'topic_bp.index', 'site_bp.contact_view', 'site_bp.site_map_view'):
         links.append((base + url_for(endpoint), None))
+    if android.current():
+        links.append((base + url_for('site_bp.android_view'), None))
     for slug in pages.published_slugs() - {'contact'}:
         links.append((base + url_for(f'site_bp.{slug}'), None))
     for model, endpoint, argument, field in (

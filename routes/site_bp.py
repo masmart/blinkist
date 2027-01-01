@@ -9,6 +9,8 @@ for slug in FOOTER:
     site_bp.route(f'/{slug}', endpoint=slug, defaults={'slug': slug})(site.page_view)
 site_bp.route('/contact', methods=['GET', 'POST'])(site.contact_view)
 site_bp.route('/sitemap')(site.site_map_view)
+site_bp.route('/android')(site.android_view)
+site_bp.route('/android/download')(site.android_file_view)
 site_bp.route('/cookies', methods=['POST'])(site.cookies_view)
 site_bp.route('/healthz')(site.health_view)
 site_bp.route('/robots.txt')(site.robots_view)

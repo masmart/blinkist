@@ -39,6 +39,10 @@ def socials():
     return [(key, label, _stored()[key]) for key, label in SOCIALS if _stored().get(key)]
 
 
+def android_app():
+    return _stored().get('android_app')
+
+
 def save(values):
     with transaction() as session:
         for name, value in values.items():
