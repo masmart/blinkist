@@ -80,6 +80,7 @@ fun Root(app: VaraqApp) {
             LaunchedEffect(app.session.isSignedIn) { app.tastes.send(app.session) }
             Surface(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }) {
                 if (isWelcoming) {
+                    Counted("welcome")
                     Welcome {
                         app.storage.turn("welcomed", true)
                         isWelcoming = false
@@ -99,10 +100,12 @@ fun Root(app: VaraqApp) {
 private fun Layers(router: Router) {
     Box(Modifier.behind(router.reading != null || router.sheet != null)) { Places(router) }
     Layer(router.reading, Modifier.behind(router.sheet != null)) { request ->
+        Counted("reader")
         BackHandler { router.reading = null }
         Reader(request) { router.reading = null }
     }
     Layer(router.sheet) { sheet ->
+        Counted(if (sheet == Sheet.JOURNEY) "trial" else sheet.name.lowercase())
         BackHandler { router.sheet = null }
         val close = { router.sheet = null }
         when (sheet) {
@@ -200,6 +203,7 @@ private fun Pages(router: Router) {
 
 @Composable
 private fun PageOf(route: Route) {
+    Counted(route.countedName)
     when (route) {
         is Route.Root -> when (route.place) {
             Place.HOME -> HomePage()

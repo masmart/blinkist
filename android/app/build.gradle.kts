@@ -81,6 +81,9 @@ kotlin {
     }
 }
 
+// The file comes from the Firebase console. Without it the app works as before and counts nothing.
+if (file("google-services.json").exists()) apply(plugin = "com.google.gms.google-services")
+
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2026.05.01"))
     implementation("androidx.compose.material3:material3")
@@ -90,6 +93,11 @@ dependencies {
     implementation("androidx.media3:media3-session:1.10.1")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
+
+    implementation(platform("com.google.firebase:firebase-bom:35.3.0"))
+    implementation("com.google.firebase:firebase-analytics")
+    // Analytics brings a fragment library too old for the permission question in MainActivity.
+    constraints { implementation("androidx.fragment:fragment:1.8.9") }
 
     testImplementation("junit:junit:4.13.2")
 

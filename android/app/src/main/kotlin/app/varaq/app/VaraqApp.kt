@@ -24,6 +24,7 @@ class VaraqApp : Application() {
     val player by lazy { Player(this, shelf, storage, scope) }
     val tastes by lazy { Tastes(storage) }
     val reminder by lazy { Reminder(this, storage) }
+    val usage by lazy { Usage(this, storage) }
     val router = Router()
     val session by lazy {
         Session(server, storage, scope).apply {
@@ -32,6 +33,11 @@ class VaraqApp : Application() {
                 shelf.clear()
             }
         }
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        usage.start()
     }
 
     override fun attachBaseContext(base: Context) = super.attachBaseContext(base.createConfigurationContext(inPersian()))

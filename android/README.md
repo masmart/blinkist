@@ -56,3 +56,7 @@ cd android && ./gradlew -Pvaraq.server=http://localhost:5055 installDebug
 ## تست
 
 `.github/workflows/android.yml` تست‌های واحد و lint را اجرا می‌کند، فایل نصب را می‌سازد و یک مسیر کامل کاربر را روی شبیه‌ساز گوشی و تبلت می‌رود. فایل نصب و اسکرین‌شات‌ها در Artifacts می‌مانند. روی کامپیوتر خودتان: `./gradlew testDebugUnitTest`، و با شبیه‌ساز و سرور آزمایشیِ روشن، `tools/walk.sh phone`.
+
+## آمار استفاده
+
+اپ با Firebase Analytics فقط نوع صفحه‌هایی را که باز می‌شوند می‌شمارد، بدون شناسهٔ تبلیغاتی. کاربر می‌تواند آن را در «حساب» خاموش کند. فایل `google-services.json` از کنسول Firebase (برای `app.varaq.android`) باید در `android/app/` باشد؛ بدون آن اپ کار می‌کند و چیزی نمی‌شمارد.

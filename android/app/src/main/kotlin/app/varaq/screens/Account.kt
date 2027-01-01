@@ -114,6 +114,14 @@ fun AccountPage() {
                     if (on) work.run { if (!app.reminder.turnOn()) work.problem = Reminder.REFUSED } else app.reminder.turnOff()
                 })
             }
+            Row(Modifier.fillMaxWidth().heightIn(min = 50.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+                Symbol(R.drawable.ic_bar_chart, tint = colors.ink, size = 22.dp)
+                Column(Modifier.weight(1f)) {
+                    Text("آمار استفاده")
+                    Text("با ابزارهای گوگل می‌بینیم کدام صفحه‌های اپ باز می‌شوند تا بهترشان کنیم.", style = Type.tiny, color = colors.quiet)
+                }
+                Switch(app.usage.isOn, app.usage::turn)
+            }
             Item("قوانین استفاده", R.drawable.ic_description) { open.openUri("${app.server.site}/terms") }
             Item("حریم خصوصی", R.drawable.ic_front_hand) { open.openUri("${app.server.site}/privacy") }
             Item("تماس با ما", R.drawable.ic_mail) { open.openUri("${app.server.site}/contact") }
