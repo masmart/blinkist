@@ -192,7 +192,7 @@ private struct ShelfChoices: View {
                         Text(shelf.name).foregroundStyle(Color.ink)
                         Spacer()
                         Image(systemName: isOn ? "checkmark.circle.fill" : "circle").font(.app(.title3))
-                            .foregroundStyle(isOn ? Color.accentColor : Color.resting)
+                            .foregroundStyle(isOn ? Color.brand : Color.resting)
                     }
                     .frame(minHeight: 40)
                     .contentShape(.rect)

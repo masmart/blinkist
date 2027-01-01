@@ -171,6 +171,9 @@ final class WalkThrough: XCTestCase {
         if isPad { open("حساب") } else { find(app.buttons["settings"]).tap() }
         find(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'فعال تا'")).firstMatch)
         shot("04-account")
+        app.swipeUp()
+        find(app.switches["usage"])
+        shot("04-account-end")
         if !isPad { app.navigationBars.buttons.firstMatch.tap() }
 
         open("کوتاه")

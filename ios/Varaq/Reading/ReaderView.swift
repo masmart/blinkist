@@ -459,7 +459,7 @@ struct IdeaList: View {
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
-                .listRowBackground(idea.order == current ? Color.accentColor.opacity(0.14) : Color.clear)
+                .listRowBackground(idea.order == current ? Color.brand.opacity(0.14) : Color.clear)
                 .accessibilityAddTraits(idea.order == current ? .isSelected : [])
             }
             .listStyle(.plain)

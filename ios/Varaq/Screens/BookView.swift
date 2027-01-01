@@ -181,7 +181,7 @@ private struct BookPageView: View {
             HStack(spacing: 8) {
                 if let rating = details.rating, details.ratings > 0 {
                     HStack(spacing: 6) {
-                        Image(systemName: "star.fill").foregroundStyle(Color.accentColor)
+                        Image(systemName: "star.fill").foregroundStyle(Color.brand)
                         Text(verbatim: "\(rating.fa) (\(details.ratings.fa))")
                     }
                     .chipLook()
@@ -259,7 +259,7 @@ private struct BookPageView: View {
             ForEach(details.outline) { item in
                 Button { router.read(book, order: item.order) } label: {
                     HStack(spacing: 14) {
-                        Text(item.order == 0 ? "•" : item.order.fa).font(.app(.headline)).foregroundStyle(Color.accentColor).frame(minWidth: 24)
+                        Text(item.order == 0 ? "•" : item.order.fa).font(.app(.headline)).foregroundStyle(Color.brand).frame(minWidth: 24)
                         Text(item.title).multilineTextAlignment(.leading)
                         Spacer()
                         if !details.canRead { Image(systemName: "lock").foregroundStyle(.tertiary) }
@@ -277,10 +277,10 @@ private struct BookPageView: View {
     private var feedback: some View {
         Link(destination: session.server.site.appending(path: "contact")) {
             HStack(spacing: 16) {
-                Image(systemName: "bubble.left.and.text.bubble.right").font(.app(.title2)).foregroundStyle(Color.accentColor)
+                Image(systemName: "bubble.left.and.text.bubble.right").font(.app(.title2)).foregroundStyle(Color.brand)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("چند دقیقه برای کمک به ما وقت دارید؟").foregroundStyle(Color.ink)
-                    Text("نظرتان را بگویید").font(.app(.headline)).foregroundStyle(Color.accentColor)
+                    Text("نظرتان را بگویید").font(.app(.headline)).foregroundStyle(Color.brand)
                 }
                 Spacer(minLength: 0)
             }
@@ -304,7 +304,7 @@ private struct BookPageView: View {
             Button { shelf.remove(book.slug) } label: {
                 ZStack {
                     Circle().stroke(.quaternary, lineWidth: 2.5)
-                    Circle().trim(from: 0, to: max(0.05, done)).stroke(Color.accentColor, lineWidth: 2.5).rotationEffect(.degrees(-90))
+                    Circle().trim(from: 0, to: max(0.05, done)).stroke(Color.brand, lineWidth: 2.5).rotationEffect(.degrees(-90))
                     Image(systemName: "stop.fill").font(.system(size: 8))
                 }
                 .frame(width: 22, height: 22)

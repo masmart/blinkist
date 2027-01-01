@@ -1,7 +1,18 @@
 import SwiftUI
 
+/// UIKit's styles are set once the app is up: set any earlier, they make it forget its own accent colour.
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        UIWindow.appearance().tintColor = UIColor(named: "AccentColor")
+        Typeface.dress()
+        Usage.start()
+        return true
+    }
+}
+
 @main
 struct VaraqApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var session: Session
     @State private var shelf: Shelf
     @State private var player: Player
@@ -19,8 +30,6 @@ struct VaraqApp: App {
             try? FileManager.default.removeItem(at: .applicationSupportDirectory.appending(path: "Shelf"))
         }
         #endif
-        Typeface.dress()
-        Usage.start()
         let server = Server(site: Self.site)
         let session = Session(server: server), shelf = Shelf(server: server)
         let player = Player(shelf: shelf)

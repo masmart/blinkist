@@ -105,7 +105,7 @@ struct JourneyView: View {
                         .overlay(alignment: .topTrailing) {
                             Text("هدیهٔ شما").font(.app(.caption, bold: true)).foregroundStyle(Color.page)
                                 .padding(.horizontal, 10).padding(.vertical, 5)
-                                .background(Color.accentColor, in: .rect(cornerRadius: 4))
+                                .background(Color.brand, in: .rect(cornerRadius: 4))
                                 .offset(y: -14)
                                 .padding(.trailing, 16)
                                 .accessibilityHidden(true)
@@ -125,14 +125,14 @@ struct JourneyView: View {
                     Text(detail).font(.app(.subheadline)).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 8)
-                Text(price).font(.app(.headline)).foregroundStyle(Color.accentColor)
+                Text(price).font(.app(.headline)).foregroundStyle(Color.brand)
             }
             .multilineTextAlignment(.leading)
             .padding(18)
             .background(Color.page, in: .rect(cornerRadius: 6))
             .overlay {
                 RoundedRectangle(cornerRadius: 6)
-                    .stroke(wantsAll == all ? Color.accentColor : Color.resting, lineWidth: wantsAll == all ? 2 : 1)
+                    .stroke(wantsAll == all ? Color.brand : Color.resting, lineWidth: wantsAll == all ? 2 : 1)
             }
             .contentShape(.rect)
         }
@@ -145,7 +145,7 @@ struct JourneyView: View {
 
     private var explanation: some View {
         VStack(alignment: .leading, spacing: 26) {
-            heading(Text("ورق را \(Text("\(days.fa) روز رایگان").foregroundStyle(Color.accentColor)) امتحان کنید."))
+            heading(Text("ورق را \(Text("\(days.fa) روز رایگان").foregroundStyle(Color.brand)) امتحان کنید."))
             Text("دورهٔ رایگان چطور پیش می‌رود:").font(.app(.headline)).foregroundStyle(Color.ink)
             VStack(alignment: .leading, spacing: 10) {
                 step("✅", "امروز، شروع دورهٔ رایگان", "\(days.fa) روز به همهٔ کتاب‌ها دسترسی دارید.", filled: 0.5)

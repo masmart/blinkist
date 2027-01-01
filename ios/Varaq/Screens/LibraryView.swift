@@ -401,7 +401,7 @@ struct BookHighlightsView: View {
                 Button { router.read(group.book, order: item.order) } label: {
                     VStack(alignment: .leading, spacing: 10) {
                         Text(item.text).lineSpacing(2).foregroundStyle(Color.ink)
-                        if let idea = item.idea { Text(idea).font(.app(.caption)).foregroundStyle(Color.accentColor) }
+                        if let idea = item.idea { Text(idea).font(.app(.caption)).foregroundStyle(Color.brand) }
                     }
                     .padding(16)
                     .frame(maxWidth: .infinity, alignment: .leading)

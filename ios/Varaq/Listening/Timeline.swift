@@ -54,9 +54,9 @@ struct TimelineBar: View {
             let width = place.size.width
             ZStack(alignment: .leading) {
                 parts(width: width, total: total).foregroundStyle(Color.resting)
-                parts(width: width, total: total).foregroundStyle(Color.accentColor)
+                parts(width: width, total: total).foregroundStyle(Color.brand)
                     .mask(alignment: .leading) { Rectangle().frame(width: width * now / total) }
-                Circle().fill(Color.accentColor).frame(width: 18, height: 18).offset(x: width * now / total - 9)
+                Circle().fill(Color.brand).frame(width: 18, height: 18).offset(x: width * now / total - 9)
             }
             .frame(maxHeight: .infinity)
             .contentShape(.rect)

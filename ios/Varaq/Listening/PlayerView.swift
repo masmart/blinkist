@@ -126,7 +126,7 @@ struct PlayerView: View {
         HStack(spacing: 14) {
             button("ایدهٔ قبلی", "backward.end.fill") { player.previous() }
             button("۱۵ ثانیه عقب", "gobackward.15") { player.move(by: -Player.skip) }
-            PlayButton(size: 48).foregroundStyle(Color.accentColor).keyboardShortcut(.space, modifiers: [])
+            PlayButton(size: 48).foregroundStyle(Color.brand).keyboardShortcut(.space, modifiers: [])
             button("۱۵ ثانیه جلو", "goforward.15") { player.move(by: Player.skip) }
             button("ایدهٔ بعدی", "forward.end.fill") { player.next() }.disabled(!player.hasNext)
         }
@@ -176,7 +176,7 @@ struct PlayerView: View {
             Image(systemName: symbol).font(.app(.title3))
             Text(title).font(.app(.caption)).monospacedDigit().lineLimit(1)
         }
-        .foregroundStyle(Color.accentColor)
+        .foregroundStyle(Color.brand)
         .frame(maxWidth: .infinity, minHeight: 52)
         .contentShape(.rect)
     }
@@ -318,7 +318,7 @@ private struct AirPlayButton: UIViewRepresentable {
     func makeUIView(context: Context) -> AVRoutePickerView {
         let view = AVRoutePickerView()
         view.prioritizesVideoDevices = false
-        view.activeTintColor = UIColor(Color.accentColor)
+        view.activeTintColor = UIColor(Color.brand)
         return view
     }
 

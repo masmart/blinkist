@@ -1,6 +1,7 @@
 import SwiftUI
 
 extension Color {
+    static let brand = Color("AccentColor")
     static let navy = Color(red: 0x11 / 255, green: 0x31 / 255, blue: 0x49 / 255)
     static let leaf = Color(red: 0x6D / 255, green: 0xDC / 255, blue: 0x89 / 255)
     static let page = Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0.05, green: 0.08, blue: 0.11, alpha: 1) : .white })

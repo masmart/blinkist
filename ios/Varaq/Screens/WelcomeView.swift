@@ -73,7 +73,7 @@ private struct StartPage: View {
                 Image("logo").resizable()
                     .frame(width: 40, height: 40).clipShape(.rect(cornerRadius: 10))
                     .accessibilityHidden(true)
-                Text("ایده‌های بزرگ را در \(Text("۱۵ دقیقه").foregroundStyle(Color.accentColor)) یاد بگیرید")
+                Text("ایده‌های بزرگ را در \(Text("۱۵ دقیقه").foregroundStyle(Color.brand)) یاد بگیرید")
                     .font(.app(.largeTitle, bold: true)).foregroundStyle(Color.ink)
                     .fixedSize(horizontal: false, vertical: true)
                 Text("چکیدهٔ کتاب‌های غیرداستانی، به فارسی و به انتخاب شما.")
@@ -139,7 +139,7 @@ private struct MomentsPage: View {
                 ForEach(Moment.allCases, id: \.self) { item in
                     VStack(alignment: .leading, spacing: 12) {
                         MomentPicture(moment: item).frame(maxWidth: .infinity, maxHeight: .infinity)
-                        Text("برای رشد خودتان وقت بگذارید، \(Text(item.title).foregroundStyle(Color.accentColor))")
+                        Text("برای رشد خودتان وقت بگذارید، \(Text(item.title).foregroundStyle(Color.brand))")
                             .font(.app(.largeTitle, bold: true)).foregroundStyle(Color.ink)
                             .fixedSize(horizontal: false, vertical: true)
                         Text("هر وقت و هر جا، چیزی تازه یاد بگیرید.").foregroundStyle(.secondary)
@@ -225,7 +225,7 @@ private struct ChoiceRow: View {
             .padding(.horizontal, 16)
             .frame(maxWidth: .infinity, minHeight: 54)
             .background(Color.card, in: .rect(cornerRadius: 5))
-            .overlay { RoundedRectangle(cornerRadius: 5).stroke(isOn ? Color.accentColor : .clear, lineWidth: 2) }
+            .overlay { RoundedRectangle(cornerRadius: 5).stroke(isOn ? Color.brand : .clear, lineWidth: 2) }
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -261,7 +261,7 @@ private struct PromisePage: View {
     var body: some View {
         VStack(spacing: 24) {
             Spacer()
-            Text("قدم‌های کوچک جمع می‌شوند").font(.app(.title, bold: true)).foregroundStyle(Color.accentColor).multilineTextAlignment(.center)
+            Text("قدم‌های کوچک جمع می‌شوند").font(.app(.title, bold: true)).foregroundStyle(Color.brand).multilineTextAlignment(.center)
             VStack(spacing: 14) {
                 Text("۱۵ دقیقه در روز").font(.app(.title3, bold: true))
                 Image(systemName: "arrow.down").font(.app(.title2)).accessibilityHidden(true)

@@ -254,7 +254,7 @@ private struct ShortEnd: View {
                 Image(systemName: "movieclapper").font(.app(.title)).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 5) {
                     Text("\(min(log.watched.count, free).fa) از \(free.fa) کوتاه رایگان امروز").font(.app(.subheadline))
-                    Text("دسترسی نامحدود").font(.app(.headline)).foregroundStyle(Color.accentColor)
+                    Text("دسترسی نامحدود").font(.app(.headline)).foregroundStyle(Color.brand)
                 }
                 Spacer(minLength: 0)
             }
