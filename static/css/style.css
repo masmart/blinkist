@@ -1,11 +1,11 @@
-﻿@import url(fonts.css); 
+@import url(fonts.css); 
 body {
-	font-family: IRANSansX  !important;
+	font-family: IRANSansX, Tahoma, sans-serif !important;
 	direction: rtl;
 	margin: 0;
 }
-h1, h2, h3, h4, h5, h6,input, textarea {
-	font-family: IRANSansX !important;
+h1, h2, h3, h4, h5, h6, input, textarea, select, button, .ql-container, .ql-editor, .ql-snow .ql-tooltip, .ql-snow .ql-picker {
+	font-family: IRANSansX, Tahoma, sans-serif !important;
 }
 h1 {
 	font-weight: bold;

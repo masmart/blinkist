@@ -1,18 +1,19 @@
-﻿
 @font-face {
 	font-family: IRANSansX;
 	font-style: normal;
 	font-weight: 700;
-	src: url('fonts/woff/IRANSansX-Bold.woff') format('woff'),   
-	url('fonts/woff2/IRANSansX-Bold.woff2') format('woff2');	 
+	/* Text waits for the font instead of showing first in another one. */
+	font-display: block;
+	src: url('fonts/woff2/IRANSansX-Bold.woff2') format('woff2'),
+		url('fonts/woff/IRANSansX-Bold.woff') format('woff');
 }
 
 @font-face {
 	font-family: IRANSansX;
 	font-style: normal;
 	font-weight: 400;
-	src: url('fonts/woff/IRANSansX-Regular.woff') format('woff'),   
-	url('fonts/woff2/IRANSansX-Regular.woff2') format('woff2');	
+	/* Text waits for the font instead of showing first in another one. */
+	font-display: block;
+	src: url('fonts/woff2/IRANSansX-Regular.woff2') format('woff2'),
+		url('fonts/woff/IRANSansX-Regular.woff') format('woff');
 }
-
-
