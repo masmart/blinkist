@@ -32,7 +32,7 @@ struct SignInView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     VStack(alignment: .leading, spacing: 10) {
-                        Text(isNew ? "حساب خود را بسازید" : "ورود").font(.title.bold()).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
+                        Text(isNew ? "حساب خود را بسازید" : "ورود").font(.app(.title, bold: true)).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
                         if isNew { Text("با حساب ورق، جای خواندن و شنیدنتان هیچ‌وقت گم نمی‌شود.") }
                     }
                     field("ایمیل") {
@@ -63,11 +63,11 @@ struct SignInView: View {
                             .accessibilityLabel("رمز عبور")
                             .accessibilityIdentifier("password")
                             Button(showsPassword ? "پنهان" : "نمایش") { showsPassword.toggle() }
-                                .font(.subheadline).foregroundStyle(.secondary).buttonStyle(.plain)
+                                .font(.app(.subheadline)).foregroundStyle(.secondary).buttonStyle(.plain)
                         }
                     }
                     if let problem {
-                        Label(problem, systemImage: "exclamationmark.circle").font(.subheadline).foregroundStyle(.red)
+                        Label(problem, systemImage: "exclamationmark.circle").font(.app(.subheadline)).foregroundStyle(.red)
                     }
                     Button(action: send) {
                         if isBusy { ProgressView() } else { Text(isNew ? "ساختن حساب" : "ورود با ایمیل") }
@@ -78,12 +78,12 @@ struct SignInView: View {
                     VStack(spacing: 18) {
                         if isNew {
                             Text("با ساختن حساب، [قوانین استفاده](\(session.server.site.absoluteString)/terms) و [حریم خصوصی](\(session.server.site.absoluteString)/privacy) را می‌پذیرید.")
-                                .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                                .font(.app(.footnote)).foregroundStyle(.secondary).multilineTextAlignment(.center)
                         } else {
-                            Button("رمز را فراموش کرده‌اید؟") { asksReset = true }.font(.subheadline.bold()).foregroundStyle(Color.ink)
+                            Button("رمز را فراموش کرده‌اید؟") { asksReset = true }.font(.app(.subheadline, bold: true)).foregroundStyle(Color.ink)
                         }
                         Button(isNew ? "حساب دارید؟ وارد شوید" : "حساب ندارید؟ ثبت‌نام کنید") { isNew.toggle() }
-                            .font(.subheadline)
+                            .font(.app(.subheadline))
                             .accessibilityIdentifier("switch")
                     }
                     .frame(maxWidth: .infinity)
@@ -121,7 +121,7 @@ struct SignInView: View {
 
     private func field(_ title: String, @ViewBuilder content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink).accessibilityHidden(true)
+            Text(title).font(.app(.subheadline, bold: true)).foregroundStyle(Color.ink).accessibilityHidden(true)
             content()
                 .padding(.horizontal, 14)
                 .frame(minHeight: 54)
@@ -204,7 +204,7 @@ struct InterestsView: View {
     private func chips(_ title: String, _ items: [(Int, String)], _ chosen: Binding<Set<Int>?>, _ saved: Set<Int>) -> some View {
         let current = chosen.wrappedValue ?? saved
         return VStack(alignment: .leading, spacing: 12) {
-            Text(title).font(.headline)
+            Text(title).font(.app(.headline))
             Flow(spacing: 10) {
                 ForEach(items, id: \.0) { id, name in
                     Button { chosen.wrappedValue = current.symmetricDifference([id]) } label: { Chip(title: name, isOn: current.contains(id)) }

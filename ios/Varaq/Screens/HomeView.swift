@@ -53,8 +53,8 @@ struct HomeView: View {
                             HStack(spacing: 12) {
                                 Cover(item.book).frame(width: 72)
                                 VStack(alignment: .leading, spacing: 6) {
-                                    Text(item.book.title).font(.subheadline.weight(.semibold)).lineLimit(2).multilineTextAlignment(.leading)
-                                    Text(partName(item.progress.order)).font(.caption).foregroundStyle(.secondary)
+                                    Text(item.book.title).font(.app(.subheadline, bold: true)).lineLimit(2).multilineTextAlignment(.leading)
+                                    Text(partName(item.progress.order)).font(.app(.caption)).foregroundStyle(.secondary)
                                     ProgressView(value: Double(item.progress.percent), total: 100)
                                 }
                             }
@@ -80,7 +80,7 @@ struct HomeView: View {
                     ForEach(items) { item in
                         NavigationLink(value: Route.books(.category(item))) {
                             Label(item.name, systemImage: item.symbol)
-                                .font(.subheadline)
+                                .font(.app(.subheadline))
                                 .padding(.horizontal, 14)
                                 .frame(minHeight: 44)
                                 .background(Color.card, in: .capsule)
@@ -105,8 +105,8 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("کتابخانهٔ خودتان را بسازید").font(.title3.bold()).foregroundStyle(Color.ink)
-                    Text("با حساب ورق جای مطالعه، هایلایت‌ها و کتاب‌های ذخیره‌شده‌تان روی همهٔ دستگاه‌ها می‌ماند.").font(.subheadline)
+                    Text("کتابخانهٔ خودتان را بسازید").font(.app(.title3, bold: true)).foregroundStyle(Color.ink)
+                    Text("با حساب ورق جای مطالعه، هایلایت‌ها و کتاب‌های ذخیره‌شده‌تان روی همهٔ دستگاه‌ها می‌ماند.").font(.app(.subheadline))
                 }
                 Spacer(minLength: 0)
                 Button { withAnimation { hidesInvitation = true } } label: { Image(systemName: "xmark").frame(width: 44, height: 44) }
@@ -114,7 +114,7 @@ struct HomeView: View {
                     .accessibilityLabel("بستن")
             }
             Button { router.sheet = .signUp } label: {
-                HStack { Text("ساختن حساب"); Image(systemName: "chevron.forward") }.font(.headline)
+                HStack { Text("ساختن حساب"); Image(systemName: "chevron.forward") }.font(.app(.headline))
             }
         }
         .padding(20)
@@ -134,7 +134,7 @@ struct GiftButton: View {
         if (session.user?.trialDays ?? guestDays) > 0 {
             Button { router.sheet = .journey } label: {
                 Label("هدیهٔ شما", systemImage: "gift")
-                    .font(.headline).foregroundStyle(Color.navy)
+                    .font(.app(.headline)).foregroundStyle(Color.navy)
                     .padding(.horizontal, 24).frame(minHeight: 54)
                     .background(Color.leaf, in: .capsule)
                     .shadow(color: .black.opacity(0.2), radius: 8, y: 3)
@@ -172,12 +172,12 @@ private struct DailyBook: View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("کتاب رایگان امروز").font(.title2.bold()).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
-                    Text("هر روز یک کتاب، باز برای همه").font(.subheadline).foregroundStyle(Color.ink.opacity(0.8))
+                    Text("کتاب رایگان امروز").font(.app(.title2, bold: true)).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
+                    Text("هر روز یک کتاب، باز برای همه").font(.app(.subheadline)).foregroundStyle(Color.ink.opacity(0.8))
                     if let until { countdown(until) }
                 }
                 Spacer()
-                ReminderButton().font(.title3).frame(width: 44, height: 44)
+                ReminderButton().font(.app(.title3)).frame(width: 44, height: 44)
             }
             NavigationLink(value: Route.book(book)) {
                 VStack(alignment: .leading, spacing: 14) {
@@ -188,9 +188,9 @@ private struct DailyBook: View {
                             .background(alignment: .bottom) { Arch().fill(Color.page.opacity(0.35)).frame(width: 290, height: 145) }
                     }
                     VStack(alignment: .leading, spacing: 5) {
-                        Text(book.title).font(.headline).foregroundStyle(Color.ink)
-                        Text(book.author).font(.subheadline).foregroundStyle(.secondary)
-                        Text(book.tagline).font(.subheadline).foregroundStyle(Color.ink)
+                        Text(book.title).font(.app(.headline)).foregroundStyle(Color.ink)
+                        Text(book.author).font(.app(.subheadline)).foregroundStyle(.secondary)
+                        Text(book.tagline).font(.app(.subheadline)).foregroundStyle(Color.ink)
                     }
                     .multilineTextAlignment(.leading)
                     .padding(.trailing, 48)
@@ -201,7 +201,7 @@ private struct DailyBook: View {
             .accessibilityIdentifier("daily")
             .overlay(alignment: .bottomTrailing) {
                 ShareLink(item: session.server.page(of: book), subject: Text(book.title)) {
-                    Image(systemName: "square.and.arrow.up").font(.title3).foregroundStyle(Color.ink).frame(width: 44, height: 44)
+                    Image(systemName: "square.and.arrow.up").font(.app(.title3)).foregroundStyle(Color.ink).frame(width: 44, height: 44)
                 }
                 .accessibilityLabel("هم‌رسانی")
             }
@@ -214,7 +214,7 @@ private struct DailyBook: View {
             let left = end.timeIntervalSince(now.date)
             if left > 0 {
                 Label { Text(verbatim: "رایگان، \(left.clock) مانده").monospacedDigit() } icon: { Image(systemName: "clock") }
-                    .font(.subheadline.weight(.semibold))
+                    .font(.app(.subheadline, bold: true))
                     .foregroundStyle(Color.ink)
                     .padding(.top, 2)
             }
@@ -254,11 +254,11 @@ private struct CollectionWords: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(item.name).font(.subheadline.bold()).foregroundStyle(Color.ink).lineLimit(2).padding(.top, 4)
-            Text(item.tagline).font(.caption).foregroundStyle(.secondary).lineLimit(3)
+            Text(item.name).font(.app(.subheadline, bold: true)).foregroundStyle(Color.ink).lineLimit(2).padding(.top, 4)
+            Text(item.tagline).font(.app(.caption)).foregroundStyle(.secondary).lineLimit(3)
             HStack {
                 Badge(title: "مجموعه", symbol: "square.stack", color: .sky)
-                Text("\(item.count.fa) کتاب").font(.caption).foregroundStyle(.secondary)
+                Text("\(item.count.fa) کتاب").font(.app(.caption)).foregroundStyle(.secondary)
             }
         }
         .multilineTextAlignment(.leading)

@@ -33,7 +33,7 @@ struct MainButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.headline)
+            .font(.app(.headline))
             .foregroundStyle(isEnabled ? Color.navy : Color.ink.opacity(0.7))
             .padding(.horizontal, 20)
             .frame(maxWidth: .infinity, minHeight: 52)
@@ -48,7 +48,7 @@ struct SecondButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.headline)
+            .font(.app(.headline))
             .foregroundStyle(Color.ink)
             .padding(.horizontal, 20)
             .frame(maxWidth: .infinity, minHeight: 52)
@@ -162,7 +162,7 @@ struct Cover: View {
                         LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing)
                             .overlay {
                                 Text(title)
-                                    .font(.system(size: place.size.width * 0.12, weight: .bold))
+                                    .font(.app(size: place.size.width * 0.12, bold: true))
                                     .multilineTextAlignment(.center)
                                     .lineLimit(4)
                                     .minimumScaleFactor(0.6)
@@ -224,9 +224,9 @@ struct Problem: View {
 
     var body: some View {
         ContentUnavailableView {
-            Label(isOffline ? "اتصال برقرار نیست" : "خطایی رخ داد", systemImage: isOffline ? "wifi.slash" : "exclamationmark.triangle")
+            Label(isOffline ? "اتصال برقرار نیست" : "خطایی رخ داد", systemImage: isOffline ? "wifi.slash" : "exclamationmark.triangle").font(.app(.title2, bold: true))
         } description: {
-            Text(error.localizedDescription)
+            Text(error.localizedDescription).font(.app(.subheadline))
         } actions: {
             Button("تلاش دوباره") { Task { await retry() } }.buttonStyle(.borderedProminent).foregroundStyle(Color.page)
             if isOffline, !shelf.copies.isEmpty, router.place != .library {

@@ -30,14 +30,14 @@ struct BookWords: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(book.title).font(.subheadline.weight(.bold)).foregroundStyle(Color.ink).lineLimit(2).multilineTextAlignment(.leading)
+            Text(book.title).font(.app(.subheadline, bold: true)).foregroundStyle(Color.ink).lineLimit(2).multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 // Room for the bookmark, which BookLink puts here.
                 .padding(.trailing, 34)
                 .padding(.top, 4)
-            Text(book.author).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            Text(book.author).font(.app(.caption)).foregroundStyle(.secondary).lineLimit(1)
             if !book.tagline.isEmpty {
-                Text(book.tagline).font(.caption).foregroundStyle(Color.ink).lineLimit(3).multilineTextAlignment(.leading)
+                Text(book.tagline).font(.app(.caption)).foregroundStyle(Color.ink).lineLimit(3).multilineTextAlignment(.leading)
             }
             BookFacts(book: book)
         }
@@ -146,7 +146,7 @@ struct Badge: View {
     var body: some View {
         Label(title, systemImage: symbol)
             .labelStyle(TightLabelStyle())
-            .font(.caption.weight(.semibold))
+            .font(.app(.caption, bold: true))
             .foregroundStyle(Color.ink)
             .padding(.horizontal, 7)
             .padding(.vertical, 5)
@@ -176,7 +176,7 @@ struct BookFacts: View {
             }
         }
         .labelStyle(TightLabelStyle())
-        .font(.caption)
+        .font(.app(.caption))
         .foregroundStyle(.secondary)
         .lineLimit(1)
     }
@@ -196,11 +196,11 @@ struct SectionTitle: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline) {
-                Text(title).font(.title2.bold()).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
+                Text(title).font(.app(.title2, bold: true)).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
                 Spacer()
-                if let more { NavigationLink("بیشتر", value: more).font(.subheadline) }
+                if let more { NavigationLink("بیشتر", value: more).font(.app(.subheadline)) }
             }
-            if let hint { Text(hint).font(.subheadline).foregroundStyle(Color.ink.opacity(0.8)) }
+            if let hint { Text(hint).font(.app(.subheadline)).foregroundStyle(Color.ink.opacity(0.8)) }
         }
         .padding(.horizontal)
     }
@@ -263,7 +263,7 @@ struct BookListView: View {
             if let problem, books.isEmpty {
                 Problem(error: problem) { await load(from: 1) }
             } else if books.isEmpty, collections.isEmpty, next == nil {
-                ContentUnavailableView("کتابی پیدا نشد", systemImage: "book.closed")
+                NothingHere("کتابی پیدا نشد", systemImage: "book.closed")
             } else if books.isEmpty, collections.isEmpty {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -333,10 +333,10 @@ struct CollectionView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(details.name).font(.title.bold())
+                        Text(details.name).font(.app(.title, bold: true))
                         Text(details.tagline).foregroundStyle(.secondary)
-                        Text("به انتخاب \(details.curator)").font(.subheadline).foregroundStyle(.secondary)
-                        if !details.description.isEmpty { Text(details.description).lineSpacing(5).padding(.top, 6) }
+                        Text("به انتخاب \(details.curator)").font(.app(.subheadline)).foregroundStyle(.secondary)
+                        if !details.description.isEmpty { Text(details.description).lineSpacing(1).padding(.top, 6) }
                     }
                     .frame(maxWidth: 680, alignment: .leading)
                     .padding(.horizontal)

@@ -13,33 +13,33 @@ extension BookText {
             let paragraph = NSMutableParagraphStyle()
             paragraph.baseWritingDirection = .rightToLeft
             paragraph.alignment = .right
-            paragraph.lineHeightMultiple = 1.45
+            // The font is tall already, half as high again as its size.
+            paragraph.lineHeightMultiple = 1.2
             paragraph.paragraphSpacing = size * 0.8
-            var blockSize = size, weight = UIFont.Weight.regular
+            var blockSize = size, isBold = false
             switch block.kind {
             case .paragraph:
                 break
             case .heading:
                 blockSize = size * 1.2
-                weight = .bold
+                isBold = true
                 paragraph.paragraphSpacingBefore = index == 0 ? 0 : size * 0.6
             case .quote:
                 paragraph.firstLineHeadIndent = size
                 paragraph.headIndent = size
-                weight = .medium
             case .item(let marker):
                 let indent = size * 1.7
                 paragraph.headIndent = indent
                 paragraph.tabStops = [NSTextTab(textAlignment: .natural, location: indent)]
                 paragraph.paragraphSpacing = size * 0.45
                 result.append(NSAttributedString(string: marker + "\t", attributes: [
-                    .font: UIFont.systemFont(ofSize: blockSize), .foregroundColor: color,
+                    .font: UIFont.app(blockSize), .foregroundColor: color,
                     .paragraphStyle: paragraph, .listMark: true,
                 ]))
             }
             for run in block.runs {
                 var style: [NSAttributedString.Key: Any] = [
-                    .font: UIFont.systemFont(ofSize: blockSize, weight: run.bold ? .bold : weight),
+                    .font: UIFont.app(blockSize, bold: run.bold || isBold),
                     .foregroundColor: color, .paragraphStyle: paragraph,
                 ]
                 // Persian type has no italic; a slight slant marks the words.
@@ -48,7 +48,7 @@ extension BookText {
                 result.append(NSAttributedString(string: run.text.replacingOccurrences(of: "\n", with: "\u{2028}"), attributes: style))
             }
             if index < blocks.count - 1 {
-                result.append(NSAttributedString(string: "\n", attributes: [.paragraphStyle: paragraph, .font: UIFont.systemFont(ofSize: blockSize)]))
+                result.append(NSAttributedString(string: "\n", attributes: [.paragraphStyle: paragraph, .font: UIFont.app(blockSize)]))
             }
         }
         return result
@@ -190,7 +190,7 @@ struct RichText: View {
                 .padding(.leading, block.kind == .quote ? 14 : 0)
             }
         }
-        .lineSpacing(5)
+        .lineSpacing(1)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

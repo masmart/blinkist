@@ -22,7 +22,7 @@ struct ShortsView: View {
             return fresh
         } content: { shorts in
             if shorts.items.isEmpty {
-                ContentUnavailableView("هنوز چیزی اینجا نیست", systemImage: "bolt")
+                NothingHere("هنوز چیزی اینجا نیست", systemImage: "bolt")
             } else {
                 ShortsFeed(shorts: shorts, log: log).id(shorts.items.map(\.id))
             }
@@ -160,7 +160,7 @@ private struct ShortsGuide: View {
         ShortSheet(tint: .page, next: next, insets: insets) {
             VStack(spacing: 0) {
                 VStack(spacing: 10) {
-                    Text("راهنمای کوتاه‌ها").font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                    Text("راهنمای کوتاه‌ها").font(.app(.title2, bold: true)).accessibilityAddTraits(.isHeader)
                     Text("با این حرکت‌ها پخش را در دست بگیرید").multilineTextAlignment(.center)
                 }
                 .padding(.top, 28)
@@ -178,8 +178,8 @@ private struct ShortsGuide: View {
                         Image(systemName: "hand.point.up.left")
                         Image(systemName: "arrow.up")
                     }
-                    .font(.title).accessibilityHidden(true)
-                    Text("برای دیدن اولین کوتاه، صفحه را بالا بکشید").font(.headline).multilineTextAlignment(.center)
+                    .font(.app(.title)).accessibilityHidden(true)
+                    Text("برای دیدن اولین کوتاه، صفحه را بالا بکشید").font(.app(.headline)).multilineTextAlignment(.center)
                 }
                 .padding(.bottom, 24)
             }
@@ -193,9 +193,9 @@ private struct ShortsGuide: View {
 
     private func row(_ symbol: String, _ title: String, _ detail: String) -> some View {
         HStack(spacing: 18) {
-            Image(systemName: symbol).font(.title).frame(width: 46).accessibilityHidden(true)
+            Image(systemName: symbol).font(.app(.title)).frame(width: 46).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.headline)
+                Text(title).font(.app(.headline))
                 Text(detail)
             }
         }
@@ -213,8 +213,8 @@ private struct ShortLock: View {
     var body: some View {
         ShortSheet(tint: style.tint, next: nil, insets: insets, figure: style) {
             VStack(spacing: 16) {
-                Image(systemName: "lock").font(.title2).padding(14).overlay { Circle().stroke(lineWidth: 1) }.accessibilityHidden(true)
-                Text("کوتاه‌های رایگان امروز را دیدید").font(.title.bold()).multilineTextAlignment(.center)
+                Image(systemName: "lock").font(.app(.title2)).padding(14).overlay { Circle().stroke(lineWidth: 1) }.accessibilityHidden(true)
+                Text("کوتاه‌های رایگان امروز را دیدید").font(.app(.title, bold: true)).multilineTextAlignment(.center)
                 Text("فردا \(free.fa) کوتاه دیگر باز می‌شود.").multilineTextAlignment(.center)
                 Button("دسترسی نامحدود") { router.sheet = .journey }
                     .buttonStyle(MainButtonStyle()).frame(maxWidth: 280)

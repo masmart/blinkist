@@ -32,6 +32,10 @@ final class FakeSite: URLProtocol {
 }
 
 final class TextTests: XCTestCase {
+    func testFontsAreInTheApp() {
+        for name in [Typeface.name(bold: false), Typeface.name(bold: true)] { XCTAssertNotNil(UIFont(name: name, size: 17), name) }
+    }
+
     func testReadsBlocks() {
         let text = BookText(html: "<h2>عنوان</h2><p>یک <strong>مهم</strong>\n و&zwnj;ها &amp; &#1587;</p><ul><li>الف</li><li><p>ب</p></li></ul><ol><li>ج</li></ol><blockquote><p>نقل</p></blockquote>")
         XCTAssertEqual(text.blocks.map(\.kind), [.heading, .paragraph, .item(marker: "•"), .item(marker: "•"), .item(marker: "۱."), .quote])

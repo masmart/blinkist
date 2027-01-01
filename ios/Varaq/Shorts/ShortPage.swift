@@ -52,11 +52,11 @@ struct ShortPage: View {
     private var cover: some View {
         VStack(spacing: 14) {
             HStack(spacing: 10) {
-                Image(systemName: short.kind.symbol).font(.footnote).frame(width: 32, height: 32).overlay { Circle().stroke(lineWidth: 1) }
+                Image(systemName: short.kind.symbol).font(.app(.footnote)).frame(width: 32, height: 32).overlay { Circle().stroke(lineWidth: 1) }
                     .accessibilityHidden(true)
-                Text(short.kind.title).font(.subheadline.weight(.medium))
+                Text(short.kind.title).font(.app(.subheadline))
             }
-            Text(short.headline).font(.largeTitle.bold()).lineSpacing(6).minimumScaleFactor(0.5)
+            Text(short.headline).font(.app(.largeTitle, bold: true)).minimumScaleFactor(0.5)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("short-headline")
         }
@@ -68,8 +68,8 @@ struct ShortPage: View {
 
     private func text(_ words: String, title: String) -> some View {
         VStack(alignment: .leading, spacing: 22) {
-            Text(title).font(.title.bold()).accessibilityAddTraits(.isHeader)
-            Text(words).font(.title3).lineSpacing(8).minimumScaleFactor(0.5)
+            Text(title).font(.app(.title, bold: true)).accessibilityAddTraits(.isHeader)
+            Text(words).font(.app(.title3)).lineSpacing(2).minimumScaleFactor(0.5)
             Spacer(minLength: 0)
         }
         .shortColumn()
@@ -78,7 +78,7 @@ struct ShortPage: View {
 
     private func question(isOver: Bool) -> some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(short.question?.text ?? "").font(.title.bold()).padding(.bottom, 14).allowsHitTesting(false)
+            Text(short.question?.text ?? "").font(.app(.title, bold: true)).padding(.bottom, 14).allowsHitTesting(false)
                 .accessibilityAddTraits(.isHeader)
             ForEach(Array((short.question?.options ?? []).enumerated()), id: \.offset) { place, option in
                 let isRight = isOver && place == short.question?.answer
@@ -119,7 +119,7 @@ struct ShortPage: View {
                 HStack(spacing: 6) {
                     control("۱۵ ثانیه عقب", "gobackward.15") { player.move(by: -Player.skip) }
                     Button { player.isPaused.toggle() } label: {
-                        Image(systemName: player.isPaused ? "play.circle.fill" : "pause.circle.fill").font(.title).frame(width: 44, height: 44).contentShape(.rect)
+                        Image(systemName: player.isPaused ? "play.circle.fill" : "pause.circle.fill").font(.app(.title)).frame(width: 44, height: 44).contentShape(.rect)
                     }
                     .accessibilityLabel(player.isPaused ? "پخش" : "مکث")
                     .accessibilityIdentifier("short-pause")
@@ -137,7 +137,7 @@ struct ShortPage: View {
     }
 
     private func control(_ title: String, _ symbol: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) { Image(systemName: symbol).font(.title3).frame(width: 44, height: 44).contentShape(.rect) }
+        Button(action: action) { Image(systemName: symbol).font(.app(.title3)).frame(width: 44, height: 44).contentShape(.rect) }
             .accessibilityLabel(title)
     }
 
@@ -182,7 +182,7 @@ private struct SpeechText: View {
 
     var body: some View {
         Text(line)
-            .font(.largeTitle.bold()).lineSpacing(10).minimumScaleFactor(0.5)
+            .font(.app(.largeTitle, bold: true)).lineSpacing(1).minimumScaleFactor(0.5)
             .multilineTextAlignment(.center)
             .padding(.horizontal, 32)
             .frame(maxWidth: 560, maxHeight: .infinity)
@@ -203,13 +203,13 @@ private struct ShortEnd: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 18) {
-                Text(short.takeaways.title).font(.title.bold()).accessibilityAddTraits(.isHeader)
+                Text(short.takeaways.title).font(.app(.title, bold: true)).accessibilityAddTraits(.isHeader)
                 ForEach(short.takeaways.points, id: \.self) { point in
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         Text(verbatim: "•").accessibilityHidden(true)
-                        Text(point).lineSpacing(4)
+                        Text(point)
                     }
-                    .font(.title3)
+                    .font(.app(.title3))
                 }
             }
             .minimumScaleFactor(0.6)
@@ -221,8 +221,8 @@ private struct ShortEnd: View {
                         HStack(spacing: 14) {
                             ArchedCover(book: short.book).frame(width: 64)
                             VStack(alignment: .leading, spacing: 4) {
-                                Text(short.book.title).font(.headline).lineLimit(2)
-                                Text(short.book.author).font(.subheadline).lineLimit(1).opacity(0.75)
+                                Text(short.book.title).font(.app(.headline)).lineLimit(2)
+                                Text(short.book.author).font(.app(.subheadline)).lineLimit(1).opacity(0.75)
                             }
                             .multilineTextAlignment(.leading)
                             Spacer(minLength: 0)
@@ -241,7 +241,7 @@ private struct ShortEnd: View {
                     opinion(true, "hand.thumbsup", "دوست داشتم")
                     opinion(false, "hand.thumbsdown", "دوست نداشتم")
                 }
-                .font(.title2)
+                .font(.app(.title2))
             }
             .buttonStyle(.plain)
         }
@@ -251,10 +251,10 @@ private struct ShortEnd: View {
     private var count: some View {
         Button { router.sheet = .journey } label: {
             HStack(spacing: 14) {
-                Image(systemName: "movieclapper").font(.title).accessibilityHidden(true)
+                Image(systemName: "movieclapper").font(.app(.title)).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 5) {
-                    Text("\(min(log.watched.count, free).fa) از \(free.fa) کوتاه رایگان امروز").font(.subheadline)
-                    Text("دسترسی نامحدود").font(.headline).foregroundStyle(Color.accentColor)
+                    Text("\(min(log.watched.count, free).fa) از \(free.fa) کوتاه رایگان امروز").font(.app(.subheadline))
+                    Text("دسترسی نامحدود").font(.app(.headline)).foregroundStyle(Color.accentColor)
                 }
                 Spacer(minLength: 0)
             }

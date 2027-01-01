@@ -19,6 +19,7 @@ struct VaraqApp: App {
             try? FileManager.default.removeItem(at: .applicationSupportDirectory.appending(path: "Shelf"))
         }
         #endif
+        Typeface.dress()
         let server = Server(site: Self.site)
         let session = Session(server: server), shelf = Shelf(server: server)
         let player = Player(shelf: shelf)
@@ -53,6 +54,7 @@ struct VaraqApp: App {
                 .environment(router)
                 .environment(tastes)
                 .environment(reminder)
+                .font(.app(.body))
                 .environment(\.locale, persian)
                 .environment(\.layoutDirection, .rightToLeft)
                 #if DEBUG

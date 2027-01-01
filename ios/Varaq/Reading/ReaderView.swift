@@ -169,9 +169,9 @@ private struct ReaderPages: View {
         VStack(spacing: 22) {
             HStack(spacing: 16) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(content.book.author).font(.subheadline)
-                    Text(content.book.title).font(.title3.bold()).accessibilityAddTraits(.isHeader)
-                    Text(verbatim: "\(content.book.minutes.fa) دقیقه • \(content.book.ideas.fa) ایده").font(.subheadline).opacity(0.75)
+                    Text(content.book.author).font(.app(.subheadline))
+                    Text(content.book.title).font(.app(.title3, bold: true)).accessibilityAddTraits(.isHeader)
+                    Text(verbatim: "\(content.book.minutes.fa) دقیقه • \(content.book.ideas.fa) ایده").font(.app(.subheadline)).opacity(0.75)
                 }
                 Spacer(minLength: 0)
                 ArchedCover(book: content.book).frame(width: 104)
@@ -183,8 +183,8 @@ private struct ReaderPages: View {
 
     private func section(_ idea: Idea) -> some View {
         VStack(alignment: .leading, spacing: 18) {
-            Text(partName(idea.order)).font(.subheadline).opacity(0.65)
-            Text(idea.title).font(.system(size: CGFloat(size) * scale * 1.5, weight: .bold)).lineSpacing(4).accessibilityAddTraits(.isHeader)
+            Text(partName(idea.order)).font(.app(.subheadline)).opacity(0.65)
+            Text(idea.title).font(.app(size: CGFloat(size) * scale * 1.5, bold: true)).accessibilityAddTraits(.isHeader)
             TextPage(
                 text: texts[idea.id] ?? BookText(html: idea.html), size: CGFloat(size) * scale, color: theme.ink, mark: theme.mark,
                 highlights: marks.filter { $0.ideaId == idea.id }, add: { add($0, to: idea) }, remove: remove
@@ -198,7 +198,7 @@ private struct ReaderPages: View {
         VStack(spacing: 18) {
             if isFinished {
                 Image(systemName: "checkmark.seal.fill").font(.system(size: 56)).foregroundStyle(Color.leaf)
-                Text("این کتاب را تمام کردید").font(.title2.bold())
+                Text("این کتاب را تمام کردید").font(.app(.title2, bold: true))
                 if session.isSignedIn {
                     Text("چه امتیازی می‌دهید؟")
                     Stars(slug: content.book.slug, score: nil)
@@ -230,7 +230,7 @@ private struct ReaderPages: View {
                 Button { showsRating = true } label: { Label("امتیاز دادن", systemImage: "star") }
                     .popover(isPresented: $showsRating) {
                         VStack(spacing: 10) {
-                            Text("چه امتیازی می‌دهید؟").font(.headline)
+                            Text("چه امتیازی می‌دهید؟").font(.app(.headline))
                             Stars(slug: content.book.slug, score: nil)
                         }
                         .padding(20)
@@ -280,7 +280,7 @@ private struct ReaderPages: View {
             }
             .pickerStyle(.segmented)
             Button("برگشت به حالت اول") { size = Self.usualSize; theme = .system }
-                .font(.subheadline)
+                .font(.app(.subheadline))
                 .disabled(size == Self.usualSize && theme == .system)
         }
         .padding(20)
@@ -450,11 +450,11 @@ struct IdeaList: View {
                 Button { choose(idea.order) } label: {
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(partName(idea.order)).font(.caption).foregroundStyle(.secondary)
+                            Text(partName(idea.order)).font(.app(.caption)).foregroundStyle(.secondary)
                             Text(idea.title).fontWeight(idea.order == current ? .bold : .regular)
                         }
                         Spacer()
-                        if idea.hasAudio { Image(systemName: "headphones").font(.caption).foregroundStyle(.secondary) }
+                        if idea.hasAudio { Image(systemName: "headphones").font(.app(.caption)).foregroundStyle(.secondary) }
                     }
                     .contentShape(.rect)
                 }

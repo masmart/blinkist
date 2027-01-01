@@ -72,7 +72,7 @@ private struct SidebarLayout: View {
                     Label(item.title, systemImage: item.symbol).tag(item)
                 }
                 if !categories.isEmpty {
-                    Section("دسته‌ها") {
+                    Section(named: "دسته‌ها") {
                         ForEach(categories) { item in
                             Label(item.name, systemImage: item.symbol).tag(Place.category(item))
                         }

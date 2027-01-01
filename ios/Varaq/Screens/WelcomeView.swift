@@ -74,7 +74,7 @@ private struct StartPage: View {
                     .frame(width: 40, height: 40).clipShape(.rect(cornerRadius: 10))
                     .accessibilityHidden(true)
                 Text("ایده‌های بزرگ را در \(Text("۱۵ دقیقه").foregroundStyle(Color.accentColor)) یاد بگیرید")
-                    .font(.largeTitle.bold()).foregroundStyle(Color.ink)
+                    .font(.app(.largeTitle, bold: true)).foregroundStyle(Color.ink)
                     .fixedSize(horizontal: false, vertical: true)
                 Text("چکیدهٔ کتاب‌های غیرداستانی، به فارسی و به انتخاب شما.")
                     .foregroundStyle(.secondary)
@@ -140,7 +140,7 @@ private struct MomentsPage: View {
                     VStack(alignment: .leading, spacing: 12) {
                         MomentPicture(moment: item).frame(maxWidth: .infinity, maxHeight: .infinity)
                         Text("برای رشد خودتان وقت بگذارید، \(Text(item.title).foregroundStyle(Color.accentColor))")
-                            .font(.largeTitle.bold()).foregroundStyle(Color.ink)
+                            .font(.app(.largeTitle, bold: true)).foregroundStyle(Color.ink)
                             .fixedSize(horizontal: false, vertical: true)
                         Text("هر وقت و هر جا، چیزی تازه یاد بگیرید.").foregroundStyle(.secondary)
                     }
@@ -189,12 +189,12 @@ private struct QuestionPage<Content: View>: View {
         VStack(alignment: .leading, spacing: 0) {
             ProgressView(value: Double(step), total: 4).tint(.leaf).accessibilityHidden(true).padding(.vertical, 12)
             HStack {
-                Text("مرحلهٔ \(step.fa) از ۴").font(.subheadline).foregroundStyle(.secondary)
+                Text("مرحلهٔ \(step.fa) از ۴").font(.app(.subheadline)).foregroundStyle(.secondary)
                 Spacer()
-                if let skip { Button("رد شدن", action: skip).font(.subheadline.bold()).foregroundStyle(Color.ink).accessibilityIdentifier("skip") }
+                if let skip { Button("رد شدن", action: skip).font(.app(.subheadline, bold: true)).foregroundStyle(Color.ink).accessibilityIdentifier("skip") }
             }
             .frame(minHeight: 36)
-            Text(title).font(.title.bold()).foregroundStyle(Color.ink).padding(.top, 8).accessibilityAddTraits(.isHeader)
+            Text(title).font(.app(.title, bold: true)).foregroundStyle(Color.ink).padding(.top, 8).accessibilityAddTraits(.isHeader)
                 .fixedSize(horizontal: false, vertical: true)
             if let hint { Text(hint).foregroundStyle(.secondary).padding(.top, 8).fixedSize(horizontal: false, vertical: true) }
             content().padding(.top, 20)
@@ -218,7 +218,7 @@ private struct ChoiceRow: View {
         Button(action: toggle) {
             HStack(spacing: 12) {
                 if let symbol { Image(systemName: symbol).frame(width: 28) }
-                Text(title).font(.headline).multilineTextAlignment(.leading)
+                Text(title).font(.app(.headline)).multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
             }
             .foregroundStyle(Color.ink)
@@ -261,12 +261,12 @@ private struct PromisePage: View {
     var body: some View {
         VStack(spacing: 24) {
             Spacer()
-            Text("قدم‌های کوچک جمع می‌شوند").font(.title.bold()).foregroundStyle(Color.accentColor).multilineTextAlignment(.center)
+            Text("قدم‌های کوچک جمع می‌شوند").font(.app(.title, bold: true)).foregroundStyle(Color.accentColor).multilineTextAlignment(.center)
             VStack(spacing: 14) {
-                Text("۱۵ دقیقه در روز").font(.title3.bold())
-                Image(systemName: "arrow.down").font(.title2).accessibilityHidden(true)
-                Text("بیش از ۹۰ ساعت").font(.system(size: 40, weight: .heavy)).minimumScaleFactor(0.6).lineLimit(1)
-                Text("یادگیری در یک سال").font(.title3.bold())
+                Text("۱۵ دقیقه در روز").font(.app(.title3, bold: true))
+                Image(systemName: "arrow.down").font(.app(.title2)).accessibilityHidden(true)
+                Text("بیش از ۹۰ ساعت").font(.app(size: 40, bold: true)).minimumScaleFactor(0.6).lineLimit(1)
+                Text("یادگیری در یک سال").font(.app(.title3, bold: true))
             }
             .foregroundStyle(Color.ink)
             .padding(32)
@@ -396,7 +396,7 @@ private struct BooksPage: View {
 
     private func thumb(_ symbol: String, _ name: String, _ color: Color, likes: Bool) -> some View {
         Button { answer(likes) } label: {
-            Image(systemName: symbol).font(.title).foregroundStyle(Color.navy).frame(width: 76, height: 76).background(color, in: .circle)
+            Image(systemName: symbol).font(.app(.title)).foregroundStyle(Color.navy).frame(width: 76, height: 76).background(color, in: .circle)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(name)
@@ -431,13 +431,13 @@ private struct BookOffer: View {
     var body: some View {
         VStack(spacing: 8) {
             Cover(book).frame(maxWidth: 170).shadow(color: .black.opacity(0.12), radius: 8, y: 4)
-            Text(book.title).font(.headline).foregroundStyle(Color.ink).padding(.top, 10)
-            Text(book.author).font(.subheadline).lineLimit(1)
-            Text(book.tagline).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
-            Label("\(book.minutes.fa) دقیقه", systemImage: "clock").labelStyle(TightLabelStyle()).font(.caption.bold()).foregroundStyle(Color.ink)
+            Text(book.title).font(.app(.headline)).foregroundStyle(Color.ink).padding(.top, 10)
+            Text(book.author).font(.app(.subheadline)).lineLimit(1)
+            Text(book.tagline).font(.app(.subheadline)).foregroundStyle(.secondary).lineLimit(2)
+            Label("\(book.minutes.fa) دقیقه", systemImage: "clock").labelStyle(TightLabelStyle()).font(.app(.caption, bold: true)).foregroundStyle(Color.ink)
             if let category {
                 Divider().padding(.top, 6)
-                Label(category.name, systemImage: category.symbol).font(.subheadline.weight(.medium)).foregroundStyle(Color.ink).lineLimit(1)
+                Label(category.name, systemImage: category.symbol).font(.app(.subheadline)).foregroundStyle(Color.ink).lineLimit(1)
             }
         }
         .multilineTextAlignment(.center)

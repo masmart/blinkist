@@ -30,7 +30,7 @@ struct SearchView: View {
                         SectionTitle(title: "دسته‌ها")
                         if let groups = home.groups, groups.count > 1 {
                             ForEach(groups) { group in
-                                Text(group.name).font(.headline).foregroundStyle(Color.ink).padding(.horizontal).padding(.top, 8)
+                                Text(group.name).font(.app(.headline)).foregroundStyle(Color.ink).padding(.horizontal).padding(.top, 8)
                                     .accessibilityAddTraits(.isHeader)
                                 grid(group.categories)
                             }
@@ -60,7 +60,7 @@ struct SearchView: View {
             ForEach(categories) { item in
                 NavigationLink(value: Route.books(.category(item))) {
                     Label(item.name, systemImage: item.symbol)
-                        .font(.subheadline.weight(.medium))
+                        .font(.app(.subheadline))
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
                         .padding(.horizontal, 14)
@@ -95,7 +95,7 @@ struct Chip: View {
 
     var body: some View {
         Text(title)
-            .font(.subheadline)
+            .font(.app(.subheadline))
             .padding(.horizontal, 14)
             .frame(minHeight: 44)
             .foregroundStyle(isOn ? Color.navy : .primary)

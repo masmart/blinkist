@@ -43,7 +43,7 @@ struct TimelineBar: View {
             line(now: now, total: total)
             Text(verbatim: "-" + (total - now).clock)
         }
-        .font(.caption)
+        .font(.app(.caption))
         .monospacedDigit()
         .foregroundStyle(Color.ink.opacity(0.75))
         .environment(\.layoutDirection, .leftToRight)

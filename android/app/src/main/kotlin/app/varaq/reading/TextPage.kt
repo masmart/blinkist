@@ -65,11 +65,11 @@ private class MarkableText(context: Context) : TextView(context), ActionMode.Cal
 
     init {
         id = R.id.idea_text
-        typeface = ResourcesCompat.getFont(context, R.font.vazirmatn_regular)
+        typeface = ResourcesCompat.getFont(context, R.font.iransansx)
         textDirection = View.TEXT_DIRECTION_RTL
         textAlignment = View.TEXT_ALIGNMENT_VIEW_START
         includeFontPadding = false
-        setLineSpacing(0f, 1.25f)
+        setLineSpacing(0f, 1.3f)
         setTextIsSelectable(true)
         customSelectionActionModeCallback = this
     }

@@ -14,9 +14,9 @@ struct LibraryView: View {
                 page
             } else {
                 ContentUnavailableView {
-                    Label("کتابخانهٔ شما", systemImage: "books.vertical")
+                    Label("کتابخانهٔ شما", systemImage: "books.vertical").font(.app(.title2, bold: true))
                 } description: {
-                    Text("برای دیدن کتاب‌های ذخیره‌شده، هایلایت‌ها و جای مطالعه وارد شوید.")
+                    Text("برای دیدن کتاب‌های ذخیره‌شده، هایلایت‌ها و جای مطالعه وارد شوید.").font(.app(.subheadline))
                 } actions: {
                     Button("ورود یا ثبت‌نام") { router.sheet = .signUp }.buttonStyle(MainButtonStyle()).frame(maxWidth: 280)
                 }
@@ -81,7 +81,7 @@ struct LibraryView: View {
     private var progress: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
-                Text("نیمه‌تمام").font(.title2.bold()).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
+                Text("نیمه‌تمام").font(.app(.title2, bold: true)).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
                 Spacer()
                 NavigationLink("تاریخچه", value: Route.library(.history)).accessibilityIdentifier("history")
             }
@@ -112,14 +112,14 @@ struct LibraryView: View {
     private func row(_ title: String, _ symbol: String, _ count: Int?, _ part: LibraryPart) -> some View {
         NavigationLink(value: Route.library(part)) {
             HStack(spacing: 16) {
-                Image(systemName: symbol).font(.title3).foregroundStyle(Color.ink)
+                Image(systemName: symbol).font(.app(.title3)).foregroundStyle(Color.ink)
                     .frame(width: 60, height: 60).background(Color.card, in: .rect(cornerRadius: 10))
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(title).font(.headline).foregroundStyle(Color.ink)
-                    if let count { Text("\(count.fa) مورد").font(.subheadline).foregroundStyle(.secondary) }
+                    Text(title).font(.app(.headline)).foregroundStyle(Color.ink)
+                    if let count { Text("\(count.fa) مورد").font(.app(.subheadline)).foregroundStyle(.secondary) }
                 }
                 Spacer()
-                Image(systemName: "chevron.forward").font(.title3.weight(.semibold)).foregroundStyle(Color.resting)
+                Image(systemName: "chevron.forward").font(.app(.title3, bold: true)).foregroundStyle(Color.resting)
             }
             .contentShape(.rect)
         }
@@ -132,7 +132,7 @@ struct LibraryView: View {
     private func shelves(_ items: [BookShelf]) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
-                Text("قفسه‌ها").font(.title2.bold()).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
+                Text("قفسه‌ها").font(.app(.title2, bold: true)).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
                 Spacer()
                 Button("قفسهٔ تازه") { namesShelf = true }
             }
@@ -140,7 +140,7 @@ struct LibraryView: View {
                 Button { namesShelf = true } label: {
                     HStack(spacing: 16) {
                         Text("کتاب‌ها را در یک قفسه بچینید و با یک لینک برای دوستانتان بفرستید.")
-                            .foregroundStyle(Color.ink).lineSpacing(4).multilineTextAlignment(.leading)
+                            .foregroundStyle(Color.ink).multilineTextAlignment(.leading)
                         Spacer(minLength: 0)
                         CoverPile(books: library?.saved ?? [])
                     }
@@ -154,9 +154,9 @@ struct LibraryView: View {
                         NavigationLink(value: Route.shelf(item)) {
                             HStack(spacing: 14) {
                                 VStack(alignment: .leading, spacing: 6) {
-                                    Text(item.name).font(.headline).foregroundStyle(Color.ink).lineLimit(2)
+                                    Text(item.name).font(.app(.headline)).foregroundStyle(Color.ink).lineLimit(2)
                                     Text(item.link == nil ? "\(item.count.fa) کتاب" : "\(item.count.fa) کتاب، با لینک باز است")
-                                        .font(.subheadline).foregroundStyle(.secondary)
+                                        .font(.app(.subheadline)).foregroundStyle(.secondary)
                                 }
                                 .multilineTextAlignment(.leading)
                                 Spacer(minLength: 0)
@@ -186,8 +186,8 @@ private struct ReadingCard: View {
                 HStack(spacing: 16) {
                     ArchedCover(book: item.book).frame(width: 96)
                     VStack(alignment: .leading, spacing: 5) {
-                        Text(item.book.title).font(.headline).foregroundStyle(Color.ink).lineLimit(1)
-                        Text(item.book.author).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                        Text(item.book.title).font(.app(.headline)).foregroundStyle(Color.ink).lineLimit(1)
+                        Text(item.book.author).font(.app(.subheadline)).foregroundStyle(.secondary).lineLimit(1)
                         ProgressView(value: Double(item.progress.percent), total: 100).tint(.leaf).padding(.top, 12)
                             .accessibilityLabel("\(item.progress.percent.fa) درصد")
                     }
@@ -217,7 +217,7 @@ private struct CoverPile: View {
     var body: some View {
         ZStack {
             if books.isEmpty {
-                Image(systemName: "books.vertical").font(.largeTitle).foregroundStyle(Color.ink.opacity(0.5))
+                Image(systemName: "books.vertical").font(.app(.largeTitle)).foregroundStyle(Color.ink.opacity(0.5))
             }
             ForEach(Array((0..<min(3, books.count)).reversed()), id: \.self) { place in
                 Cover(books[place]).frame(width: 60)
@@ -243,7 +243,7 @@ struct LibraryPartView: View {
             case .saved:
                 Loading(id: session.changes) { try await session.server.get("library") as Library } content: { library in
                     if library.saved.isEmpty {
-                        ContentUnavailableView("کتابی ذخیره نکرده‌اید", systemImage: "bookmark", description: Text("نشان کنار هر کتاب، آن را اینجا نگه می‌دارد."))
+                        NothingHere("کتابی ذخیره نکرده‌اید", systemImage: "bookmark", description: Text("نشان کنار هر کتاب، آن را اینجا نگه می‌دارد."))
                     } else {
                         ScrollView { BookGrid(books: library.saved).padding(.vertical) }
                     }
@@ -279,11 +279,11 @@ private struct HistoryList: View {
 
     var body: some View {
         if library.reading.isEmpty, library.finished.isEmpty {
-            ContentUnavailableView("هنوز کتابی نخوانده‌اید", systemImage: "book", description: Text("کتاب‌هایی که باز می‌کنید اینجا می‌مانند."))
+            NothingHere("هنوز کتابی نخوانده‌اید", systemImage: "book", description: Text("کتاب‌هایی که باز می‌کنید اینجا می‌مانند."))
         } else {
             List {
                 if !library.reading.isEmpty {
-                    Section("نیمه‌تمام") {
+                    Section(named: "نیمه‌تمام") {
                         ForEach(library.reading) { item in
                             Button { router.read(item.book) } label: {
                                 BookLine(book: item.book, note: partName(item.progress.order), percent: item.progress.percent)
@@ -294,7 +294,7 @@ private struct HistoryList: View {
                     }
                 }
                 if !library.finished.isEmpty {
-                    Section("تمام‌شده") {
+                    Section(named: "تمام‌شده") {
                         ForEach(library.finished) { book in
                             NavigationLink(value: Route.book(book)) { BookLine(book: book) }
                                 .swipeActions { removal(book) }
@@ -329,7 +329,7 @@ private struct CopyList: View {
     var body: some View {
         let books = shelf.copies.values.map(\.book).sorted { $0.title.localizedCompare($1.title) == .orderedAscending }
         if books.isEmpty {
-            ContentUnavailableView("کتابی روی دستگاه نیست", systemImage: "arrow.down.circle", description: Text("با دکمهٔ دانلود در صفحهٔ هر کتاب، متن و صوتش بدون اینترنت هم باز می‌شود."))
+            NothingHere("کتابی روی دستگاه نیست", systemImage: "arrow.down.circle", description: Text("با دکمهٔ دانلود در صفحهٔ هر کتاب، متن و صوتش بدون اینترنت هم باز می‌شود."))
         } else {
             List(books) { book in
                 Button { router.read(book) } label: {
@@ -354,9 +354,9 @@ struct BookLine: View {
         HStack(spacing: 14) {
             Cover(book).frame(width: 64)
             VStack(alignment: .leading, spacing: 6) {
-                Text(book.title).font(.headline).foregroundStyle(Color.ink).lineLimit(2)
-                Text(book.author).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
-                if let note { Text(note).font(.caption).foregroundStyle(.secondary) }
+                Text(book.title).font(.app(.headline)).foregroundStyle(Color.ink).lineLimit(2)
+                Text(book.author).font(.app(.subheadline)).foregroundStyle(.secondary).lineLimit(1)
+                if let note { Text(note).font(.app(.caption)).foregroundStyle(.secondary) }
                 if let percent { ProgressView(value: Double(percent), total: 100).tint(.leaf) }
             }
             Spacer(minLength: 0)
@@ -372,7 +372,7 @@ private struct HighlightedBooks: View {
 
     var body: some View {
         if groups.isEmpty {
-            ContentUnavailableView("هایلایتی ندارید", systemImage: "highlighter", description: Text("هنگام مطالعه، بخشی از متن را انتخاب کنید و «هایلایت» را بزنید."))
+            NothingHere("هایلایتی ندارید", systemImage: "highlighter", description: Text("هنگام مطالعه، بخشی از متن را انتخاب کنید و «هایلایت» را بزنید."))
         } else {
             List(groups) { group in
                 NavigationLink(value: Route.highlights(group)) {
@@ -400,8 +400,8 @@ struct BookHighlightsView: View {
             ForEach(group.items) { item in
                 Button { router.read(group.book, order: item.order) } label: {
                     VStack(alignment: .leading, spacing: 10) {
-                        Text(item.text).lineSpacing(7).foregroundStyle(Color.ink)
-                        if let idea = item.idea { Text(idea).font(.caption).foregroundStyle(Color.accentColor) }
+                        Text(item.text).lineSpacing(2).foregroundStyle(Color.ink)
+                        if let idea = item.idea { Text(idea).font(.app(.caption)).foregroundStyle(Color.accentColor) }
                     }
                     .padding(16)
                     .frame(maxWidth: .infinity, alignment: .leading)

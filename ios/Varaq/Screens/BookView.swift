@@ -89,9 +89,9 @@ private struct BookPageView: View {
     /// Stays under the navigation bar while the text scrolls.
     private var bar: some View {
         HStack(spacing: 10) {
-            SaveButton(book: book).font(.title3).frame(width: 48, height: 48).background(Color.page, in: .circle)
+            SaveButton(book: book).font(.app(.title3)).frame(width: 48, height: 48).background(Color.page, in: .circle)
             ShareLink(item: details.link ?? session.server.page(of: book), subject: Text(book.title)) {
-                Image(systemName: "square.and.arrow.up").font(.title3).foregroundStyle(Color.ink)
+                Image(systemName: "square.and.arrow.up").font(.app(.title3)).foregroundStyle(Color.ink)
                     .frame(width: 48, height: 48).background(Color.page, in: .circle)
             }
             .accessibilityLabel("هم‌رسانی")
@@ -114,7 +114,7 @@ private struct BookPageView: View {
                 if book.hasAudio, session.isSignedIn {
                     Rectangle().fill(.white.opacity(0.5)).frame(width: 1, height: 50)
                     Button { router.read(book, listen: true) } label: {
-                        Image(systemName: "play.circle.fill").font(.title2).padding(.horizontal, 18).frame(minHeight: 50).contentShape(.rect)
+                        Image(systemName: "play.circle.fill").font(.app(.title2)).padding(.horizontal, 18).frame(minHeight: 50).contentShape(.rect)
                     }
                     .accessibilityLabel("گوش بده")
                 }
@@ -132,7 +132,7 @@ private struct BookPageView: View {
 
     private struct Pill: ViewModifier {
         func body(content: Content) -> some View {
-            content.buttonStyle(.plain).font(.headline).foregroundStyle(.white).background(Color.navy, in: .capsule)
+            content.buttonStyle(.plain).font(.app(.headline)).foregroundStyle(.white).background(Color.navy, in: .capsule)
                 .overlay { Capsule().stroke(.white.opacity(0.15)) }
         }
     }
@@ -144,10 +144,10 @@ private struct BookPageView: View {
 
     private var heading: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("\(book.minutes.fa) دقیقه • \(book.ideas.fa) ایده").font(.subheadline)
-            Text(book.title).font(.largeTitle.bold()).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
-            if !book.tagline.isEmpty { Text(book.tagline).font(.title3) }
-            Text(details.originalTitle).font(.subheadline).foregroundStyle(.secondary)
+            Text("\(book.minutes.fa) دقیقه • \(book.ideas.fa) ایده").font(.app(.subheadline))
+            Text(book.title).font(.app(.largeTitle, bold: true)).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
+            if !book.tagline.isEmpty { Text(book.tagline).font(.app(.title3)) }
+            Text(details.originalTitle).font(.app(.subheadline)).foregroundStyle(.secondary)
             Group {
                 if let writer = details.writer {
                     NavigationLink(book.author, value: Route.books(.writer(writer)))
@@ -155,7 +155,7 @@ private struct BookPageView: View {
                     Text(book.author)
                 }
             }
-            .font(.headline)
+            .font(.app(.headline))
             .foregroundStyle(Color.ink)
             .padding(.top, 6)
         }
@@ -206,7 +206,7 @@ private struct BookPageView: View {
             ForEach(Part.allCases, id: \.self) { item in
                 Button { part = item } label: {
                     Text(item.rawValue)
-                        .font(.headline)
+                        .font(.app(.headline))
                         .foregroundStyle(part == item ? Color.ink : .secondary)
                         .padding(.vertical, 10)
                         .overlay(alignment: .bottom) { if part == item { Capsule().fill(Color.leaf).frame(height: 3) } }
@@ -231,7 +231,7 @@ private struct BookPageView: View {
             }
         }
         if let quote = details.quote {
-            Text(verbatim: "«\(quote)»").font(.title3).lineSpacing(6).padding(20)
+            Text(verbatim: "«\(quote)»").font(.app(.title3)).padding(20)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Color.sky, in: .rect(cornerRadius: 10))
         }
@@ -244,7 +244,7 @@ private struct BookPageView: View {
 
     @ViewBuilder private func bio(_ writer: Writer) -> some View {
         let isLong = writer.bio.count > 220
-        Text(writer.name).font(.headline).foregroundStyle(Color.ink)
+        Text(writer.name).font(.app(.headline)).foregroundStyle(Color.ink)
         RichText(writer.bio)
             .frame(maxHeight: isLong && !showsWholeBio ? 84 : nil, alignment: .top)
             .clipped()
@@ -259,7 +259,7 @@ private struct BookPageView: View {
             ForEach(details.outline) { item in
                 Button { router.read(book, order: item.order) } label: {
                     HStack(spacing: 14) {
-                        Text(item.order == 0 ? "•" : item.order.fa).font(.headline).foregroundStyle(Color.accentColor).frame(minWidth: 24)
+                        Text(item.order == 0 ? "•" : item.order.fa).font(.app(.headline)).foregroundStyle(Color.accentColor).frame(minWidth: 24)
                         Text(item.title).multilineTextAlignment(.leading)
                         Spacer()
                         if !details.canRead { Image(systemName: "lock").foregroundStyle(.tertiary) }
@@ -277,10 +277,10 @@ private struct BookPageView: View {
     private var feedback: some View {
         Link(destination: session.server.site.appending(path: "contact")) {
             HStack(spacing: 16) {
-                Image(systemName: "bubble.left.and.text.bubble.right").font(.title2).foregroundStyle(Color.accentColor)
+                Image(systemName: "bubble.left.and.text.bubble.right").font(.app(.title2)).foregroundStyle(Color.accentColor)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("چند دقیقه برای کمک به ما وقت دارید؟").foregroundStyle(Color.ink)
-                    Text("نظرتان را بگویید").font(.headline).foregroundStyle(Color.accentColor)
+                    Text("نظرتان را بگویید").font(.app(.headline)).foregroundStyle(Color.accentColor)
                 }
                 Spacer(minLength: 0)
             }
@@ -294,7 +294,7 @@ private struct BookPageView: View {
 
     private func section(_ title: String, @ViewBuilder content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(title).font(.title2.bold()).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
+            Text(title).font(.app(.title2, bold: true)).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
             content()
         }
     }
@@ -328,7 +328,7 @@ private struct BookPageView: View {
 
 private extension View {
     func chipLook() -> some View {
-        font(.subheadline.weight(.medium)).foregroundStyle(Color.ink).padding(.horizontal, 14).frame(minHeight: 44).background(Color.card, in: .capsule)
+        font(.app(.subheadline)).foregroundStyle(Color.ink).padding(.horizontal, 14).frame(minHeight: 44).background(Color.card, in: .capsule)
     }
 }
 
@@ -343,7 +343,7 @@ struct Stars: View {
             ForEach(1...5, id: \.self) { value in
                 Button { rate(value) } label: {
                     Image(systemName: value <= (score ?? 0) ? "star.fill" : "star")
-                        .font(.title2)
+                        .font(.app(.title2))
                         .foregroundStyle(value <= (score ?? 0) ? Color.orange : .secondary)
                         .frame(width: 44, height: 44)
                 }

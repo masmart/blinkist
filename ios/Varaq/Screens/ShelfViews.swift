@@ -48,7 +48,7 @@ struct ShelfView: View {
         List {
             sharing.listRowBackground(Color.page).listRowSeparator(.hidden)
             if shelf.books.isEmpty, isLoaded {
-                ContentUnavailableView("این قفسه خالی است", systemImage: "books.vertical", description: Text("در صفحهٔ هر کتاب، دکمهٔ قفسه را بزنید تا اینجا بیاید."))
+                NothingHere("این قفسه خالی است", systemImage: "books.vertical", description: Text("در صفحهٔ هر کتاب، دکمهٔ قفسه را بزنید تا اینجا بیاید."))
                     .listRowBackground(Color.page).listRowSeparator(.hidden)
             }
             ForEach(shelf.books) { book in
@@ -92,7 +92,7 @@ struct ShelfView: View {
                 ShareLink(item: link, subject: Text(shelf.name)) { Label("فرستادن لینک قفسه", systemImage: "square.and.arrow.up") }
                     .buttonStyle(MainButtonStyle())
                     .accessibilityIdentifier("send-shelf")
-                Text("هر کس لینک را داشته باشد این قفسه را می‌بیند. نام و ایمیل شما نشان داده نمی‌شود.").font(.caption).foregroundStyle(.secondary)
+                Text("هر کس لینک را داشته باشد این قفسه را می‌بیند. نام و ایمیل شما نشان داده نمی‌شود.").font(.app(.caption)).foregroundStyle(.secondary)
             } else {
                 Button { change(["shared": true]) } label: { Label("گرفتن لینک برای فرستادن", systemImage: "link") }
                     .buttonStyle(SecondButtonStyle())
@@ -182,7 +182,7 @@ private struct ShelfChoices: View {
 
     var body: some View {
         List {
-            Button { namesShelf = true } label: { Label("قفسهٔ تازه", systemImage: "plus").font(.headline) }
+            Button { namesShelf = true } label: { Label("قفسهٔ تازه", systemImage: "plus").font(.app(.headline)) }
                 .accessibilityIdentifier("add-shelf")
                 .listRowBackground(Color.page)
             ForEach(shelves) { shelf in
@@ -191,7 +191,7 @@ private struct ShelfChoices: View {
                     HStack {
                         Text(shelf.name).foregroundStyle(Color.ink)
                         Spacer()
-                        Image(systemName: isOn ? "checkmark.circle.fill" : "circle").font(.title3)
+                        Image(systemName: isOn ? "checkmark.circle.fill" : "circle").font(.app(.title3))
                             .foregroundStyle(isOn ? Color.accentColor : Color.resting)
                     }
                     .frame(minHeight: 40)

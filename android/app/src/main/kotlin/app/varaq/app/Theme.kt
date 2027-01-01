@@ -60,15 +60,15 @@ val LocalPalette = staticCompositionLocalOf { Day }
 
 val colors: Palette @Composable get() = LocalPalette.current
 
-val Vazir = FontFamily(
-    Font(R.font.vazirmatn_regular, FontWeight.Normal),
-    Font(R.font.vazirmatn_medium, FontWeight.Medium),
-    Font(R.font.vazirmatn_bold, FontWeight.Bold),
+/** The site's own font. It has two weights; medium falls on the regular one. */
+val IranSansX = FontFamily(
+    Font(R.font.iransansx_regular, FontWeight.Normal),
+    Font(R.font.iransansx_bold, FontWeight.Bold),
 )
 
 object Type {
     private fun style(size: Int, weight: FontWeight, line: Double) =
-        TextStyle(fontFamily = Vazir, fontSize = size.sp, fontWeight = weight, lineHeight = line.em)
+        TextStyle(fontFamily = IranSansX, fontSize = size.sp, fontWeight = weight, lineHeight = line.em)
 
     val large = style(28, FontWeight.Bold, 1.45)
     val title = style(24, FontWeight.Bold, 1.45)

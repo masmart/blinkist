@@ -18,8 +18,8 @@ private struct MiniPlayer: ViewModifier {
                         HStack(spacing: 12) {
                             Cover(book).frame(width: 44)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(player.idea?.title ?? book.title).font(.subheadline.weight(.semibold)).lineLimit(1)
-                                Text(book.title).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                Text(player.idea?.title ?? book.title).font(.app(.subheadline, bold: true)).lineLimit(1)
+                                Text(book.title).font(.app(.caption)).foregroundStyle(.secondary).lineLimit(1)
                             }
                             Spacer(minLength: 0)
                         }
@@ -105,12 +105,12 @@ struct PlayerView: View {
             if let book = player.book {
                 Cover(book).frame(width: cover)
                 VStack(spacing: 6) {
-                    Text(player.idea?.title ?? "").font(.title3.bold()).multilineTextAlignment(.center)
-                    Text(verbatim: "\(book.title)، \(partName(player.order))").font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    Text(player.idea?.title ?? "").font(.app(.title3, bold: true)).multilineTextAlignment(.center)
+                    Text(verbatim: "\(book.title)، \(partName(player.order))").font(.app(.subheadline)).foregroundStyle(.secondary).multilineTextAlignment(.center)
                         .accessibilityIdentifier("part")
                 }
                 if let problem = player.problem {
-                    Label(problem, systemImage: "exclamationmark.circle").font(.subheadline).foregroundStyle(.red)
+                    Label(problem, systemImage: "exclamationmark.circle").font(.app(.subheadline)).foregroundStyle(.red)
                 }
                 BookTimeline(slug: book.slug, ideas: player.ideas)
                 buttons
@@ -135,7 +135,7 @@ struct PlayerView: View {
     }
 
     private func button(_ title: String, _ symbol: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) { Image(systemName: symbol).font(.title2).frame(width: 48, height: 48).contentShape(.rect) }
+        Button(action: action) { Image(systemName: symbol).font(.app(.title2)).frame(width: 48, height: 48).contentShape(.rect) }
             .accessibilityLabel(title)
             .hoverEffect()
     }
@@ -173,8 +173,8 @@ struct PlayerView: View {
 
     private func option(_ title: String, _ symbol: String) -> some View {
         VStack(spacing: 6) {
-            Image(systemName: symbol).font(.title3)
-            Text(title).font(.caption).monospacedDigit().lineLimit(1)
+            Image(systemName: symbol).font(.app(.title3))
+            Text(title).font(.app(.caption)).monospacedDigit().lineLimit(1)
         }
         .foregroundStyle(Color.accentColor)
         .frame(maxWidth: .infinity, minHeight: 52)
@@ -224,7 +224,7 @@ struct PlayerPanel: View {
             .accessibilityLabel("پلیر کامل")
             .accessibilityIdentifier("open-player")
             if isHere, let problem = player.problem {
-                Label(problem, systemImage: "exclamationmark.circle").font(.caption).foregroundStyle(.red)
+                Label(problem, systemImage: "exclamationmark.circle").font(.app(.caption)).foregroundStyle(.red)
             }
             TimelineBar(timeline: line, elapsed: line.start(of: index) + second) { moment in
                 let place = line.place(at: moment)
@@ -235,7 +235,7 @@ struct PlayerPanel: View {
                     Picker("سرعت", selection: Bindable(player).speed) {
                         ForEach(Player.speeds, id: \.self) { Text(Player.name($0)).tag($0) }
                     }
-                } label: { Text(Player.name(player.speed)).font(.headline).monospacedDigit().frame(minWidth: 52, minHeight: 48) }
+                } label: { Text(Player.name(player.speed)).font(.app(.headline)).monospacedDigit().frame(minWidth: 52, minHeight: 48) }
                     .accessibilityLabel("سرعت، \(Player.name(player.speed))")
                 Spacer()
                 button("۱۵ ثانیه عقب", "gobackward.15") { player.move(by: -Player.skip) }.disabled(!isHere)
@@ -270,7 +270,7 @@ struct PlayerPanel: View {
             isHere ? player.toggle() : player.play(content, order: start.order, from: start.second)
         } label: {
             Image(systemName: isPlaying ? "pause.fill" : "play.fill")
-                .font(.title2)
+                .font(.app(.title2))
                 .foregroundStyle(Color.page)
                 .opacity(isWaiting ? 0.3 : 1)
                 .overlay { if isWaiting { ProgressView().tint(Color.page) } }
@@ -283,7 +283,7 @@ struct PlayerPanel: View {
     }
 
     private func button(_ title: String, _ symbol: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) { Image(systemName: symbol).font(.title2).frame(width: 48, height: 48).contentShape(.rect) }
+        Button(action: action) { Image(systemName: symbol).font(.app(.title2)).frame(width: 48, height: 48).contentShape(.rect) }
             .accessibilityLabel(title)
             .hoverEffect()
     }

@@ -24,14 +24,14 @@ struct JourneyView: View {
             HStack {
                 if isExplaining {
                     Button { withAnimation { isExplaining = false } } label: {
-                        Image(systemName: "chevron.backward").font(.headline).foregroundStyle(Color.ink)
+                        Image(systemName: "chevron.backward").font(.app(.headline)).foregroundStyle(Color.ink)
                             .frame(width: 46, height: 46).background(Color.card, in: .circle)
                     }
                     .accessibilityLabel("بازگشت")
                 }
                 Spacer()
                 Button(action: close) {
-                    Image(systemName: "xmark").font(.headline).foregroundStyle(Color.ink)
+                    Image(systemName: "xmark").font(.app(.headline)).foregroundStyle(Color.ink)
                         .frame(width: 46, height: 46).background(Color.card, in: .circle)
                 }
                 .accessibilityLabel("بستن")
@@ -68,10 +68,10 @@ struct JourneyView: View {
                     Button("ساختن حساب رایگان", action: signUp).buttonStyle(MainButtonStyle()).accessibilityIdentifier("journey-sign-up")
                 }
                 if days > 0 {
-                    Label("کارت بانکی نمی‌خواهد و خودش تمام می‌شود.", systemImage: "checkmark.shield").font(.subheadline).foregroundStyle(Color.ink)
+                    Label("کارت بانکی نمی‌خواهد و خودش تمام می‌شود.", systemImage: "checkmark.shield").font(.app(.subheadline)).foregroundStyle(Color.ink)
                 }
                 Text("[قوانین استفاده](\(session.server.site.absoluteString)/terms) و [حریم خصوصی](\(session.server.site.absoluteString)/privacy)")
-                    .font(.footnote)
+                    .font(.app(.footnote))
             }
             .padding(20)
             .frame(maxWidth: 560)
@@ -81,7 +81,7 @@ struct JourneyView: View {
 
     private func heading(_ title: Text) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            title.font(.title.bold()).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
+            title.font(.app(.title, bold: true)).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
             Capsule().fill(Color.leaf).frame(width: 54, height: 4)
         }
     }
@@ -103,7 +103,7 @@ struct JourneyView: View {
                 VStack(spacing: 18) {
                     choice("دسترسی کامل", "همهٔ کتاب‌ها، متن و صدا", "\(days.fa) روز رایگان", all: true)
                         .overlay(alignment: .topTrailing) {
-                            Text("هدیهٔ شما").font(.caption.bold()).foregroundStyle(Color.page)
+                            Text("هدیهٔ شما").font(.app(.caption, bold: true)).foregroundStyle(Color.page)
                                 .padding(.horizontal, 10).padding(.vertical, 5)
                                 .background(Color.accentColor, in: .rect(cornerRadius: 4))
                                 .offset(y: -14)
@@ -121,11 +121,11 @@ struct JourneyView: View {
         Button { wantsAll = all } label: {
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(title).font(.headline).foregroundStyle(Color.ink)
-                    Text(detail).font(.subheadline).foregroundStyle(.secondary)
+                    Text(title).font(.app(.headline)).foregroundStyle(Color.ink)
+                    Text(detail).font(.app(.subheadline)).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 8)
-                Text(price).font(.headline).foregroundStyle(Color.accentColor)
+                Text(price).font(.app(.headline)).foregroundStyle(Color.accentColor)
             }
             .multilineTextAlignment(.leading)
             .padding(18)
@@ -146,7 +146,7 @@ struct JourneyView: View {
     private var explanation: some View {
         VStack(alignment: .leading, spacing: 26) {
             heading(Text("ورق را \(Text("\(days.fa) روز رایگان").foregroundStyle(Color.accentColor)) امتحان کنید."))
-            Text("دورهٔ رایگان چطور پیش می‌رود:").font(.headline).foregroundStyle(Color.ink)
+            Text("دورهٔ رایگان چطور پیش می‌رود:").font(.app(.headline)).foregroundStyle(Color.ink)
             VStack(alignment: .leading, spacing: 10) {
                 step("✅", "امروز، شروع دورهٔ رایگان", "\(days.fa) روز به همهٔ کتاب‌ها دسترسی دارید.", filled: 0.5)
                 if let reminder, reminder < days {
@@ -166,7 +166,7 @@ struct JourneyView: View {
     private func step(_ sign: String, _ title: String, _ detail: String, filled: Double?) -> some View {
         HStack(alignment: .top, spacing: 14) {
             VStack(spacing: 8) {
-                Text(verbatim: sign).font(.title2)
+                Text(verbatim: sign).font(.app(.title2))
                 if let filled {
                     Capsule().fill(Color.resting.opacity(0.5)).frame(width: 4, height: 40)
                         .overlay(alignment: .top) { Capsule().fill(Color.leaf).frame(width: 4, height: 40 * filled) }
@@ -175,7 +175,7 @@ struct JourneyView: View {
             .frame(width: 34)
             .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 8) {
-                Text(title).font(.title3.bold()).foregroundStyle(Color.ink)
+                Text(title).font(.app(.title3, bold: true)).foregroundStyle(Color.ink)
                 Text(detail).foregroundStyle(.secondary)
             }
             .fixedSize(horizontal: false, vertical: true)

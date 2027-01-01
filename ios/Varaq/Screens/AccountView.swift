@@ -23,7 +23,7 @@ struct AccountView: View {
                     }
                 }) { Label("یادآوری کتاب رایگان، هر روز ساعت ۹", systemImage: "bell") }
             }
-            Section("ورق") {
+            Section(named: "ورق") {
                 Link(destination: session.server.site.appending(path: "terms")) { Label("قوانین استفاده", systemImage: "doc.text") }
                 Link(destination: session.server.site.appending(path: "privacy")) { Label("حریم خصوصی", systemImage: "hand.raised") }
                 Link(destination: session.server.site.appending(path: "contact")) { Label("تماس با ما", systemImage: "envelope") }
@@ -51,7 +51,7 @@ struct AccountView: View {
 
     @ViewBuilder private func member(_ user: User) -> some View {
         if user.needsVerification { Section { VerifyCard(user: user) } }
-        Section("مشخصات") {
+        Section(named: "مشخصات") {
             LabeledContent("ایمیل") { Text(user.email).environment(\.layoutDirection, .leftToRight) }
             HStack {
                 Text("نام")
@@ -66,7 +66,7 @@ struct AccountView: View {
             NavigationLink { PasswordView() } label: { Label("تغییر رمز عبور", systemImage: "key") }
         }
         if user.subscriptionRequired {
-            Section("اشتراک") {
+            Section(named: "اشتراک") {
                 if let end = user.accessUntil {
                     LabeledContent("فعال تا", value: end.fa)
                 } else {
@@ -75,7 +75,7 @@ struct AccountView: View {
                 }
             }
         }
-        Section("دانلودها") {
+        Section(named: "دانلودها") {
             LabeledContent("فضای استفاده‌شده", value: shelf.copies.isEmpty ? "هیچ" : shelf.size.formatted(.byteCount(style: .file).locale(persian)))
             if !shelf.copies.isEmpty {
                 Button("حذف همهٔ دانلودها", role: .destructive) { asksToClear = true }
@@ -112,12 +112,12 @@ struct VerifyCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Label("ایمیل خود را تأیید کنید", systemImage: "envelope.badge").font(.headline)
-            Text("پیوند تأیید را در صندوق ایمیلتان باز کنید و به اپ برگردید. اگر نرسیده، پوشهٔ هرزنامه را هم ببینید.").font(.subheadline).foregroundStyle(.secondary)
+            Label("ایمیل خود را تأیید کنید", systemImage: "envelope.badge").font(.app(.headline))
+            Text("پیوند تأیید را در صندوق ایمیلتان باز کنید و به اپ برگردید. اگر نرسیده، پوشهٔ هرزنامه را هم ببینید.").font(.app(.subheadline)).foregroundStyle(.secondary)
             TextField("ایمیل", text: $email)
                 .textFieldStyle(.roundedBorder).keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
                 .environment(\.layoutDirection, .leftToRight)
-            if let answer { Text(answer).font(.subheadline) }
+            if let answer { Text(answer).font(.app(.subheadline)) }
             Button("فرستادن دوباره") {
                 isBusy = true
                 Task {
