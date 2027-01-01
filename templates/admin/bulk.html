@@ -21,7 +21,7 @@
         <li>{{ words.shown }}</li>
         <li>عکس‌ها را در یک فایل zip بدهید. اسم هر عکس {{ words.naming }} باشد، مثل <bdi>Focus.jpg</bdi>. شمارهٔ اول اسم، مثل <bdi>001-focus.jpg</bdi>، نادیده گرفته می‌شود. اگر اسمش چیز دیگری است، آن را در ستون «نام عکس» بنویسید.</li>
         <li>حجم اکسل و zip با هم تا {{ (config.MAX_CONTENT_LENGTH // 1048576)|fa }} مگابایت باشد. اگر بیشتر شد، بقیهٔ عکس‌ها را در بخش ۳ بفرستید.</li>
-        <li>{{ words.same }} از قبل در سایت باشد دوباره ساخته نمی‌شود.</li>
+        <li>{{ words.same }} از قبل در سایت باشد دوباره ساخته نمی‌شود. آن ردیف کنار می‌رود و بقیه ساخته می‌شوند.</li>
     </ul>
     <form method="post" action="{{ bulk_url }}" enctype="multipart/form-data" class="space-y-4">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -44,6 +44,7 @@
     {% if report.with_zip %}<p class="text-sm mb-3">{{ report.pictures|fa }} عکس {{ 'به ' ~ words.its ~ ' وصل شد' if report.saved else words.its ~ ' را پیدا کرد' }}.</p>{% endif %}
     <ul class="list-disc pr-6 space-y-1 text-sm">{% for item in report['items'][:limit] %}<li><bdi class="font-medium">{{ item.name }}</bdi>: {{ item.note }}{% if report.with_zip and not item.picture %}، بدون عکس{% endif %}</li>{% endfor %}</ul>
     {% if report['items']|length > limit %}<p class="text-sm mt-3">و {{ (report['items']|length - limit)|fa }} {{ words.other }}.</p>{% endif %}
+    {% if report.skipped %}<p class="text-sm mt-4 rounded bg-background-yellow p-3">{{ report.skipped|length|fa }} ردیف از قبل در سایت هست و کنار گذاشته شد: {{ report.skipped[:limit]|join('، ') }}{% if report.skipped|length > limit %} و {{ (report.skipped|length - limit)|fa }} مورد دیگر{% endif %}. اگر می‌خواهید فقط عکس آن‌ها را بگذارید، zip را در بخش ۳ بفرستید.</p>{% endif %}
     {% if report.notes %}<div class="border-t mt-6 pt-6">{{ problems(report.notes, 'عکس‌هایی که وصل نمی‌شوند') }}</div>{% endif %}
     {% endif %}
 </section>

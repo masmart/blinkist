@@ -75,6 +75,9 @@ def check(stream, errors):
         def wrong(text):
             errors.append(f'ردیف {fa_digits(number)}: {text}')
 
+        if loose_key(row.get('name')) in taken:
+            plans.append({**row, 'present': True})
+            continue
         missing = [LABELS[field] for field in REQUIRED if field not in row]
         if missing:
             wrong('خالی است: ' + '، '.join(missing))
@@ -83,9 +86,7 @@ def check(stream, errors):
                 wrong(f'«{LABELS[field]}» بیش از ۲۵۵ نویسه است.')
         if 'name' in row:
             key = loose_key(row['name'])
-            if key in taken:
-                wrong(f'مجموعهٔ «{row["name"]}» از قبل در سایت هست.')
-            elif key in seen:
+            if key in seen:
                 wrong(f'مجموعهٔ «{row["name"]}» در این فایل تکراری است.')
             seen.add(key)
         books, chosen = [], []
@@ -129,7 +130,7 @@ def store(session, plans):
 
 def names(plan):
     """What the picture of a row may be named after, the surest first."""
-    return plan.get('picture'), plan['name'], plan['original_name']
+    return plan.get('picture'), plan['name'], plan.get('original_name')
 
 
 def note(plan):

@@ -58,7 +58,13 @@ def test_rows_become_infographics_with_their_pictures(app, admin, member, storag
     page = admin.post(f'{URL}/pictures', data={'pictures': pack(**{'بی‌عکس.jpg': JPG, 'tipping-point.jpg': JPG}), 'action': 'save'}).text
     assert '۱ عکس وصل شد' in page and '۱ اینفوگرافیک از قبل عکس داشت' in page
     assert 'بی‌عکس' in member.get('/dashboard/infographics').text
-    assert 'از قبل در سایت هست' in send(admin, ROWS[0]).text
+
+    # A longer file goes on past the rows that are there, whatever else is wrong with them.
+    page = send(admin, [ROWS[0][0], None, 'نیست'], ['تازه'], pictures=pack(**{'اوج.png': PNG, 'تازه.png': PNG}))
+    assert page.status_code == 200 and '۱ اینفوگرافیک ساخته شد' in page.text and '۱ ردیف از قبل در سایت هست' in page.text
+    assert '۱ عکس به' in page.text and 'یکی نیست' not in page.text
+    with app.app_context():
+        assert Infographics.query.count() == 5 and Infographics.query.filter_by(title='اوج').one().book.slug == 'tipping'
 
 
 def test_a_replaced_picture_does_not_publish_a_draft(app, admin, storage, books):

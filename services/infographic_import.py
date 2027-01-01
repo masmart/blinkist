@@ -53,15 +53,17 @@ def check(stream, errors):
         def wrong(text):
             errors.append(f'ردیف {fa_digits(number)}: {text}')
 
+        if loose_key(row.get('name')) in taken:
+            found = shelf.find(row['book']) if 'book' in row else []
+            plans.append({**row, 'book': found[0] if len(found) == 1 else None, 'present': True})
+            continue
         if 'name' not in row:
             wrong('خالی است: عنوان')
         else:
             if len(row['name']) > 255:
                 wrong('«عنوان» بیش از ۲۵۵ نویسه است.')
             key = loose_key(row['name'])
-            if key in taken:
-                wrong(f'اینفوگرافیک «{row["name"]}» از قبل در سایت هست.')
-            elif key in seen:
+            if key in seen:
                 wrong(f'اینفوگرافیک «{row["name"]}» در این فایل تکراری است.')
             seen.add(key)
         found = shelf.find(row['book']) if 'book' in row else [None]

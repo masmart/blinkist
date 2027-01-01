@@ -70,7 +70,10 @@ def test_rows_become_collections(app, admin, client, books):
     assert 'کار عمیق' in client.get(f'/collection/{slug}').text
     assert 'تمرکز' in admin.get('/admin/collections').text
     # The same file again makes nothing twice.
-    assert 'از قبل در سایت هست' in send(admin, GOOD).text
+    page = send(admin, GOOD, ['سوم', *GOOD[1:]])
+    assert '۱ ردیف از قبل در سایت هست' in page.text and '۱ مجموعه ساخته شد' in page.text
+    with app.app_context():
+        assert Collections.query.count() == 3
 
 
 def test_a_deleted_name_can_be_used_again(app, admin, books):

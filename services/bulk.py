@@ -2,7 +2,8 @@
 
 A picture belongs to the row it is named after; one that fits none is only
 reported. ``kind`` is the module of the thing being made, such as
-``collection_import``. It reads the sheet and stores the rows.
+``collection_import``. It reads the sheet and stores the rows. Rows that are
+on the site already are marked ``present`` and left alone.
 """
 from contextlib import contextmanager
 from io import BytesIO
@@ -184,15 +185,19 @@ def run(kind, stream, save, archive=None):
         matched = {}
         if files is not None and not errors:
             matched = _match(files, [kind.names(plan) for plan in plans], notes, kind.WORDS)
+        # Their pictures were matched too, so that these are not reported as strangers.
+        matched = {place: found for place, found in matched.items() if 'present' not in plans[place]}
         report = {
             'errors': errors, 'notes': notes, 'saved': False, 'pictures': len(matched), 'with_zip': files is not None,
+            'skipped': [plan['name'] for plan in plans if 'present' in plan] if not errors else [],
             'items': [
                 {'name': plan['name'], 'note': kind.note(plan), 'picture': place in matched} for place, plan in enumerate(plans)
+                if 'present' not in plan
             ] if not errors else [],
         }
         if save and not errors:
             with transaction() as session, session.no_autoflush:
-                kind.store(session, plans)
+                kind.store(session, [plan for plan in plans if 'present' not in plan])
             report['saved'] = True
             pictures = [(plans[place]['row'].id, '', entry, name) for place, (entry, name) in sorted(matched.items())]
             report['pictures'] = _keep(files, pictures, notes, kind.save_picture) if pictures else 0
