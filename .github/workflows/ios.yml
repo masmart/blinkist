@@ -64,6 +64,7 @@ jobs:
           done
           python3 ios/Tools/name_screenshots.py shots/iPhone shots/iPad
           cp "$RUNNER_TEMP/server.log" shots/ || true
+          cp ios/Varaq.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved shots/ || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:

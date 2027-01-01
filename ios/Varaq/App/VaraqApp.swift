@@ -20,6 +20,7 @@ struct VaraqApp: App {
         }
         #endif
         Typeface.dress()
+        Usage.start()
         let server = Server(site: Self.site)
         let session = Session(server: server), shelf = Shelf(server: server)
         let player = Player(shelf: shelf)

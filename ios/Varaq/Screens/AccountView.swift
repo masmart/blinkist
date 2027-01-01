@@ -10,6 +10,7 @@ struct AccountView: View {
     @State private var asksToSignOut = false
     @State private var asksToClear = false
     @State private var links: [SocialLink] = []
+    @State private var countsUsage = Usage.isOn
 
     var body: some View {
         Form {
@@ -22,6 +23,13 @@ struct AccountView: View {
                         reminder.turnOff()
                     }
                 }) { Label("یادآوری کتاب رایگان، هر روز ساعت ۹", systemImage: "bell") }
+            }
+            Section {
+                Toggle(isOn: $countsUsage) { Label("آمار استفاده", systemImage: "chart.bar") }
+                    .accessibilityIdentifier("usage")
+                    .onChange(of: countsUsage) { _, on in Usage.isOn = on }
+            } footer: {
+                Text("با ابزارهای گوگل می‌بینیم کدام صفحه‌های اپ باز می‌شوند تا بهترشان کنیم.").font(.app(.footnote))
             }
             Section(named: "ورق") {
                 Link(destination: session.server.site.appending(path: "terms")) { Label("قوانین استفاده", systemImage: "doc.text") }

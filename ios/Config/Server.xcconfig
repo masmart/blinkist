@@ -1,4 +1,7 @@
 // نشانی سایت. اگر دامنه عوض شد، فقط همین خط آخر را تغییر دهید.
 // The site's address. "//" starts a comment here, hence $(SLASH).
+// تیم امضای هر کس در فایل Local.xcconfig خودش است که در گیت نیست: DEVELOPMENT_TEAM = XXXXXXXXXX
+#include? "Local.xcconfig"
+
 SLASH = /
 SERVER_URL = https:$(SLASH)/varaq.online

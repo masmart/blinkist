@@ -17,6 +17,7 @@ struct RootView: View {
                     UserDefaults.standard.set(true, forKey: "welcomed")
                     withAnimation { isWelcoming = false }
                 }
+                .counted(as: "welcome")
             } else if width == .regular {
                 SidebarLayout()
             } else {
@@ -26,14 +27,14 @@ struct RootView: View {
         .task(id: session.isSignedIn) { await tastes.send(to: session) }
         .sheet(item: $router.sheet, onDismiss: router.sheetClosed) { sheet in
             switch sheet {
-            case .signIn: SignInView()
-            case .signUp: SignInView(isNew: true)
-            case .journey: JourneySheet()
-            case .player: PlayerView()
+            case .signIn: SignInView().counted(as: "sign_in")
+            case .signUp: SignInView(isNew: true).counted(as: "sign_up")
+            case .journey: JourneySheet().counted(as: "trial")
+            case .player: PlayerView().counted(as: "player")
             case .interests: NavigationStack { InterestsView(isFirst: false) { router.sheet = nil } }
             }
         }
-        .fullScreenCover(item: $router.reading) { ReaderView(request: $0) }
+        .fullScreenCover(item: $router.reading) { ReaderView(request: $0).counted(as: "reader") }
     }
 }
 
@@ -110,6 +111,7 @@ private struct PlaceView: View {
                 }
             }
             .id(place)
+            .counted(as: place.countedName)
             .withMiniPlayer()
             .navigationDestination(for: Route.self) { route in
                 Group {
@@ -123,6 +125,7 @@ private struct PlaceView: View {
                     case .highlights(let group): BookHighlightsView(group: group)
                     }
                 }
+                .counted(as: route.countedName)
                 .withMiniPlayer()
             }
         }
