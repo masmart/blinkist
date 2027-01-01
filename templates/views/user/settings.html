@@ -38,21 +38,25 @@
         </details>
         <details class="setting">
             <summary>{{ icon('mail') }}<p><strong>ایمیل</strong><span dir="ltr">{{ current_user.email }}</span></p><span class="small-button">تغییر</span></summary>
+            {% if not current_user.has_password %}<p>با گوگل وارد می‌شوید و هنوز رمز ندارید. برای این کار اول از بخش «رمز عبور» یک رمز بگذارید.</p>{% else %}
             <form method="post">
                 {{ action('email') }}
                 <label>ایمیل تازه<input name="email" type="email" autocomplete="email" required maxlength="255" dir="ltr"></label>
                 <label>رمز عبور<input name="current_password" type="password" autocomplete="current-password" required dir="ltr"></label>
                 <button class="small-button is-green">تغییر ایمیل</button>
             </form>
+            {% endif %}
         </details>
         <details class="setting">
-            <summary>{{ icon('lock') }}<p><strong>رمز عبور</strong><span dir="ltr">••••••••</span></p><span class="small-button">تغییر</span></summary>
+            <summary>{{ icon('lock') }}<p><strong>رمز عبور</strong>{% if current_user.has_password %}<span dir="ltr">••••••••</span>{% else %}هنوز ندارید؛ با گوگل وارد می‌شوید{% endif %}</p><span class="small-button">تغییر</span></summary>
+            {% if not current_user.has_password and not from_google %}<p>برای ورود در اپ‌ها رمز لازم است. برای امنیت، اول یک بار دیگر با گوگل وارد شوید.</p><a class="small-button is-green" data-turbo="false" href="{{ url_for('user_bp.google_view', next=url_for('user_bp.settings_view')) }}">ورود دوباره با گوگل</a>{% else %}
             <form method="post">
                 {{ action('password') }}
-                <label>رمز فعلی<input name="current_password" type="password" autocomplete="current-password" required dir="ltr"></label>
+                {% if current_user.has_password %}<label>رمز فعلی<input name="current_password" type="password" autocomplete="current-password" required dir="ltr"></label>{% endif %}
                 <label>رمز تازه (حداقل ۸ نویسه)<input name="new_password" type="password" autocomplete="new-password" required dir="ltr" minlength="8" maxlength="128"></label>
                 <button class="small-button is-green">تغییر رمز</button>
             </form>
+            {% endif %}
         </details>
         <form method="post" class="mt-6">
             {{ action('sessions') }}
@@ -83,11 +87,13 @@
         <p>این کار دسترسی شما را تمام می‌کند و داده‌هایتان را پاک می‌کند. برگشت ندارد.</p>
         <div class="danger"><details>
             <summary><p><strong>حذف حساب</strong>کتابخانه، قفسه‌ها، هایلایت‌ها و پیشرفت شما پاک می‌شود و باقی‌ماندهٔ اشتراک از بین می‌رود.</p><span class="small-button is-red">حذف حساب</span></summary>
+            {% if not current_user.has_password %}<p>با گوگل وارد می‌شوید و هنوز رمز ندارید. برای این کار اول از بخش «رمز عبور» یک رمز بگذارید.</p>{% else %}
             <form method="post" data-confirm="حساب و همهٔ داده‌های آن برای همیشه پاک شود؟">
                 {{ action('close') }}
                 <label>برای تأیید، رمز عبورتان را بنویسید<input name="current_password" type="password" autocomplete="current-password" required dir="ltr"></label>
                 <button class="small-button is-red">حساب مرا حذف کن</button>
             </form>
+            {% endif %}
         </details>
             <p class="note"><b>دربارهٔ حریم خصوصی:</b> نام و ایمیل شما هم پاک می‌شود. فقط سابقهٔ پرداخت می‌ماند، بدون نام و ایمیل.</p>
         </div>

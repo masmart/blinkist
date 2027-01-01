@@ -1,7 +1,8 @@
 import re
 from secrets import choice
+import time
 
-from flask import abort, flash, jsonify, redirect, render_template, request, session, url_for
+from flask import abort, current_app, flash, jsonify, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 from flask_wtf import FlaskForm
 from sqlalchemy import func
@@ -11,7 +12,7 @@ from werkzeug.security import check_password_hash
 
 from models.Book import Audios
 from models.Mailing import ConnectionChecks
-from services import mailings
+from services import google, mailings
 from services.accounts import close_account
 from services.auth import BLOCKED_MESSAGE, MIN_PASSWORD_LENGTH, AccountBlocked, AuthService
 from services.books import LANGUAGES, book_service, reading_languages
@@ -25,6 +26,8 @@ from services.unit_of_work import transaction
 
 
 auth_service = AuthService()
+# How long a sign-in with Google stands in for the password, in seconds.
+FRESH = 15 * 60
 SETTINGS_TABS = ('account', 'content', 'letters', 'device', 'gifts')
 
 PASSWORD_HINT = f'رمز عبور باید حداقل {fa_digits(MIN_PASSWORD_LENGTH)} نویسه باشد.'
@@ -83,6 +86,76 @@ def login_view():
     return render_template('views/user/login.html', form=form, reset_enabled=mail_enabled())
 
 
+def _answers():
+    """What the welcome questions chose, to go along with a new account."""
+    return {
+        'from': request.form.get('from'), 'areas': request.form.getlist('area', type=int)[:50],
+        'books': request.form.getlist('book', type=int)[:50],
+    }
+
+
+def _welcome(user, answers):
+    """Sign a new member in and lead them on."""
+    login_user(user, remember=True)
+    session['offer_membership'] = True
+    onboarding_service.keep(user, answers['areas'], answers['books'], request.remote_addr)
+    if auth_service.needs_verification(user):
+        allow(('mail-account', user.id))
+        auth_service.send_verification(user)
+        return redirect(url_for('user_bp.verify_notice_view'))
+    if answers['from'] == 'start':
+        flash('حساب شما ساخته شد و پیشنهادها بر اساس پاسخ‌هایتان آماده است.', 'success')
+        return redirect(url_for('dashboard_bp.dashboard_view'))
+    return redirect(url_for('dashboard_bp.interests_view'))
+
+
+def google_view():
+    """Send the visitor to Google. Members come here too, to prove who they are once more."""
+    if not google.enabled():
+        abort(404)
+    address, kept = google.begin()
+    session['google'] = {**kept, 'next': safe_next(), 'answers': _answers()}
+    return redirect(address)
+
+
+def google_callback_view():
+    if not google.enabled():
+        abort(404)
+    kept = session.pop('google', None)
+    if request.args.get('error'):  # The visitor changed their mind.
+        return redirect(url_for('user_bp.login_view'))
+    if not allow(('google-ip', request.remote_addr)):
+        flash('تلاش‌ها زیاد شد. کمی بعد دوباره امتحان کنید.', 'error')
+        return redirect(url_for('user_bp.login_view'))
+    try:
+        who = google.finish(kept, request.args.get('state'), request.args.get('code'))
+        if current_user.is_authenticated and current_user.google_id != who.id:
+            flash('این حساب گوگل به حساب فعلی شما وصل نیست.', 'error')
+            return redirect(url_for('user_bp.settings_view'))
+        user, outcome = auth_service.by_google(who, request.remote_addr)
+    except google.GoogleError as error:
+        current_app.logger.warning('Google sign-in failed: %s', error)
+        flash('ورود با گوگل انجام نشد. دوباره امتحان کنید یا با ایمیل وارد شوید.', 'error')
+        return redirect(url_for('user_bp.login_view'))
+    except AccountBlocked:
+        flash(BLOCKED_MESSAGE, 'error')
+        return redirect(url_for('user_bp.login_view'))
+    if user is None:
+        flash('با این ایمیل قبلاً حساب ساخته شده است. با ایمیل و رمز عبور وارد شوید.', 'error')
+        return redirect(url_for('user_bp.login_view'))
+    session['google_at'] = int(time.time())
+    if outcome == 'new':
+        return _welcome(user, kept['answers'])
+    login_user(user, remember=True)
+    if outcome == 'cleared':
+        flash('حساب شما به گوگل وصل شد. چون ایمیلتان قبلاً تأیید نشده بود، برای امنیت رمز قبلی کنار گذاشته شد. از تنظیمات می‌توانید رمز تازه بگذارید.', 'success')
+    return redirect(kept['next'])
+
+
+def _just_came_from_google():
+    return time.time() - session.get('google_at', 0) < FRESH
+
+
 def register_view():
     if current_user.is_authenticated:
         return redirect(url_for('dashboard_bp.dashboard_view'))
@@ -92,19 +165,7 @@ def register_view():
             return _too_many('views/user/register.html', form=form)
         user = auth_service.register(form.email.data, form.password.data, request.remote_addr)
         if user:
-            login_user(user, remember=True)
-            session['offer_membership'] = True
-            onboarding_service.keep(
-                user, request.form.getlist('area', type=int), request.form.getlist('book', type=int), request.remote_addr,
-            )
-            if auth_service.needs_verification(user):
-                allow(('mail-account', user.id))
-                auth_service.send_verification(user)
-                return redirect(url_for('user_bp.verify_notice_view'))
-            if request.form.get('from') == 'start':
-                flash('حساب شما ساخته شد و پیشنهادها بر اساس پاسخ‌هایتان آماده است.', 'success')
-                return redirect(url_for('dashboard_bp.dashboard_view'))
-            return redirect(url_for('dashboard_bp.interests_view'))
+            return _welcome(user, _answers())
         flash('با این ایمیل قبلاً ثبت‌نام شده است.', 'error')
     _flash_errors(form)
     return render_template('views/user/register.html', form=form)
@@ -196,14 +257,16 @@ def settings_view():
             password = request.form.get('new_password', '')
             if not allow(('login-account', user.email)):
                 flash('تلاش‌ها زیاد شد. کمی بعد دوباره امتحان کنید.', 'error')
-            elif not check_password_hash(user.password, request.form.get('current_password', '')):
+            elif not user.has_password and not _just_came_from_google():
+                flash('برای گذاشتن رمز، یک بار دیگر با گوگل وارد شوید.', 'error')
+            elif user.has_password and not check_password_hash(user.password, request.form.get('current_password', '')):
                 flash('رمز فعلی درست نیست.', 'error')
             elif not MIN_PASSWORD_LENGTH <= len(password) <= 128:
                 flash(PASSWORD_HINT, 'error')
             else:
                 auth_service.change_password(user, password)
                 login_user(user, remember=True)
-                flash('رمز عبور تغییر کرد و دستگاه‌های دیگر خارج شدند.', 'success')
+                flash('رمز عبور ذخیره شد و دستگاه‌های دیگر خارج شدند.', 'success')
         elif action == 'email':
             _change_email(user)
         elif action == 'sessions':
@@ -244,7 +307,7 @@ def settings_view():
     if tab == 'account':
         context = {
             'until': subscription_service.access_until(current_user.id),
-            'orders': subscription_service.orders_of(current_user.id),
+            'orders': subscription_service.orders_of(current_user.id), 'from_google': _just_came_from_google(),
         }
     elif tab == 'content':
         languages = book_service.languages()

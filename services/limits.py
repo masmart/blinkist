@@ -11,6 +11,7 @@ LIMITS = {
     'login-ip': (50, 15),       # many people can share a mobile operator's address
     'login-account': (50, 60),  # one account tried from many addresses
     'register-ip': (20, 60),
+    'google-ip': (50, 15),
     'mail-ip': (20, 60),
     'mail-account': (4, 60),
     'contact-ip': (5, 60),

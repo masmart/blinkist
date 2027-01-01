@@ -78,6 +78,60 @@ class AuthService:
                 user.session_token = token_urlsafe(32)
         return user
 
+    # Google --------------------------------------------------------------
+    @staticmethod
+    def _no_password():
+        """Matches nothing, yet differs each time, because reset links depend on it."""
+        return '!' + token_urlsafe(32)
+
+    def by_google(self, who, client_ip):
+        """Return ``(user, outcome)`` for a visitor whom Google vouches for.
+
+        The outcome is 'known', 'new', 'joined', 'cleared' or, without a user, 'password'.
+        """
+        user = Users.active().filter_by(google_id=who.id).first()
+        outcome = 'known'
+        if user is None:
+            user = self.find_by_email(who.email)
+            if user is None:
+                user = self._register_google(who, client_ip)
+                return (user, 'new') if user else (None, 'password')
+            # Google cannot tell who holds an outside address today, and one
+            # account belongs to one Google account.
+            if not who.sure or user.google_id:
+                return None, 'password'
+            outcome = 'joined'
+        if user.blocked_at is not None:
+            raise AccountBlocked
+        with transaction():
+            if outcome == 'joined':
+                user.google_id = who.id
+                if user.email_verified_at is None and user.has_password:
+                    # Anybody could have signed up with this address. Its owner
+                    # is here now, so whoever knows the password must not stay.
+                    user.password = self._no_password()
+                    user.session_token = token_urlsafe(32)
+                    outcome = 'cleared'
+                user.email_verified_at = user.email_verified_at or datetime.utcnow()
+            if not user.session_token:
+                user.session_token = token_urlsafe(32)
+        return user, outcome
+
+    def _register_google(self, who, client_ip):
+        if Users.query.filter(func.lower(Users.email) == who.email).first():
+            return None
+        user = Users(
+            email=who.email, full_name=who.name or None, google_id=who.id, password=self._no_password(),
+            session_token=token_urlsafe(32), email_verified_at=datetime.utcnow() if who.sure else None,
+            creator_ip=client_ip, updater_ip=client_ip,
+        )
+        try:
+            with transaction() as session:
+                session.add(user)
+        except IntegrityError:
+            return None
+        return user
+
     # Email address -------------------------------------------------------
     @staticmethod
     def needs_verification(user):

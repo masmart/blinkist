@@ -45,6 +45,10 @@ class BaseConfig:
     # Google Tag Manager container; its tags are chosen at tagmanager.google.com.
     GTM_ID = ''
 
+    # Sign-in with Google, from console.cloud.google.com/auth/clients; off until both are set.
+    GOOGLE_CLIENT_ID = environ.get('GOOGLE_CLIENT_ID', '').strip()
+    GOOGLE_CLIENT_SECRET = environ.get('GOOGLE_CLIENT_SECRET', '').strip()
+
     MAIL_SERVER = environ.get('MAIL_SERVER', '')
     MAIL_PORT = int(environ.get('MAIL_PORT', '587'))
     MAIL_USE_TLS = _as_bool('MAIL_USE_TLS', True)

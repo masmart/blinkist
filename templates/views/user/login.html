@@ -8,6 +8,7 @@
     <p class="text-dark-grey">حساب ندارید؟ <a class="text-blue font-bold" href="{{ url_for('user_bp.register_view') }}">ثبت‌نام رایگان</a></p>
     <div class="w-full max-w-md">
         {% include 'components/flash.html' %}
+        <div class="mt-6">{% include 'components/google.html' %}</div>
         <form method="post" action="{{ url_for('user_bp.login_view') }}" class="space-y-4 mt-4">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" name="next" value="{{ request.values.get('next', '') }}">

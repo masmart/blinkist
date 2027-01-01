@@ -8,7 +8,8 @@
     <p class="text-dark-grey">حساب دارید؟ <a class="text-blue font-bold" href="{{ url_for('user_bp.login_view') }}">وارد شوید</a></p>
     <div class="w-full max-w-md">
         {% include 'components/flash.html' %}
-        <form method="post" action="{{ url_for('user_bp.register_view') }}" class="space-y-4 mt-4">
+        <div class="mt-6">{% with form='register' %}{% include 'components/google.html' %}{% endwith %}</div>
+        <form id="register" method="post" action="{{ url_for('user_bp.register_view') }}" class="space-y-4 mt-4">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             {# What the welcome questions chose survives a mistake in this form. #}
             {% for name in ('from', 'area', 'book') %}{% for value in request.form.getlist(name) %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}{% endfor %}

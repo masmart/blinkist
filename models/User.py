@@ -11,6 +11,8 @@ class Users(UserMixin, TimestampMixin, SoftDeleteMixin, AuditMixin, db.Model):
     last_name = db.Column(db.String(255), nullable=True)
     email = db.Column(db.String(255), nullable=False, unique=True)
     password = db.Column(db.String(255), nullable=False)
+    # Google's own number for the member; the address may change, this does not.
+    google_id = db.Column(db.String(255), nullable=True, unique=True, index=True)
     session_token = db.Column(db.String(100), unique=True)
     is_admin = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
     email_verified_at = db.Column(db.DateTime, nullable=True)
@@ -27,6 +29,11 @@ class Users(UserMixin, TimestampMixin, SoftDeleteMixin, AuditMixin, db.Model):
     def allowed(cls):
         """Accounts that may be signed in."""
         return cls.active().filter(cls.blocked_at.is_(None))
+
+    @property
+    def has_password(self):
+        """Whoever signed up with Google has none until they choose one."""
+        return not self.password.startswith('!')
 
     def __repr__(self):
         if self.full_name:

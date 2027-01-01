@@ -26,6 +26,7 @@ def close_account(user):
         user.interests, user.followed_topics = [], []
         user.full_name = user.first_name = user.last_name = None
         user.email = f'closed-{user.id}@invalid'
+        user.google_id = None
         user.password = hash_password(token_urlsafe(32))
         user.session_token = token_urlsafe(32)
         user.creator_ip = user.updater_ip = '0.0.0.0'

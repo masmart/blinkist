@@ -124,6 +124,7 @@
         {% else %}
         <h2 id="{{ step.name }}-title">با ورق به هدف‌هایتان برسید</h2>
         <p class="start-text">برای نگه داشتن برنامه و کتاب‌هایی که پسندیدید، حساب رایگان بسازید.</p>
+        {% with form='start-join' %}{% include 'components/google.html' %}{% endwith %}
         <form id="start-join" method="post" action="{{ url_for('user_bp.register_view') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" name="from" value="start">

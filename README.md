@@ -157,6 +157,8 @@ docker compose exec web flask make-admin you@example.com
 
 **سروری که با نام قبلی نصب شده:** بعد از `git pull` و پیش از هر `docker compose up`، یک بار `deploy/rename-to-varaq.sh` را با root روی سرور سایت اجرا کنید. کانتینرها، volumeها، دیتابیس و سرور دیتا نام تازه می‌گیرند. اگر وسط راه خطا بدهد، سایت با نام قبلی دوباره بالا می‌آید.
 
+**ورود با گوگل:** در [Google Auth Platform](https://console.cloud.google.com/auth/clients) یک کلاینت Web application با نشانی برگشت `https://DOMAIN/user/google/callback` بسازید و `GOOGLE_CLIENT_ID` و `GOOGLE_CLIENT_SECRET` را در `.env` بگذارید. تا هر دو پر نشوند، دکمه‌اش دیده نمی‌شود.
+
 **ایمیل:** تا `MAIL_SERVER` تنظیم نشده، تأیید ایمیل، بازیابی رمز و یادآوری اشتراک خاموش‌اند.
 
 **کاورهای بیرونی:** کاورهایی که نشانی‌شان روی سایت دیگری است با `docker compose exec web flask fetch-covers` به فضای خود سایت کپی می‌شوند. برای امتحان، `--limit 5` بگذارید. اجرای دوباره از همان‌جا ادامه می‌دهد. `flask find-covers` برای کتاب‌های بدون کاور، از روی عنوان اصلی، صفحهٔ همان کتاب را در بلینکیست پیدا می‌کند و کاورش را برمی‌دارد.
