@@ -19,7 +19,7 @@ from models.Site import ContactMessages, SitePages
 from models.Subscription import Coupons, Orders, Plans, Subscriptions
 from models.Topic import Topics
 from models.User import Bookmarks, Users
-from services import book_update, collection_import, importer, pages, recordings, settings
+from services import book_update, bulk, collection_import, importer, infographic_import, pages, recordings, settings
 from services.auth import AuthService
 from services.books import LANGUAGES, book_service
 from services.links import save_links
@@ -418,7 +418,19 @@ def collection_edit_view():
     return redirect(url_for('admin_bp.collections_view'))
 
 
-def collections_bulk_view():
+# Making many at once. ``kind`` is a module such as ``collection_import``. ------
+def _bulk_page(kind, **reports):
+    """The endpoints are called after the thing, so that its line in the menu stays marked."""
+    name = 'collections' if kind is collection_import else 'infographics'
+    report = reports.get('report') or reports.get('covers')
+    return render_template(
+        'admin/bulk.html', words=kind.WORDS, limit=importer.MAX_ERRORS, list_url=url_for(f'admin_bp.{name}_view'),
+        bulk_url=url_for(f'admin_bp.{name}_bulk_view'), pictures_url=url_for(f'admin_bp.{name}_pictures_view'),
+        template_url=url_for(f'admin_bp.{name}_template_view'), **reports,
+    ), 400 if report and report['errors'] else 200
+
+
+def _bulk_make(kind):
     report = None
     if request.method == 'POST':
         uploaded = request.files.get('file')
@@ -426,31 +438,53 @@ def collections_bulk_view():
             flash('یک فایل اکسل با پسوند xlsx انتخاب کنید.', 'error')
         else:
             pictures = request.files.get('pictures')
-            report = collection_import.run(
-                uploaded.stream, save=request.form.get('action') == 'save', archive=pictures.stream if pictures else None,
+            report = bulk.run(
+                kind, uploaded.stream, save=request.form.get('action') == 'save', archive=pictures.stream if pictures else None,
             )
-    status = 400 if report and report['errors'] else 200
-    return render_template('admin/collections_import.html', report=report, limit=importer.MAX_ERRORS), status
+    return _bulk_page(kind, report=report)
 
 
-def collections_pictures_view():
+def _bulk_pictures(kind):
     report = None
     pictures = request.files.get('pictures')
     if not pictures:
         flash('فایل zip عکس‌ها را انتخاب کنید.', 'error')
     else:
-        report = collection_import.attach(
-            pictures.stream, save=request.form.get('action') == 'save', replace='replace' in request.form,
+        report = bulk.attach(
+            kind, pictures.stream, save=request.form.get('action') == 'save', replace='replace' in request.form,
         )
-    status = 400 if report and report['errors'] else 200
-    return render_template('admin/collections_import.html', covers=report, limit=importer.MAX_ERRORS), status
+    return _bulk_page(kind, covers=report)
 
 
-def collections_template_view():
-    response = send_file(collection_import.template(), as_attachment=True, download_name='varaq-collections.xlsx')
+def _bulk_template(kind, file_name):
+    response = send_file(kind.template(), as_attachment=True, download_name=file_name)
     # It lists the books of this moment.
     response.headers['Cache-Control'] = 'no-store'
     return response
+
+
+def collections_bulk_view():
+    return _bulk_make(collection_import)
+
+
+def collections_pictures_view():
+    return _bulk_pictures(collection_import)
+
+
+def collections_template_view():
+    return _bulk_template(collection_import, 'varaq-collections.xlsx')
+
+
+def infographics_bulk_view():
+    return _bulk_make(infographic_import)
+
+
+def infographics_pictures_view():
+    return _bulk_pictures(infographic_import)
+
+
+def infographics_template_view():
+    return _bulk_template(infographic_import, 'varaq-infographics.xlsx')
 
 
 def topics_view():

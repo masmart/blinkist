@@ -3,7 +3,10 @@
 {% block header %}
 <div class="mx-auto max-w-7xl flex flex-wrap gap-4 items-center justify-between py-4 px-4 lg:px-8">
     <h1 class="text-lg font-medium text-dark-grey">اینفوگرافیک‌ها ({{ items.total|fa }})</h1>
-    <a href="{{ url_for('admin_bp.infographic_edit_view') }}" class="rounded-md bg-midnight px-4 py-2 text-sm font-medium text-white hover:text-white">افزودن</a>
+    <div class="flex flex-wrap gap-3">
+        <a href="{{ url_for('admin_bp.infographics_bulk_view') }}" class="rounded-md border border-midnight px-4 py-2 text-sm font-medium">ساخت گروهی با اکسل</a>
+        <a href="{{ url_for('admin_bp.infographic_edit_view') }}" class="rounded-md bg-midnight px-4 py-2 text-sm font-medium text-white hover:text-white">افزودن</a>
+    </div>
 </div>
 {% endblock %}
 
@@ -11,8 +14,8 @@
 <ul class="divide-y divide-gray-200 bg-white shadow sm:rounded-md mb-6">
     {% for item in items %}
     <li class="flex items-center gap-4 px-4 py-4">
-        <img class="h-12 w-12 object-cover rounded" src="{{ item.image|media }}" alt="">
-        <a class="flex-1 min-w-0" href="{{ url_for('admin_bp.infographic_edit_view', id=item.id) }}"><span class="block truncate font-medium text-midnight">{{ item.title }}</span><span class="block truncate text-sm text-mid-grey">{{ 'پیش‌نویس' if item.is_draft else 'منتشرشده' }}{% if item.book %} · {{ item.book.title }}{% endif %}</span></a>
+        <img class="h-12 w-12 object-cover rounded" src="{{ item.image|cover }}" alt="">
+        <a class="flex-1 min-w-0" href="{{ url_for('admin_bp.infographic_edit_view', id=item.id) }}"><span class="block truncate font-medium text-midnight">{{ item.title }}</span><span class="block truncate text-sm text-mid-grey">{{ 'منتظر عکس' if not item.image else 'پیش‌نویس' if item.is_draft else 'منتشرشده' }}{% if item.book %} · {{ item.book.title }}{% endif %}</span></a>
         {% with kind='infographic' %}{% include 'components/admin_delete.html' %}{% endwith %}
     </li>
     {% else %}<li class="p-6 text-dark-grey">هنوز اینفوگرافیکی نیست.</li>{% endfor %}

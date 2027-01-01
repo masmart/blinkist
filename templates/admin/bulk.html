@@ -1,0 +1,77 @@
+{% extends 'base/admin/base.html' %}
+
+{% macro problems(items, title) %}
+<h2 class="font-bold text-red-800 mb-3">{{ title }}</h2>
+<ul class="list-disc pr-6 space-y-1 text-sm">{% for item in items[:limit] %}<li>{{ item }}</li>{% endfor %}</ul>
+{% if items|length > limit %}<p class="text-sm mt-3">و {{ (items|length - limit)|fa }} مورد دیگر.</p>{% endif %}
+{% endmacro %}
+
+{% block header %}<h1 class="mx-auto max-w-7xl py-4 px-4 lg:px-8 text-lg font-medium text-dark-grey">ساخت گروهی {{ words.many }}</h1>{% endblock %}
+
+{% block content %}
+<section class="bg-white p-6 shadow sm:rounded-lg mb-6">
+    <h2 class="font-bold text-midnight mb-2">۱. گرفتن تمپلیت</h2>
+    <p class="text-sm text-dark-grey mb-4">برگهٔ «{{ words.many }}» خالی است و هر ردیفش {{ words.new }} می‌شود. راهنما و {{ words.lists }} در برگه‌های بعدی هست تا نام‌ها را از آنجا کپی کنید.</p>
+    <a class="inline-block rounded-md border border-midnight px-4 py-2 text-sm font-medium" href="{{ template_url }}">دریافت تمپلیت خالی</a>
+</section>
+<section class="bg-white p-6 shadow sm:rounded-lg mb-6">
+    <h2 class="font-bold text-midnight mb-2">۲. فرستادن فایل پرشده</h2>
+    <ul class="list-disc pr-6 space-y-1 text-sm text-dark-grey mb-4">
+        <li>اول «بررسی» را بزنید. اگر حتی یک ردیف ایراد داشته باشد، چیزی ذخیره نمی‌شود.</li>
+        <li>{{ words.shown }}</li>
+        <li>عکس‌ها را در یک فایل zip بدهید. اسم هر عکس {{ words.naming }} باشد، مثل <bdi>Focus.jpg</bdi>. شمارهٔ اول اسم، مثل <bdi>001-focus.jpg</bdi>، نادیده گرفته می‌شود. اگر اسمش چیز دیگری است، آن را در ستون «نام عکس» بنویسید.</li>
+        <li>حجم اکسل و zip با هم تا {{ (config.MAX_CONTENT_LENGTH // 1048576)|fa }} مگابایت باشد. اگر بیشتر شد، بقیهٔ عکس‌ها را در بخش ۳ بفرستید.</li>
+        <li>{{ words.same }} از قبل در سایت باشد دوباره ساخته نمی‌شود.</li>
+    </ul>
+    <form method="post" action="{{ bulk_url }}" enctype="multipart/form-data" class="space-y-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="block text-sm font-medium">فایل اکسل<input type="file" name="file" accept=".xlsx" required class="mt-1 block"></label>
+        <label class="block text-sm font-medium">عکس‌ها، فایل zip (اختیاری)<input type="file" name="pictures" accept=".zip" class="mt-1 block"></label>
+        <div class="flex gap-3">
+            <button name="action" value="check" class="rounded-md border border-midnight px-4 py-2 text-sm font-medium">بررسی</button>
+            <button name="action" value="save" class="rounded-md bg-midnight px-4 py-2 text-sm font-medium text-white hover:text-white">ساختن</button>
+        </div>
+    </form>
+</section>
+{% if report %}
+<section class="bg-white p-6 shadow sm:rounded-lg" role="status">
+    {% if report.errors %}
+    {{ problems(report.errors, (report.errors|length|fa) ~ ' ایراد؛ چیزی ذخیره نشد') }}
+    {% else %}
+    <h2 class="font-bold text-midnight mb-2">{{ report['items']|length|fa }} {{ words.one }} {{ 'ساخته شد' if report.saved else 'آمادهٔ ساختن است' }}</h2>
+    {% if report.saved %}<p class="text-sm mb-3"><a class="text-blue" href="{{ list_url }}">دیدن {{ words.many }}</a></p>
+    {% else %}<p class="text-sm mb-3">هنوز ذخیره نشده؛ همان {{ 'فایل‌ها' if report.with_zip else 'فایل' }} را دوباره انتخاب کنید و «ساختن» را بزنید.</p>{% endif %}
+    {% if report.with_zip %}<p class="text-sm mb-3">{{ report.pictures|fa }} عکس {{ 'به ' ~ words.its ~ ' وصل شد' if report.saved else words.its ~ ' را پیدا کرد' }}.</p>{% endif %}
+    <ul class="list-disc pr-6 space-y-1 text-sm">{% for item in report['items'][:limit] %}<li><bdi class="font-medium">{{ item.name }}</bdi>: {{ item.note }}{% if report.with_zip and not item.picture %}، بدون عکس{% endif %}</li>{% endfor %}</ul>
+    {% if report['items']|length > limit %}<p class="text-sm mt-3">و {{ (report['items']|length - limit)|fa }} {{ words.other }}.</p>{% endif %}
+    {% if report.notes %}<div class="border-t mt-6 pt-6">{{ problems(report.notes, 'عکس‌هایی که وصل نمی‌شوند') }}</div>{% endif %}
+    {% endif %}
+</section>
+{% endif %}
+<section class="bg-white p-6 shadow sm:rounded-lg mt-6">
+    <h2 class="font-bold text-midnight mb-2">۳. عکس برای {{ words.present }}</h2>
+    <p class="text-sm text-dark-grey mb-4">برای {{ words.whose }} که از قبل در سایت هستند فقط zip عکس‌ها را بدهید. اسم هر عکس {{ words.naming }} باشد.</p>
+    <form method="post" action="{{ pictures_url }}" enctype="multipart/form-data" class="space-y-4">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="file" name="pictures" accept=".zip" required aria-label="فایل zip عکس‌ها">
+        <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="replace"> عکس {{ words.whose }} که از قبل عکس دارند هم عوض شود</label>
+        <div class="flex gap-3">
+            <button name="action" value="check" class="rounded-md border border-midnight px-4 py-2 text-sm font-medium">بررسی</button>
+            <button name="action" value="save" class="rounded-md bg-midnight px-4 py-2 text-sm font-medium text-white hover:text-white">وصل کردن عکس‌ها</button>
+        </div>
+    </form>
+    {% if covers %}
+    <div class="border-t mt-6 pt-6" role="status">
+        {% if covers.errors %}{{ problems(covers.errors, 'چیزی ذخیره نشد') }}
+        {% else %}
+        <h2 class="font-bold text-midnight mb-2">{{ covers.pictures|fa }} عکس {{ 'وصل شد' if covers.saved else 'آمادهٔ وصل شدن است' }}</h2>
+        {% if covers.had %}<p class="text-sm mb-3">{{ covers.had|fa }} {{ words.one }} از قبل عکس داشت و دست نخورد.</p>{% endif %}
+        {% if not covers.saved and covers.pictures %}<p class="text-sm mb-3">هنوز ذخیره نشده؛ همان فایل را دوباره انتخاب کنید و «وصل کردن عکس‌ها» را بزنید.</p>{% endif %}
+        <p class="text-sm">{{ covers.names[:limit]|join('، ') }}{% if covers.names|length > limit %} و {{ (covers.names|length - limit)|fa }} {{ words.other }}{% endif %}</p>
+        {% if covers.without %}<details class="mt-4 text-sm"><summary class="cursor-pointer">{{ covers.without|length|fa }} {{ words.site }} هنوز بدون عکس است و در این zip عکسی ندارد</summary><ul class="list-disc pr-6 mt-3 space-y-1">{% for name, original in covers.without %}<li><bdi>{{ name }}</bdi>{% if original %}: <bdi>{{ original }}</bdi>{% endif %}</li>{% endfor %}</ul></details>{% endif %}
+        {% if covers.notes %}<div class="mt-6">{{ problems(covers.notes, 'عکس‌هایی که وصل نمی‌شوند') }}</div>{% endif %}
+        {% endif %}
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

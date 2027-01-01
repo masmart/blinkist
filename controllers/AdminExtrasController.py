@@ -133,7 +133,7 @@ def infographic_edit_view():
     }
     errors = _missing({'عنوان': values['title']})
     books = _chosen(Books, 'book', errors)
-    errors += _file_errors('image', IMAGE_EXTENSIONS, required=item is None, label='تصویر')
+    errors += _file_errors('image', IMAGE_EXTENSIONS, required=item is None or not item.image, label='تصویر')
     if errors:
         typed = SimpleNamespace(id=item.id if item else None, image=item.image if item else None, **values)
         return _invalid('admin/infographic_edit.html', errors, item=typed, books=books)
