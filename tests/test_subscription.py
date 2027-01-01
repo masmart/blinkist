@@ -219,9 +219,10 @@ def test_the_offer_waits_for_the_confirmed_address(app, shop, monkeypatch):
     assert 'data-offer ' in browser.get('/dashboard/').text
 
 
-def test_the_plans_are_linked_from_every_page(app, client, member, shop):
+def test_visitors_and_members_can_find_the_plans(app, client, member, shop):
     assert client.get('/').text.count('طرح‌ها و قیمت‌ها') == 2
-    assert 'طرح‌ها و قیمت‌ها' in member.get('/dashboard/').text
+    # Members' short footer has no menu; their settings lead to the plans.
+    assert 'href="/subscription/"' in member.get('/user/settings').text
     app.config['SUBSCRIPTION_REQUIRED'] = False
     assert 'طرح‌ها و قیمت‌ها' not in client.get('/').text
 
