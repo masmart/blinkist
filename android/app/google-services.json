@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "133630508171",
+    "project_id": "varaq-18e2d",
+    "storage_bucket": "varaq-18e2d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:133630508171:android:ae9d58c73d6273d00ee88e",
+        "android_client_info": {
+          "package_name": "app.varaq.android"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAfpBEh5qIXCiiX4S37w-3l6H4yLsepD8k"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
