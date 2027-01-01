@@ -17,6 +17,7 @@ from services import mailings
 from services.books import LANGUAGES, TEHRAN, book_service
 from services.links import save_links
 from services.mail import mail_enabled
+from services.search import names_match
 from services.storage import IMAGE_EXTENSIONS
 from services.subscriptions import subscription_service
 from services.text import day_name, like_pattern, normalize_query
@@ -165,7 +166,7 @@ def gifts_view():
         pattern = like_pattern(query)
         people = Users.query.filter(Users.email.ilike(pattern, escape='\\')).with_entities(Users.id)
         found = found.filter(or_(
-            Gifts.code.ilike(pattern, escape='\\'), Gifts.name.ilike(pattern, escape='\\'),
+            Gifts.code.ilike(pattern, escape='\\'), names_match(query, Gifts.name),
             Gifts.buyer_id.in_(people), Gifts.redeemed_by.in_(people),
         ))
     return render_template('admin/gifts.html', items=_page(found), query=query)

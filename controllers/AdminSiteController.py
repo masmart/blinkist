@@ -20,6 +20,7 @@ from services.accounts import close_account
 from services.auth import AuthService
 from services.books import book_service
 from services.payments import get_gateway
+from services.search import names_match
 from services.shelves import shelf_service
 from services.storage import cover_url
 from services.subscriptions import subscription_service
@@ -43,10 +44,7 @@ def pick_view(kind):
             'note': book.author_name + (' · پیش‌نویس' if book.is_draft else ''),
         } for book in found.limit(8)] if query else [])
     if kind == 'authors':
-        pattern = like_pattern(query)
-        found = Authors.active().filter(or_(
-            Authors.name.ilike(pattern, escape='\\'), Authors.original_name.ilike(pattern, escape='\\'),
-        )).order_by(Authors.name, Authors.id).limit(8)
+        found = Authors.active().filter(names_match(query, Authors.name, Authors.original_name)).order_by(Authors.name, Authors.id).limit(8)
         return jsonify([{'id': item.id, 'title': item.name, 'note': item.original_name} for item in found] if query else [])
     abort(404)
 
@@ -88,8 +86,7 @@ def users_view():
     query, chosen = normalize_query(request.args.get('q')), request.args.get('show', '')
     found = Users.active().order_by(Users.id.desc())
     if query:
-        pattern = like_pattern(query)
-        found = found.filter(or_(Users.email.ilike(pattern, escape='\\'), Users.full_name.ilike(pattern, escape='\\')))
+        found = found.filter(or_(Users.email.ilike(like_pattern(query), escape='\\'), names_match(query, Users.full_name)))
     now = datetime.utcnow()
     running = Subscriptions.query.filter(
         Subscriptions.revoked_at.is_(None), Subscriptions.starts_at <= now, Subscriptions.ends_at > now
@@ -166,7 +163,7 @@ def shelves_view():
     ).correlate(Shelves).scalar_subquery()
     found = Shelves.query.join(Users, Users.id == Shelves.user_id).filter(Shelves.token.isnot(None))
     if query:
-        found = found.filter(Shelves.name.ilike(like_pattern(query), escape='\\'))
+        found = found.filter(names_match(query, Shelves.name))
     found = found.with_entities(Shelves, Users, count).order_by(Shelves.updated_at.desc(), Shelves.id.desc())
     return render_template('admin/shelves.html', items=_page(found), query=query)
 

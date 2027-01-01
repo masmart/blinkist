@@ -12,7 +12,7 @@ from models.Category import Categories
 from models.Collection import Collections
 from models.Site import DailyPicks
 from models.User import Bookmarks
-from services.text import like_pattern
+from services.search import names_match
 from services.unit_of_work import transaction
 
 # A fixed offset: Windows has no time zone database for zoneinfo to read.
@@ -238,23 +238,15 @@ class BookService:
         return int((midnight - now).total_seconds())
 
     def search(self, text, sort='relevant', drafts=False):
-        pattern = like_pattern(text)
         return (Books.kept() if drafts else shown_books()).filter(or_(
-            Books.title.ilike(pattern, escape='\\'),
-            Books.original_title.ilike(pattern, escape='\\'),
-            Books.authors.any(or_(
-                Authors.name.ilike(pattern, escape='\\'),
-                Authors.original_name.ilike(pattern, escape='\\'),
-            )),
+            names_match(text, Books.title, Books.original_title),
+            Books.authors.any(names_match(text, Authors.name, Authors.original_name)),
         )).order_by(*SORTS.get(sort, SORTS['relevant']))
 
     def search_collections(self, text):
-        pattern = like_pattern(text)
-        return Collections.active().filter(or_(
-            Collections.name.ilike(pattern, escape='\\'),
-            Collections.original_name.ilike(pattern, escape='\\'),
-            Collections.tagline.ilike(pattern, escape='\\'),
-        )).order_by(func.lower(Collections.name))
+        return Collections.active().filter(
+            names_match(text, Collections.name, Collections.original_name, Collections.tagline)
+        ).order_by(func.lower(Collections.name))
 
 
 book_service = BookService()
