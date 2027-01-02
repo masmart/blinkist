@@ -3,7 +3,7 @@
 {% block header %}
 <div class="mx-auto max-w-7xl flex flex-wrap gap-4 items-center justify-between py-4 px-4 lg:px-8">
     <h1 class="text-lg font-medium text-dark-grey">کتاب‌ها ({{ items.total|fa }})</h1>
-    <form method="get" class="flex-1 min-w-[14rem] max-w-lg">{% if drafts %}<input type="hidden" name="drafts" value="1">{% endif %}<input type="search" name="q" value="{{ query }}" placeholder="جست‌وجو در عنوان یا نویسنده" aria-label="جست‌وجو" class="w-full rounded-md border-light-grey text-sm"></form>
+    <form method="get" class="flex-1 min-w-[14rem] max-w-lg">{% if drafts %}<input type="hidden" name="drafts" value="1">{% elif empty %}<input type="hidden" name="empty" value="1">{% endif %}<input type="search" name="q" value="{{ query }}" placeholder="جست‌وجو در عنوان یا نویسنده" aria-label="جست‌وجو" class="w-full rounded-md border-light-grey text-sm"></form>
     <a href="{{ url_for('admin_bp.books_view', drafts=none if drafts else 1) }}" class="text-sm text-blue">{{ 'همهٔ کتاب‌ها' if drafts else 'فقط پیش‌نویس‌ها' }}</a>
     <a href="{{ url_for('admin_bp.book_edit_view') }}" class="rounded-md bg-midnight px-4 py-2 text-sm font-medium text-white hover:text-white">افزودن</a>
 </div>
@@ -15,6 +15,13 @@
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <span>پیش‌نویس‌ها در سایت دیده نمی‌شوند و در عددهای صفحهٔ اول هم نمی‌آیند.</span>
     <button class="rounded-md bg-midnight px-4 py-2 font-medium text-white">انتشار همهٔ پیش‌نویس‌ها</button>
+</form>
+{% endif %}
+{% if empty_count %}
+<form method="post" action="{{ url_for('admin_bp.books_hide_empty_view') }}" data-confirm="{{ empty_count|fa }} کتاب از سایت برداشته شود و به پیش‌نویس برود؟" class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded bg-background-yellow p-4 text-sm">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <span>{{ empty_count|fa }} کتاب در سایت هست که نه ایده دارد نه صدا. <a class="font-bold text-blue" href="{{ url_for('admin_bp.books_view', empty=none if empty else 1) }}">{{ 'دیدن همهٔ کتاب‌ها' if empty else 'دیدن این کتاب‌ها' }}</a></span>
+    <button class="rounded-md bg-midnight px-4 py-2 font-medium text-white">بردن همه به پیش‌نویس</button>
 </form>
 {% endif %}
 <ul class="divide-y divide-gray-200 bg-white shadow sm:rounded-md mb-6">

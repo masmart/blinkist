@@ -12,6 +12,7 @@ FORM = ['GET', 'POST']
 admin_bp.route('/')(admin.dashboard_view)
 admin_bp.route('/report')(admin.report_view)
 admin_bp.route('/books')(admin.books_view)
+admin_bp.route('/books/hide-empty', methods=['POST'])(admin.books_hide_empty_view)
 admin_bp.route('/books/publish', methods=['POST'])(admin.books_publish_view)
 admin_bp.route('/categories')(admin.categories_view)
 admin_bp.route('/authors')(admin.authors_view)

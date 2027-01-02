@@ -90,11 +90,28 @@ class BookService:
             )).count(),
         }
 
+    @staticmethod
+    def has_content():
+        """A condition: the book has an idea or a recording. The figures on old rows promise some that never came."""
+        return or_(
+            Ideas.active().filter(Ideas.book_id == Books.id).exists(),
+            Audios.active().filter(Audios.book_id == Books.id).exists(),
+        )
+
+    def empty(self):
+        """Books on the site with nothing to read or hear."""
+        return Books.active().filter(~self.has_content())
+
+    def hide_empty(self):
+        """Turn those into drafts; return how many."""
+        with transaction():
+            return self.empty().update({'is_draft': True}, synchronize_session=False)
+
     def publish_drafts(self):
         """Put every draft that has what a book page needs on the site; return how many."""
         ready = [book.id for book in Books.kept().filter(
             Books.is_draft.is_(True), Books.original_title != '', Books.tagline != '', Books.description != '',
-            Books.read_time > 0, Books.authors.any(), Books.categories.any(),
+            Books.read_time > 0, Books.authors.any(), Books.categories.any(), self.has_content(),
         ).with_entities(Books.id)]
         with transaction():
             for start in range(0, len(ready), 500):

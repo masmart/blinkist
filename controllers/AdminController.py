@@ -144,11 +144,22 @@ def report_view():
 # Books ------------------------------------------------------------------
 def books_view():
     query = normalize_query(request.args.get('q'))
-    drafts = 'drafts' in request.args
+    drafts, empty = 'drafts' in request.args, 'empty' in request.args
     books = book_service.search(query, 'newest', drafts=True) if query else Books.kept().order_by(Books.id.desc())
     if drafts:
         books = books.filter(Books.is_draft.is_(True))
-    return render_template('admin/books.html', items=_page(books), query=query, drafts=drafts)
+    elif empty:
+        books = books.filter(Books.is_draft.is_(False), ~book_service.has_content())
+    return render_template(
+        'admin/books.html', items=_page(books), query=query, drafts=drafts, empty=empty,
+        empty_count=0 if drafts else book_service.empty().count(),
+    )
+
+
+def books_hide_empty_view():
+    count = book_service.hide_empty()
+    flash(f'{fa_digits(count)} کتاب بدون ایده و صدا به پیش‌نویس رفت.', 'success')
+    return redirect(url_for('admin_bp.books_view'))
 
 
 def books_publish_view():
@@ -156,7 +167,7 @@ def books_publish_view():
     left = Books.kept().filter(Books.is_draft.is_(True)).count()
     text = f'{fa_digits(count)} کتاب منتشر شد.'
     if left:
-        text += f' {fa_digits(left)} کتاب پیش‌نویس ماند، چون عنوان اصلی، زیرنویس، توضیحات، زمان مطالعه، نویسنده یا دسته‌بندی ندارد.'
+        text += f' {fa_digits(left)} کتاب پیش‌نویس ماند، چون عنوان اصلی، زیرنویس، توضیحات، زمان مطالعه، نویسنده یا دسته‌بندی ندارد، یا نه ایده دارد نه صدا.'
     flash(text, 'success')
     return redirect(url_for('admin_bp.books_view', drafts=1 if left else None))
 
